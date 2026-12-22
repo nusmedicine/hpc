@@ -75,7 +75,9 @@
 
 <script type="module">
   const grid = document.getElementById("grid");
-  const res = await fetch("../widget/manifest.json");
+  /* revalidate on every load: Pages lets a browser keep the manifest for ten
+     minutes, and a widget shipped in that window would not appear (2026-12-22) */
+  const res = await fetch("../widget/manifest.json", { cache: "no-cache" });
   const { widgets } = await res.json();
 
   const drafts = widgets.filter((w) => w.status === "draft").sort((a, b) => a.arc - b.arc);
