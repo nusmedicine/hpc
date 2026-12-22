@@ -16,7 +16,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | slot | slug | title | notebook | status |
 |---|---|---|---|---|
 | 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
-| 2 | `floats` | Floating Point: Precision Runs Out | 01 Foundations · Digital Data | **draft**, in review |
+| 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **draft**, in review |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -66,7 +66,7 @@ in") under the staircase; a shorter blurb.
 
 ---
 
-## Slot 2 · `floats` · Floating Point: Precision Runs Out
+## Slot 2 · `floats` · Floating Point in Binary: Representation and Rounding
 
 **Notebook.** 01 Foundations · Digital Data, *Binary Representation of
 Floating Point Numbers*: sign, exponent, mantissa; the 32- and 64-bit layouts;
@@ -103,7 +103,8 @@ call 4 (2026-12-22, "ok now the floats widget"):
 4. **no genome**: the mock put chromosome 1 on the gaps page; review of slot
    1 asked for generic, so the page takes any whole number;
 5. three new roles, `--c-sign`, `--c-exponent`, `--c-fraction`;
-6. the title above.
+6. the title above, chosen in review over the mock's "Precision Runs Out"
+   (no cutesy titles), to pair with "Integers in Binary: …".
 
 Review round 1, 2026-12-22: page names *Bits* and *Gaps* (no "32 bits" in
 them, as integers says *Bits*); float64 on the Bits page; a close-up ("zoom

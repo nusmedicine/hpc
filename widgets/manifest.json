@@ -15,7 +15,7 @@
     },
     {
       "slug": "floats",
-      "title": "Floating Point: Precision Runs Out",
+      "title": "Floating Point in Binary: Representation and Rounding",
       "blurb": "A float stores a sign, exponent and fraction, so the gap between neighbouring values grows with the number.",
       "course": "HPC",
       "topics": [

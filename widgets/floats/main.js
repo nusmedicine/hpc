@@ -1,4 +1,4 @@
-/* floats — slot 2, "Floating Point: Precision Runs Out".
+/* floats — slot 2, "Floating Point in Binary: Representation and Rounding".
  * DRAFT 2026-12-22, for notebook 01 (Foundations · Digital Data), its section
  * on floating point: sign, exponent and mantissa; the 32- and 64-bit layouts;
  * 3.14, which the notebook converts by linking out to baseconvert.com.
@@ -19,7 +19,9 @@
  *   5. three new roles, --c-sign / --c-exponent / --c-fraction: cluster
  *      colours mean groups nobody assigned, and these are the most assigned
  *      groups there are;
- *   6. the title, which names what the student should leave with.
+ *   6. the title. The mock's "Precision Runs Out" was turned down in review
+ *      as cutesy (2026-12-22); it now names both pages plainly and pairs with
+ *      "Integers in Binary: …".
  * Round 1 also added the close-up under the staircase ("for gaps, can do zoom
  * in"): the whole numbers near the chosen one, and which of them float32 can
  * store.
@@ -87,7 +89,7 @@ function cells(w, width) {
 
 defineWidget({
   slug: "floats",
-  title: "Floating Point: Precision Runs Out",
+  title: "Floating Point in Binary: Representation and Rounding",
   subtitle:
     "A floating-point number is stored as a sign, an exponent and a fraction. The fraction has a "
     + "fixed number of bits, so each power of two holds the same number of values and the gap "
