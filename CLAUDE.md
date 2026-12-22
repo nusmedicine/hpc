@@ -84,6 +84,8 @@ change.
      (bound widget).
    - 2026-12-22: `--c-wait`, `--c-transfer`, the two parts of a read's time,
      waiting for it to start and moving its data (storage widget).
+   - 2026-12-23: `--c-local`, `--c-remote`, whether a thread's memory was in
+     its own socket's memory or the other socket's (placement widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

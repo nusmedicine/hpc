@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · paging — four ways to animate a translation</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1260px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: 0 0 var(--sp-1); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  input[type=range] { width: 260px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: var(--sp-5) var(--sp-4); }
+  .ver p.note { margin: 0 0 var(--sp-2); min-height: 4.5em; }
+  .ver .bar { display: flex; gap: 4px; margin: 0 0 var(--sp-2); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>paging · four ways to animate a translation</h1>
+  <p class="note">
+    The first version flew the page number from the address at the top down to the tables, and the frame and offset
+    from the middle of the figure to the result at the bottom, so tokens crossed everything on the way. In all four
+    below nothing crosses the figure: each move happens along a line already drawn, or in place. The address at the
+    top stays put, its page digit coloured to match what moves. The result lines appear in place at the end.
+  </p>
+  <div class="rail">
+    <div class="fld"><label>Virtual address <span id="addrv"></span></label><input id="addr" type="range" min="0" max="16380" step="4" value="10812"></div>
+    <div class="fld"><label>All four</label><button class="act" id="all">Translate all</button></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<script type="module">
+const q0 = new URLSearchParams(location.search).get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+
+const TABLE = { A: [5, 3, 1, 7], B: [2, 6, 0, 4] };
+const PAGE = 4096, DUR = 3.2;
+
+const VERSIONS = [
+  { key: "pop", name: "A · The address pops in at its page and follows the line",
+    note: "Your suggestion. The address appears on the edge of each process's entry for its page, travels along that entry's line to the frame, and its page digit turns into the frame number as it arrives. It pops in just outside the entry and stops just outside the frame, so it never covers a label." },
+  { key: "wire", name: "B · The line lights up",
+    note: "No moving token. The entry for the page lights, then its line is drawn from the entry to the frame like a wire being traced, then the frame lights. The calmest; the eye follows the growing tip." },
+  { key: "byte", name: "C · The byte travels",
+    note: "Each page and each frame carries a strip for its 4,096 bytes, with the offset marked. A dot at the offset's place in the page travels along the line and lands at the same place in the frame, which shows the offset surviving the trip. The frame then shows the physical address." },
+  { key: "steps", name: "D · Three steps, no motion",
+    note: "Step lights the entry, then the line and the frame, then the result, each press one stage. The same pictures as B with nothing animated between them, for a lecturer who wants to talk over each stage." },
+];
+
+const ST = {};
+const addrEl = document.getElementById("addr");
+let addr = +addrEl.value;
+const grid = document.getElementById("grid");
+for (const v of VERSIONS) {
+  const el = document.createElement("section");
+  el.className = "ver";
+  el.innerHTML = `<h2>${v.name}</h2><p class="note">${v.note}</p><div class="bar"><button class="act" data-go>${v.key === "steps" ? "Step" : "Translate"}</button><button class="act" data-reset>Reset</button></div><canvas></canvas>`;
+  grid.appendChild(el);
+  const s = (ST[v.key] = { u: 0, playing: false, canvas: el.querySelector("canvas"), go: el.querySelector("[data-go]") });
+  s.go.onclick = () => {
+    if (v.key === "steps") { s.u = s.u >= 1 ? 0 : Math.round(s.u * 3 + 1) / 3; paint(v.key); return; }
+    if (s.u >= 1) s.u = 0;
+    s.playing = !s.playing;
+  };
+  el.querySelector("[data-reset]").onclick = () => { s.u = 0; s.playing = false; paint(v.key); };
+}
+document.getElementById("all").onclick = () => {
+  for (const v of VERSIONS) { const s = ST[v.key]; s.u = 0; s.playing = v.key !== "steps"; }
+  paintAll();
+};
+addrEl.oninput = () => { addr = +addrEl.value; for (const k in ST) { ST[k].u = 0; ST[k].playing = false; } paintAll(); };
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last) / 1000; last = now;
+  for (const v of VERSIONS) {
+    const s = ST[v.key];
+    if (s.playing) { s.u = Math.min(1, s.u + dt / DUR); if (s.u >= 1) s.playing = false; paint(v.key); }
+    s.go.textContent = v.key === "steps" ? (s.u >= 1 ? "Again" : "Step") : s.playing ? "Pause" : s.u >= 1 ? "Replay" : s.u > 0 ? "Resume" : "Translate";
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- drawing helpers ---------- */
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+  return ctx.measureText(s).width;
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+const hex = (n, d = 4) => `0x${n.toString(16).toUpperCase().padStart(d, "0")}`;
+const H = (n) => n.toString(16).toUpperCase();
+const clamp = (u) => Math.max(0, Math.min(1, u));
+const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+const bez = (p0, p1, p2, p3, u) => { const v = 1 - u; return v * v * v * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u * p3; };
+/* a pop: overshoot to 1.25 and settle at 1 */
+const pop = (u) => { u = clamp(u); return u < 0.6 ? 1.25 * ease(u / 0.6) : 1.25 - 0.25 * ease((u - 0.6) / 0.4); };
+/* a polyline walked by arc length */
+function walk(pts, t) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let need = clamp(t) * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (need <= seg[i] || i === seg.length - 1) { const k = seg[i] ? Math.min(1, need / seg[i]) : 1; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; }
+    need -= seg[i];
+  }
+  return pts.at(-1);
+}
+const curvePts = (c, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, mx = (c.x0 + c.x1) / 2; return [bez(c.x0, mx, mx, c.x1, u), bez(c.y0, c.y0, c.y1, c.y1, u)]; });
+/* an address token: white chip, highlight edge, page or frame digit in highlight */
+function addrToken(ctx, x, y, digit, off, scale = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.font = `700 ${T_("--fs-sm")} ${T_("--font-mono")}`;
+  const parts = ["0x", digit, off], ws = parts.map((p) => ctx.measureText(p).width), tw = ws[0] + ws[1] + ws[2] + 12;
+  box(ctx, -tw / 2, -12, tw, 24, T_("--surface-1"), T_("--c-highlight"), 2);
+  let tx = -tw / 2 + 6;
+  [T_("--ink-3"), T_("--c-highlight"), T_("--ink-1")].forEach((f, i) => { text(ctx, parts[i], tx, 1, { mono: true, weight: "700", base: "middle", fill: f }); tx += ws[i]; });
+  ctx.restore();
+  return tw * scale;
+}
+
+/* ---------- one figure ---------- */
+function paint(key) {
+  const s = ST[key], canvas = s.canvas, dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = 540;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+
+  const a = addr, pg = Math.floor(a / PAGE), off = a % PAGE, offS = H(off).padStart(3, "0"), frac = off / PAGE, u = s.u, lx = 12;
+  const ink2 = T_("--ink-2"), ink3 = T_("--ink-3"), hi = T_("--c-highlight"), col = { A: T_("--c-group-a"), B: T_("--c-group-b") };
+
+  /* the stages, as 0..1 progress values */
+  let Prow, Pline, Pframe, Pres;
+  if (key === "steps") { const k = Math.round(u * 3); Prow = +(k >= 1); Pline = Pframe = +(k >= 2); Pres = +(k >= 3); }
+  else { Prow = ease(u / 0.22); Pline = ease((u - 0.25) / 0.43); Pframe = ease((u - 0.68) / 0.12); Pres = ease((u - 0.82) / 0.18); }
+  const stage = u === 0 ? 0 : Pline <= 0 ? 1 : Pres <= 0 ? 2 : 3;
+
+  text(ctx, `Virtual address ${hex(a)}, used by both processes`, lx, 24, { size: "--fs-md", weight: "600" });
+  text(ctx, [key === "steps" ? "Press Step to follow the address through each process's page table." : "Press Translate to follow the address through each process's page table.",
+    `The address is in page ${pg}; each process looks up its own entry for page ${pg}.`,
+    `The entries point to different frames: ${TABLE.A[pg]} for A, ${TABLE.B[pg]} for B.`,
+    "The frame number replaces the page number; the offset is unchanged."][stage], lx, 46, { fill: ink2 });
+
+  /* the address, split; it never moves */
+  let x = lx; const y = 82;
+  x += text(ctx, "0x", x, y, { size: "--fs-lg", mono: true, fill: ink3 });
+  x += text(ctx, H(pg), x, y, { size: "--fs-lg", mono: true, weight: "700", fill: hi });
+  text(ctx, offS, x, y, { size: "--fs-lg", mono: true, weight: "700" });
+  const bits = a.toString(2).padStart(16, "0");
+  let bx = lx + 120;
+  bx += Math.max(text(ctx, bits.slice(0, 4), bx, y, { mono: true, weight: "700", fill: hi }), 52) + 12;
+  text(ctx, bits.slice(4).replace(/(.{4})/g, "$1 ").trim(), bx, y, { mono: true });
+  text(ctx, `page ${pg}`, lx + 120, y + 18, { size: "--fs-xs", fill: hi });
+  text(ctx, `offset ${hex(off, 3)}: the byte within the 4 KB page`, bx, y + 18, { size: "--fs-xs", fill: ink2 });
+
+  /* the columns */
+  const top = 146, FH = 30, FP = 34, PP = (8 * FP) / 4, PH = 44, pw = 140, fw = 168;
+  const fx = (w - fw) / 2, X0 = { A: lx, B: w - lx - pw };
+  text(ctx, "Process A's page table", X0.A, top - 12, { size: "--fs-xs", weight: "600", fill: col.A });
+  text(ctx, "Physical memory", fx, top - 12, { size: "--fs-xs", weight: "600" });
+  text(ctx, "Process B's page table", X0.B, top - 12, { size: "--fs-xs", weight: "600", fill: col.B });
+  const owner = {};
+  for (const P of ["A", "B"]) TABLE[P].forEach((f, p) => (owner[f] = [P, p]));
+  const track = key === "byte";
+  const curves = {};
+  for (const P of ["A", "B"]) TABLE[P].forEach((f, p) => {
+    const px = X0[P], py = top + p * PP + (PP - PH) / 2 - 2;
+    const x0 = P === "A" ? px + pw : px, x1 = P === "A" ? fx : fx + fw;
+    if (p === pg) curves[P] = { x0, y0: py + PH / 2, x1, y1: top + f * FP + FH / 2, px, py, f };
+  });
+
+  /* frames */
+  for (let f = 0; f < 8; f++) {
+    const fy = top + f * FP, [P, p] = owner[f], target = p === pg, on = target && Pframe > 0;
+    box(ctx, fx, fy, fw, FH, T_("--surface-2"), on ? hi : col[P], on ? 1.25 + 1.25 * Pframe : 1.25);
+    text(ctx, `Frame ${f}`, fx + 8, fy + (track ? 12 : FH / 2), { size: "--fs-xs", weight: "600", base: "middle" });
+    const parked = target && key === "byte" && Pframe > 0;
+    if (key === "byte" && parked) text(ctx, hex(f * PAGE + off), fx + fw - 8, fy + 12, { size: "--fs-xs", mono: true, weight: "700", fill: hi, align: "right", base: "middle" });
+    else if (!parked) text(ctx, `${hex(f * PAGE)}–${hex(f * PAGE + PAGE - 1)}`, fx + fw - 8, fy + (track ? 12 : FH / 2), { size: "--fs-xs", mono: true, fill: ink2, align: "right", base: "middle" });
+    if (track) { ctx.fillStyle = T_("--grid"); ctx.fillRect(fx + 8, fy + FH - 7, fw - 16, 3); }
+  }
+  /* page-table entries and their lines */
+  for (const P of ["A", "B"]) TABLE[P].forEach((f, p) => {
+    const px = X0[P], py = top + p * PP + (PP - PH) / 2 - 2, sel = p === pg;
+    const rowOn = sel && Prow > 0;
+    box(ctx, px, py, pw, PH, T_("--surface-2"), rowOn ? hi : col[P], rowOn ? 1.25 + 1.25 * Prow : 1.25);
+    text(ctx, `Page ${p} → frame ${f}`, px + 8, py + 16, { size: "--fs-xs", weight: "600" });
+    text(ctx, `${hex(p * PAGE)}–${hex(p * PAGE + PAGE - 1)}`, px + 8, py + 31, { size: "--fs-xs", mono: true, fill: ink2 });
+    if (track) {
+      ctx.fillStyle = T_("--grid"); ctx.fillRect(px + 8, py + PH - 7, pw - 16, 3);
+      if (sel && Prow > 0) { ctx.fillStyle = hi; ctx.fillRect(px + 8 + frac * (pw - 16) - 1, py + PH - 10, 2, 9); }
+    }
+    const x0 = P === "A" ? px + pw : px, x1 = P === "A" ? fx : fx + fw, y0 = py + PH / 2, y1 = top + f * FP + FH / 2, mx = (x0 + x1) / 2;
+    ctx.strokeStyle = col[P]; ctx.globalAlpha = 0.4; ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(mx, y0, mx, y1, x1, y1); ctx.stroke(); ctx.globalAlpha = 1;
+  });
+  if (track) for (const P of ["A", "B"]) {
+    const c = curves[P];
+    if (Pframe > 0) { ctx.fillStyle = hi; ctx.fillRect(fx + 8 + frac * (fw - 16) - 1, c.y1 + FH / 2 - 10, 2, 9); }
+  }
+
+  /* the highlighted line: how much of it is lit depends on the version */
+  for (const P of ["A", "B"]) {
+    const c = curves[P], pts = curvePts(c);
+    const lit = Pline;   /* in A and C the lit line is the trail behind what moves */
+    if (lit <= 0) continue;
+    const n = Math.max(1, Math.round(lit * (pts.length - 1)));
+    ctx.strokeStyle = hi; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(...pts[0]);
+    for (let i = 1; i <= n; i++) ctx.lineTo(...pts[i]);
+    const tip = walk(pts, lit); ctx.lineTo(...tip); ctx.stroke();
+    if (key === "wire" && lit < 1) { ctx.fillStyle = hi; ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.5, 0, 2 * Math.PI); ctx.fill(); }
+  }
+
+  /* what moves */
+  for (const P of ["A", "B"]) {
+    const c = curves[P], pts = curvePts(c);
+    if (key === "pop" && Prow > 0) {
+      /* pops on the entry's edge, follows the line, parks over the frame's range */
+      /* it pops just outside the entry, on its line, so it covers no label */
+      ctx.font = `700 ${T_("--fs-sm")} ${T_("--font-mono")}`;
+      const half = ctx.measureText(`0x0${offS}`).width / 2 + 10, dir = P === "A" ? 1 : -1;
+      /* and stops just outside the frame, the same way round */
+      const popAt = [c.x0 + dir * half, c.y0], park = [c.x1 - dir * half, c.y1];
+      const path = [popAt, ...pts.filter(([px]) => dir * (px - popAt[0]) > 0 && dir * (park[0] - px) > 0), park];
+      const [tx, ty] = Pline > 0 ? walk(path, Pline) : popAt;
+      addrToken(ctx, tx, ty, H(Pline >= 1 ? c.f : pg), offS, Pline > 0 ? 1 : pop(u / 0.22));
+    }
+    if (key === "byte" && Prow > 0 && Pframe <= 0) {
+      const start = [c.px + 8 + frac * (pw - 16), c.py + PH - 5.5], end = [fx + 8 + frac * (fw - 16), c.y1 + FH / 2 - 5.5];
+      const path = [start, [c.x0, start[1]], ...pts, [c.x1, end[1]], end];
+      const [dx, dy] = Pline > 0 ? walk(path, Pline) : start;
+      ctx.fillStyle = hi; ctx.beginPath(); ctx.arc(dx, dy, 6 * (Pline > 0 ? 1 : pop(u / 0.22)), 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = T_("--surface-1"); ctx.lineWidth = 1.5; ctx.stroke();
+    }
+  }
+
+  /* the result, in place */
+  if (Pres > 0) {
+    ctx.globalAlpha = Pres;
+    let ty = top + 8 * FP + 30;
+    for (const P of ["A", "B"]) {
+      const f = TABLE[P][pg];
+      let tx = lx;
+      tx += text(ctx, `Process ${P}:  `, tx, ty, { weight: "600", fill: col[P] });
+      tx += text(ctx, `${hex(a)} → page ${pg} → frame ${f} → `, tx, ty, { mono: true });
+      tx += text(ctx, "0x", tx, ty, { mono: true, weight: "700", fill: ink3 });
+      tx += text(ctx, H(f), tx, ty, { mono: true, weight: "700", fill: hi });
+      text(ctx, offS, tx, ty, { mono: true, weight: "700" });
+      ty += 22;
+    }
+    text(ctx, "The offset is copied unchanged; only the page number is replaced by the frame number.", lx, ty + 4, { size: "--fs-xs", fill: ink2 });
+    text(ctx, "Frames 5, 3, 1 and 7 appear nowhere in B's page table, so no address B can use reaches A's memory.", lx, ty + 20, { size: "--fs-xs", fill: ink3 });
+    ctx.globalAlpha = 1;
+  }
+}
+function paintAll() { for (const v of VERSIONS) paint(v.key); document.getElementById("addrv").textContent = hex(addr); }
+addEventListener("resize", paintAll);
+paintAll();
+window.__mock = { ST, paint, paintAll };
+</script>
+</body>
+</html>

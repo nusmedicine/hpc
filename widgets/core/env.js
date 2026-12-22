@@ -192,6 +192,9 @@ export function readTokens() {
     /* the two parts of a read's time */
     wait: v("--c-wait"),
     transfer: v("--c-transfer"),
+    /* where a thread's memory was for a slice: its own socket's, or the other's */
+    local: v("--c-local"),
+    remote: v("--c-remote"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

@@ -3,7 +3,10 @@
 Current state and the exact next task. Rewrite this at the end of every
 session; move the old one to `docs/archive/` when it stops being current.
 
-## State, 2026-12-22
+## State, 2026-12-23
+
+- **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
+  05-3); see Next, item 9.
 
 - **Notebook 01 (Foundations · Digital Data) read.** Two widgets chosen from it,
   both mocked in `widgets/_lab/` (`integers-mock.html`, `floats-mock.html`).
@@ -101,7 +104,18 @@ session; move the old one to `docs/archive/` when it stops being current.
    ahead on. `storage` has no animation and no `shown`. Both heights depend
    on the width (labels move above their rows below 600 px). Awaiting
    Kenneth's review; no fingerprint states.
-9. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+9. **`scheduling` (slot 10), `paging` (slot 11) and `placement` (slot 12)
+   DRAFT 2026-12-23**, from notebooks 05-1, 05-2 and 05-3, designed in
+   `_lab/scheduling-mock.html`, `_lab/paging-mock.html` (its translation
+   motion chosen in `_lab/translation-mock.html`) and
+   `_lab/placement-mock.html`, every call the recommendation after two review
+   rounds. Checks in `_lab/{scheduling,paging,placement}-verify.mjs`. Core
+   gained `--c-local` and `--c-remote`. All three animate with `shown=N` a
+   percentage; `paging` has two pages and one clock, `placement` declares
+   `regions` (one parameter, `pin`), so promotion needs a hit-driven state.
+   `paging` and `placement` take seeds (default 3 each). Awaiting Kenneth's
+   review; no fingerprint states.
+10. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.
 

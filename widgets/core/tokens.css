@@ -382,6 +382,13 @@
   --c-wait:        var(--series-2);  /* waiting for a read to start           */
   --c-transfer:    var(--series-3);  /* data moving                           */
 
+  /* Where a thread's memory was, for a slice it ran: in its own socket's
+     memory, or the other socket's, reached across the link. Added 2026-12-23
+     for placement (hpc slot 12), on the mock's call 10. Remote wears the
+     orange that slow memory wears in hierarchy and cache; local blue. */
+  --c-local:       var(--series-1);  /* data in this socket's memory          */
+  --c-remote:      var(--series-2);  /* data in the other socket's memory     */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

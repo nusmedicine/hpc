@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · placement — core migration, CPU affinity and NUMA</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; max-width: 780px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>placement · core migration, CPU affinity and NUMA (slot 12, notebooks 05-2 and 05-3)</h1>
+  <p class="note">
+    <b>The misconception.</b> Which core a thread runs on does not matter, and all of a machine's RAM is equally fast.
+    On a server with two sockets, each socket has its own memory. A thread's data is placed in the memory of the
+    socket where it first ran; if the scheduler later moves the thread to the other socket, every access to that data
+    crosses the link between sockets and takes about 1.6 times as long. The move itself is cheap; the cost is that the
+    data stays behind. Pinning is the remedy, with a catch the notebook leaves out: a thread pinned to one core must
+    wait whenever other work holds that core. Pinning to a socket keeps the memory local and still lets the thread
+    move to a free core.
+  </p>
+  <p class="note">
+    <b>The figure.</b> One thread does 20 time slices of work on a machine with two sockets of four cores. Above, the
+    machine: which core the thread is on, where its data is, and how many slices it has run on each core. Below, the
+    run as a strip of slices whose widths are their times, coloured by whether the data was local or remote, against a
+    strip for a thread that was never moved and never waited.
+  </p>
+  <p class="note"><b>Teach it like this.</b> Seed 3. Other work None: the thread stays where it starts and matches
+    the ideal. Other work Heavy, placement Free, Run: the dots are its memory accesses; when it hops to socket 1 they
+    run out along the link and slow down, and the run ends 25% late (7 to 25% across the seeds). Click core 5: no hops,
+    but it waits whenever its core is busy, 35% late. Click socket 1's label: it hops only between cores 4–7, its data
+    always local, 1% late. Data loaded by another thread on socket 0: the same pinning is now 31% late, every access
+    remote. Pages follow on: the data slides across to socket 1 after four slices, the automatic NUMA balancing Linux
+    does, and the cost falls to 8%.</p>
+
+  <div class="rail">
+    <div class="fld"><label>Placement</label><div class="seg" id="place"></div></div>
+    <div class="fld"><label>Data loaded by</label><div class="seg" id="data"></div></div>
+    <div class="fld"><label>Other work on the machine</label><div class="seg" id="load"></div></div>
+    <div class="fld"><label>Pages follow the thread</label><div class="seg" id="follow"></div></div>
+    <div class="fld"><label>Seed</label><div class="seg" id="seed"></div></div>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Scope</td><td>A · one widget joining core migration and affinity (05-2) to NUMA (05-3) &nbsp;·&nbsp; B · affinity as a setting in slot 10, NUMA alone here &nbsp;·&nbsp; C · leave both to the notebooks</td>
+      <td>A. Each half explains the other: affinity matters most because of NUMA, and NUMA bites because threads move</td></tr>
+    <tr><td>2</td><td>The machine</td><td>two sockets of four cores, each socket with its own L3 cache and memory</td>
+      <td>As stated: the smallest machine with remote memory, and the shape of the notebook's figure</td></tr>
+    <tr><td>3</td><td>The costs</td><td>half of each slice computing, half waiting on memory; remote memory 1.6× local (about 90 ns against 145 ns on a two-socket server); refilling caches after a move, 3% of a slice within a socket, 8% across</td>
+      <td>As stated, said on the figure as typical rather than measured. The refill is small next to remote memory, which is the point</td></tr>
+    <tr><td>4</td><td>Placement</td><td>Free (the OS may move it anywhere) &nbsp;·&nbsp; Pinned to a socket &nbsp;·&nbsp; Pinned to a core; which socket or core chosen by clicking it in the figure</td>
+      <td>All three, default Free. A click on a core pins to that core, a click elsewhere on a socket pins to that socket; the buttons choose the kind and keep the place (Kenneth's review, round 1). One parameter carries both, as regions require. Pinning to a socket is what <code>numactl --cpunodebind</code> does and is the usual advice on a cluster</td></tr>
+    <tr><td>4a</td><td>Data loaded by</td><td>this thread, where it starts (first touch) &nbsp;·&nbsp; another thread, on socket 0</td>
+      <td>Both, default this thread. With clicks, pinning to socket 1 would otherwise always look perfect; the second setting is the common mistake, a main thread loading the data and a worker pinned to the other socket, every access remote (31% late at Heavy, seed 3)</td></tr>
+    <tr><td>5</td><td>Other work</td><td>None / Some / Heavy: before each slice, the chance that other work wants the thread's core, 0, 25% or 50%; a free thread then moves, a pinned one waits a slice</td>
+      <td>As stated. Without other work nothing moves and placement makes no difference, which is worth seeing once</td></tr>
+    <tr><td>6</td><td>Pages follow the thread</td><td>off / on: after four slices on the other socket, the OS moves the data there (one-off cost 10% of a slice)</td>
+      <td>Yes, default off. Linux does this by default on many systems, so leaving it out would overstate the cost; showing it off first makes the cost visible</td></tr>
+    <tr><td>7</td><td>Randomness</td><td>which slices are disturbed and where the thread goes come from a seed, three offered</td>
+      <td>As stated. In the widget the seed is a parameter, as every widget's randomness is</td></tr>
+    <tr><td>8</td><td>The comparison</td><td>a second strip on the same scale: never moved, never waited</td>
+      <td>As stated: the gap at the end is the cost, read without arithmetic</td></tr>
+    <tr><td>9</td><td>Motion</td><td>the strip revealed on a clock; above, the thread's memory accesses as dots running from its data to its core, across the link and slower when remote; the data sliding to the other socket when the OS moves it</td>
+      <td>As stated (Kenneth's review, round 1: the data's movement was not visible)</td></tr>
+    <tr><td>10</td><td>Colours</td><td>two new roles: <code>--c-local</code> and <code>--c-remote</code>, a slice whose data was in its own socket's memory or the other's</td>
+      <td>As stated. The mock borrows blue and orange; remote wears the orange that slow memory wears in hierarchy and cache</td></tr>
+    <tr><td>11</td><td>Title</td><td>A · "Thread Placement: CPU Affinity and NUMA" &nbsp;·&nbsp; B · "NUMA: Local and Remote Memory" &nbsp;·&nbsp; C · "Core Migration, Affinity and NUMA"</td>
+      <td>A: the two terms the notebooks define, after what the student decides</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q0 = new URLSearchParams(location.search).get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+const LOCAL = "--series-1", REMOTE = "--series-2";
+
+const SLICES = 20, PER = 4, COMPUTE = 0.5, MEMORY = 0.5, REMOTE_X = 1.6, REFILL = { near: 0.03, far: 0.08 }, MOVE_PAGES = 0.1, AWAY = 4;
+const LOAD = { none: 0, some: 0.25, heavy: 0.5 };
+const sock = (c) => Math.floor(c / PER);
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* One thread. It starts on core 0 (free), the first core of its socket, or its
+   core; its data is in the memory of the socket where it starts, unless another
+   thread on socket 0 loaded it. Before each slice after the first, other work
+   may want its core: a free thread moves (to any other core, or another in its
+   socket), a thread pinned to one core waits a slice. A slice takes compute +
+   memory, memory 1.6x when the data is in the other socket, plus a cache refill
+   after a move. */
+const pinKind = (pin) => (pin === "free" ? "free" : pin[0] === "s" ? "socket" : "core");
+const pinIdx = (pin) => +pin.slice(1);
+const allowedCore = (pin, c) => pin === "free" || (pin[0] === "s" ? sock(c) === pinIdx(pin) : c === pinIdx(pin));
+function simulate({ pin, load, follow, seed, data }) {
+  const rng = mulberry32(seed * 7919), p = LOAD[load], seq = [];
+  const start = pin === "free" ? 0 : pin[0] === "s" ? pinIdx(pin) * PER : pinIdx(pin);
+  let core = start, node = data === "other" ? 0 : sock(start), t = 0, away = 0;
+  const node0 = node;
+  for (let i = 0; i < SLICES; i++) {
+    let move = "";
+    if (i && rng() < p) {
+      if (pinKind(pin) === "core") { seq.push({ k: "wait", s: t, e: t + 1, core, node }); t += 1; }
+      else {
+        const opts = [...Array(2 * PER).keys()].filter((c) => c !== core && allowedCore(pin, c));
+        const nc = opts[Math.floor(rng() * opts.length)];
+        move = sock(nc) === sock(core) ? "near" : "far"; core = nc;
+      }
+    }
+    let moved = false; const from = node;
+    if (follow === "on" && sock(core) !== node) { away += 1; if (away > AWAY) { node = sock(core); away = 0; moved = true; } } else away = 0;
+    const remote = sock(core) !== node;
+    const d = COMPUTE + MEMORY * (remote ? REMOTE_X : 1) + (move ? REFILL[move] : 0) + (moved ? MOVE_PAGES : 0);
+    seq.push({ k: "run", s: t, e: t + d, core, remote, move, moved, from, node });
+    t += d;
+  }
+  return { seq, T: t, ideal: SLICES * (COMPUTE + MEMORY), start, node0 };
+}
+
+const V = { pin: "free", data: "self", load: "heavy", follow: "off", seed: "3", speed: "normal", t: 0, playing: false };
+const SPEED = { slow: 0.5, normal: 1, fast: 2.5 }, WATCH_S = 8;
+let S;
+const rebuild = () => { S = simulate({ pin: V.pin, load: V.load, follow: V.follow, seed: +V.seed, data: V.data }); };
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { V.t = 0; V.playing = false; rebuild(); paint(); };
+/* Placement is one parameter, `pin`: "free", "s0"/"s1" or "c0".."c7". The buttons
+   choose the kind and keep the socket or core already chosen; a click on the
+   machine chooses which. */
+const placeEl = document.getElementById("place");
+placeEl.innerHTML = [["free", "Free"], ["socket", "Pinned to a socket"], ["core", "Pinned to a core"]].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+const syncPlace = () => placeEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === pinKind(V.pin))));
+placeEl.onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = pinKind(V.pin), c = k === "core" ? pinIdx(V.pin) : k === "socket" ? pinIdx(V.pin) * PER : 0;
+  V.pin = b.dataset.v === "free" ? "free" : b.dataset.v === "socket" ? `s${sock(c)}` : `c${c}`;
+  syncPlace(); restart();
+};
+syncPlace();
+seg("data", [["self", "This thread, where it starts"], ["other", "Another thread, on socket 0"]], "data", restart);
+seg("load", [["none", "None"], ["some", "Some"], ["heavy", "Heavy"]], "load", restart);
+seg("follow", [["off", "Off"], ["on", "On"]], "follow", restart);
+seg("seed", [["1", "1"], ["2", "2"], ["3", "3"]], "seed", restart);
+seg("speed", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "speed");
+const end = () => Math.max(S.T, S.ideal);
+document.getElementById("run").onclick = () => { if (V.t >= end()) V.t = 0; V.playing = !V.playing; };
+document.getElementById("reset").onclick = restart;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (V.playing) { V.t = Math.min(end(), V.t + (dt / 1000) * SPEED[V.speed] * (end() / WATCH_S)); if (V.t >= end()) V.playing = false; paint(); }
+  document.getElementById("run").textContent = V.playing ? "Pause" : V.t >= end() ? "Replay" : V.t > 0 ? "Resume" : "Run";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+
+/* the machine's geometry: drawing and clicking share it */
+function geom(w) {
+  const lx = 12, my = 70, sw = (w - 2 * lx - 40) / 2, cw = (sw - 20 - (PER - 1) * 8) / PER;
+  const sockets = [0, 1].map((s) => ({ x: lx + s * (sw + 40), y: my, w: sw, h: 196 }));
+  const cores = [...Array(2 * PER).keys()].map((c) => { const s = sockets[sock(c)]; return { x: s.x + 10 + (c % PER) * (cw + 8), y: my + 28, w: cw, h: 44 }; });
+  const l3 = sockets.map((s) => ({ x: s.x + 10, y: my + 82, w: s.w - 20, h: 22 }));
+  const mem = sockets.map((s) => ({ x: s.x + 10, y: my + 116, w: s.w - 20, h: 66 }));
+  const chip = (s) => ({ x: mem[s].x + 10, y: mem[s].y + 28, w: 130, h: 26 });
+  return { lx, my, sw, sockets, cores, l3, mem, chip, link: { x0: sockets[0].x + sw, x1: sockets[1].x, y: my + 157 } };
+}
+const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+const fig = document.getElementById("fig");
+function hit(e) {
+  const r = fig.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, G = geom(fig.clientWidth);
+  const c = G.cores.findIndex((k) => inside(k, x, y));
+  if (c >= 0) return `c${c}`;
+  const s = G.sockets.findIndex((k) => inside(k, x, y));
+  return s >= 0 ? `s${s}` : null;
+}
+fig.addEventListener("mousemove", (e) => (fig.style.cursor = hit(e) ? "pointer" : ""));
+fig.addEventListener("click", (e) => { const h = hit(e); if (!h) return; V.pin = h; syncPlace(); restart(); });
+
+/* a point a fraction f along a polyline */
+function along(pts, f) {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), L = seg.reduce((a, b) => a + b, 0);
+  let d = f * L;
+  for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const u = d / seg[i]; return [pts[i][0] + u * (pts[i + 1][0] - pts[i][0]), pts[i][1] + u * (pts[i + 1][1] - pts[i][1])]; } d -= seg[i]; }
+  return pts.at(-1);
+}
+
+function paint() {
+  const { ctx, w } = setup(590);
+  const G = geom(w), lx = G.lx;
+  const t = V.t, started = t > 0, ended = t >= end() - 1e-9;
+  const ink2 = T_("--ink-2"), ink3 = T_("--ink-3"), hi = T_("--c-highlight");
+  const runs = S.seq.filter((g) => g.k === "run");
+  const cur = started ? [...S.seq].reverse().find((g) => g.s <= t) || S.seq[0] : null;
+  const node = cur ? cur.node : S.node0, coreNow = cur ? cur.core : S.start;
+  const late = S.T / S.ideal - 1;
+  const near = runs.filter((g) => g.move === "near").length, far = runs.filter((g) => g.move === "far").length, waits = S.seq.length - runs.length;
+  const remoteShare = runs.filter((g) => g.remote).length / runs.length;
+  const kind = pinKind(V.pin);
+
+  /* the sentence */
+  if (!started) {
+    text(ctx, `One thread, 20 time slices of work, starting on core ${S.start}; its data is in socket ${S.node0}'s memory.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, `${{ free: "The OS may move it to any core.", socket: `Pinned to socket ${pinIdx(V.pin)}: it may move only between that socket's cores.`, core: `Pinned to core ${pinIdx(V.pin)}: it runs only there.` }[kind]} Click a core or a socket to pin it there.`, lx, 46, { fill: ink2 });
+  } else if (!ended) {
+    text(ctx, cur.k === "wait" ? `Waiting: other work holds core ${cur.core}.` : cur.moved && t < cur.s + 0.6 * (cur.e - cur.s) ? `The OS moves the thread's data to socket ${cur.node}.`
+      : `On core ${cur.core}, socket ${sock(cur.core)}; its data is in socket ${node}'s memory${cur.remote ? ", so every access crosses the link." : "."}`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, "Each slice's width in the strip below is the time it took.", lx, 46, { fill: ink2 });
+  } else {
+    text(ctx, late < 0.005 ? `Done in ${S.T.toFixed(1)} slices' time, as fast as a thread never moved.` : `Done in ${S.T.toFixed(1)} slices' time, ${Math.round(100 * late)}% later than a thread never moved.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, `${near} move${near === 1 ? "" : "s"} within a socket, ${far} across; ${waits} slice${waits === 1 ? "" : "s"} waiting; ${Math.round(100 * remoteShare)}% of slices with remote memory.`, lx, 46, { fill: ink2 });
+  }
+
+  /* the machine */
+  const counts = Array(2 * PER).fill(0); runs.forEach((g) => { if (g.s < t) counts[g.core] += 1; });
+  for (let s = 0; s < 2; s++) {
+    const R = G.sockets[s], pinnedHere = kind === "socket" && pinIdx(V.pin) === s;
+    box(ctx, R.x, R.y, R.w, R.h, T_("--surface-2"), pinnedHere ? hi : T_("--grid"), pinnedHere ? 2 : 1);
+    text(ctx, `Socket ${s}${pinnedHere ? " · pinned here" : ""}`, R.x + 10, R.y + 18, { size: "--fs-xs", weight: "600", fill: pinnedHere ? hi : T_("--ink-1") });
+    box(ctx, G.l3[s].x, G.l3[s].y, G.l3[s].w, G.l3[s].h, T_("--surface-1"), T_("--grid"));
+    text(ctx, "L3 cache", R.x + R.w / 2, G.l3[s].y + 11, { size: "--fs-xs", align: "center", base: "middle", fill: ink2 });
+    box(ctx, G.mem[s].x, G.mem[s].y, G.mem[s].w, G.mem[s].h, T_("--surface-1"), node === s ? T_("--ink-1") : T_("--grid"), node === s ? 1.5 : 1);
+    text(ctx, `Memory, socket ${s}`, G.mem[s].x + 10, G.mem[s].y + 18, { size: "--fs-xs", weight: "600" });
+  }
+  G.cores.forEach((R, c) => {
+    const here = coreNow === c, waiting = cur && cur.k === "wait", allowed = allowedCore(V.pin, c), pinnedHere = kind === "core" && pinIdx(V.pin) === c;
+    const fill = here && !waiting ? T_(cur && cur.remote ? REMOTE : started ? LOCAL : LOCAL) : T_("--surface-1");
+    box(ctx, R.x, R.y, R.w, R.h, here && started && !waiting ? fill : T_("--surface-1"), here || pinnedHere ? hi : allowed ? ink3 : T_("--grid"), here || pinnedHere ? 2.5 : 1);
+    const onFill = here && started && !waiting;
+    text(ctx, `Core ${c}`, R.x + R.w / 2, R.y + 16, { size: "--fs-xs", weight: "600", align: "center", fill: onFill ? T_("--surface-1") : allowed ? T_("--ink-1") : ink3 });
+    text(ctx, counts[c] ? `${counts[c]} slice${counts[c] > 1 ? "s" : ""}` : here && !started ? "starts here" : "", R.x + R.w / 2, R.y + 33, { size: "--fs-xs", align: "center", fill: onFill ? T_("--surface-1") : ink2 });
+  });
+  ctx.strokeStyle = T_("--ink-2"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(G.link.x0, G.link.y); ctx.lineTo(G.link.x1, G.link.y); ctx.stroke();
+  text(ctx, "link", (G.link.x0 + G.link.x1) / 2, G.link.y - 8, { size: "--fs-xs", align: "center", fill: ink2 });
+
+  /* the data: at its socket, or sliding across the link while the OS moves it */
+  let chip = G.chip(node), sliding = false;
+  if (cur && cur.moved && t < cur.s + 0.6 * (cur.e - cur.s)) {
+    const u = (t - cur.s) / (0.6 * (cur.e - cur.s)), a = G.chip(cur.from), b = G.chip(cur.node), e2 = u * u * (3 - 2 * u);
+    chip = { ...a, x: a.x + e2 * (b.x - a.x) }; sliding = true;
+  }
+  box(ctx, chip.x, chip.y, chip.w, chip.h, hi);
+  text(ctx, "the thread's data", chip.x + chip.w / 2, chip.y + chip.h / 2, { size: "--fs-xs", weight: "600", align: "center", base: "middle", fill: T_("--surface-1") });
+
+  /* accesses: dots running from the data to the core, across the link when remote, slower */
+  if (cur && cur.k === "run" && !ended && !sliding) {
+    const C = G.cores[cur.core], cx = C.x + C.w / 2, ds = sock(cur.core), ch = G.chip(node);
+    const y3 = G.l3[ds].y + G.l3[ds].h / 2, cy = ch.y + ch.h / 2, up = ch.x + ch.w - 12;
+    /* local: up from the data through the L3 to the core; remote: out along the
+       link, then up through the other socket's L3 */
+    const pts = cur.remote
+      ? (node === 0
+        ? [[ch.x + ch.w, cy], [G.link.x0, cy], [G.link.x1, cy], [G.link.x1 + 5, cy], [G.link.x1 + 5, y3], [cx, y3], [cx, C.y + C.h]]
+        : [[ch.x, cy], [G.link.x1, cy], [G.link.x0, cy], [G.link.x0 - 5, cy], [G.link.x0 - 5, y3], [cx, y3], [cx, C.y + C.h]])
+      : [[up, ch.y], [up, y3], [cx, y3], [cx, C.y + C.h]];
+    ctx.strokeStyle = T_(cur.remote ? REMOTE : LOCAL); ctx.globalAlpha = 0.35; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.globalAlpha = 1;
+    const speed = cur.remote ? 1 / REMOTE_X : 1, N = 5;
+    for (let k = 0; k < N; k++) {
+      const f = (((t * 3 * speed) + k / N) % 1 + 1) % 1, [x, y] = along(pts, f);
+      ctx.fillStyle = T_(cur.remote ? REMOTE : LOCAL); ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+
+  /* the strips */
+  const sy = G.my + 226, ax = lx + 120, aw = w - ax - 20, X = (s) => ax + (s / end()) * aw;
+  text(ctx, "This run", lx, sy + 15, { size: "--fs-xs", weight: "600", base: "middle" });
+  text(ctx, "Never moved", lx, sy + 57, { size: "--fs-xs", weight: "600", base: "middle" });
+  box(ctx, ax, sy, aw, 30, T_("--surface-2")); box(ctx, ax, sy + 42, aw, 30, T_("--surface-2"));
+  S.seq.forEach((g) => {
+    if (g.s >= t) return; const x0 = X(g.s), x1 = X(Math.min(g.e, t));
+    if (g.k === "wait") box(ctx, x0 + 1, sy + 4, Math.max(1, x1 - x0 - 2), 22, null, ink3);
+    else {
+      box(ctx, x0, sy, Math.max(0.8, x1 - x0 - 1), 30, T_(g.remote ? REMOTE : LOCAL));
+      if (x1 - x0 > 16) text(ctx, String(g.core), (x0 + x1) / 2, sy + 15, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), align: "center", base: "middle" });
+      if (g.move) { ctx.strokeStyle = T_("--ink-1"); ctx.lineWidth = g.move === "far" ? 3 : 1.25; ctx.beginPath(); ctx.moveTo(x0, sy - (g.move === "far" ? 7 : 4)); ctx.lineTo(x0, sy); ctx.stroke(); }
+      if (g.moved) { box(ctx, x0, sy + 31, 8, 6, hi); }
+    }
+  });
+  /* never moved: on its starting core, with its data local */
+  for (let i = 0; i < SLICES; i++) {
+    if (i >= t) break; const x0 = X(i), x1 = X(Math.min(i + 1, t));
+    box(ctx, x0, sy + 42, Math.max(0.8, x1 - x0 - 1), 30, T_(LOCAL));
+    if (x1 - x0 > 16) text(ctx, String(S.start), (x0 + x1) / 2, sy + 57, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), align: "center", base: "middle" });
+  }
+  if (started && !ended) { const x = X(t); ctx.strokeStyle = hi; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, sy - 8); ctx.lineTo(x, sy + 76); ctx.stroke(); }
+  if (ended) text(ctx, `${S.T.toFixed(1)}`, X(S.T) - 4, sy - 10, { size: "--fs-xs", mono: true, weight: "700", align: "right" });
+
+  /* key and notes */
+  const ky = sy + 104;
+  box(ctx, lx, ky, 12, 12, T_(LOCAL)); text(ctx, "data in its own socket's memory", lx + 18, ky + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 225, ky, 12, 12, T_(REMOTE)); text(ctx, "data in the other socket's memory", lx + 243, ky + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 460, ky + 1, 12, 10, null, ink3); text(ctx, "waiting for its core", lx + 478, ky + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 610, ky + 3, 8, 6, hi); text(ctx, "data moved", lx + 624, ky + 6, { size: "--fs-xs", base: "middle" });
+  text(ctx, "The dots are the thread's memory accesses. The number in a slice is the core it ran on; a mark above it is a move, thin within a socket, thick across.", lx, ky + 30, { size: "--fs-xs", fill: ink2 });
+  text(ctx, "Typical costs, not measured: half of each slice waits on memory; remote memory 1.6× local; a move refills caches (3% of a slice, 8% across).", lx, ky + 46, { size: "--fs-xs", fill: ink3 });
+}
+
+rebuild();
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, S: () => S, paint, simulate, geom };
+</script>
+</body>
+</html>

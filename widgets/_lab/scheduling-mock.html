@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · scheduling — processes, threads and time slicing</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; max-width: 780px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>scheduling · processes, threads and time slicing (slot 10, notebook 05-2)</h1>
+  <p class="note">
+    <b>The misconception.</b> Running more threads than there are cores makes a task faster. For threads that only
+    compute, the total time stops falling once every core is busy: the extra threads take turns, and each one finishes
+    later. Threads that spend time waiting for data are different: while one waits, another uses the core, so more
+    threads than cores does help them. That is why the notebook's rule of thumb is about CPU-bound threads.
+  </p>
+  <p class="note">
+    <b>Processes and threads.</b> Threads are grouped into the process they belong to, and the difference shows in
+    the two places it matters to a schedule. A switch between threads of the same process is a light mark; a switch
+    between processes is a heavy one, because the memory mapping changes and caches refill. And each process holds its
+    own memory: one process whose threads share 4 GB of data uses 4 GB, eight processes each holding a copy use 32 GB.
+    A third setting, Python threads, shows what Python's global interpreter lock does: only one thread of a process runs
+    Python code at a time.
+  </p>
+  <p class="note">
+    <b>The figure.</b> One row per core shows which thread it runs, with a mark at each context switch. One row per
+    thread shows its state through time, the notebook's life cycle: running (and on which core), ready (waiting for a
+    core) or waiting for data. Scheduling is round robin from one shared queue, as in the notebook's example. The
+    default, three threads needing 10, 5 and 8 s on one core with 2 s slices, is that example exactly.
+  </p>
+  <p class="note"><b>Teach it like this.</b> Run the default: the notebook's printout, drawn. T2 finishes at 15 s
+    though it needs 5 s. Threads 4, cores 4: done at 10 s, the longest thread's work. Threads 12: three times the work
+    takes 24 s and every core is busy the whole run; adding threads past the cores only made each one wait its turn.
+    Now Waits for data, threads 4: each thread computes 1 s in every 4, so the cores are busy 22% of a 37 s run.
+    Threads 12: three times the work in 39 s, because a waiting thread hands its core to another. One process per
+    thread: the switch marks turn heavy and the memory rises from 4 to 48 GB. Python threads: one core works at a time
+    and the rest sit idle, whatever the cores setting.</p>
+
+  <div class="rail">
+    <div class="fld"><label>Threads</label><div class="seg" id="threads"></div></div>
+    <div class="fld"><label>Cores</label><div class="seg" id="cores"></div></div>
+    <div class="fld"><label>Time slice</label><div class="seg" id="slice"></div></div>
+    <div class="fld"><label>CPU time each thread needs</label><div class="seg" id="work"></div></div>
+    <div class="fld"><label>Organised as</label><div class="seg" id="org"></div></div>
+    <div class="fld"><label>Each thread</label><div class="seg" id="kind"></div></div>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Processes and threads</td><td>A · threads only, as the notebook's simulation &nbsp;·&nbsp; B · threads grouped into processes, with the two consequences drawn: light and heavy switch marks, and memory per process &nbsp;·&nbsp; C · B plus a page of its own on the process control block</td>
+      <td>B. The difference earns its place where it changes a number: the cost of a switch and the memory used. The PCB is a data structure, and the notebook's cell already prints one</td></tr>
+    <tr><td>2</td><td>Organised as</td><td>one process, its threads &nbsp;·&nbsp; one process per thread &nbsp;·&nbsp; Python threads (one process; only one thread runs Python code at a time)</td>
+      <td>All three, default one process. The third contradicts the notebook's "multi-threading is preferred" for pure Python, so it needs the notebook's author to agree (see the note for the author); without it, a student who writes Python threads sees no speed-up and cannot tell why</td></tr>
+    <tr><td>3</td><td>Rows</td><td>A · one row per core &nbsp;·&nbsp; B · one row per thread &nbsp;·&nbsp; C · both</td>
+      <td>C. Core rows show how busy the cores are and where the switches fall; thread rows show the life cycle (ready, running, waiting) and when each thread finishes</td></tr>
+    <tr><td>4</td><td>CPU time each thread needs</td><td>the notebook's 10, 5 and 8 s, repeating for threads past three &nbsp;·&nbsp; all 8 s</td>
+      <td>Both, default the notebook's, so the default reproduces its printout. Each thread's CPU time is written beside it, and a grey mark on its row shows where it would finish with a core to itself. All equal shows round robin's other face: equal threads all finish in the last round, none of them early (Kenneth's review, round 1)</td></tr>
+    <tr><td>5</td><td>Each thread</td><td>Only computes &nbsp;·&nbsp; Waits for data: computes 1 s, then waits 3 s for a read, until its work is done</td>
+      <td>As stated, default only computes. With 1 s of every 4 on the CPU, four threads fill one core, the arithmetic behind using more threads than cores for I/O</td></tr>
+    <tr><td>6</td><td>Cost of a switch</td><td>A · to scale (a few µs against ms slices: invisible) &nbsp;·&nbsp; B · an exaggerated cost the student sets &nbsp;·&nbsp; C · drawn as marks, not to scale, with the real cost said on the figure &nbsp;·&nbsp; D · C, plus the time spent switching as a readout and one switch magnified</td>
+      <td>D (Kenneth's review, round 1: on one core, threads and processes looked identical). The magnified switch breaks it into saving registers (1.5 µs), changing the memory mapping (1 µs, processes only) and refilling caches (5 µs for a thread, 50 µs for a process), and draws it again inside a 3 ms slice, where a process switch is 1.8% and a thread switch 0.2%. Honest about both: a process switch costs about eight times a thread switch, and both are small next to a slice</td></tr>
+    <tr><td>7</td><td>Memory</td><td>each process holds its own copy of 4 GB of data; threads share their process's</td>
+      <td>As stated, shown in the process label and a readout tile. It is the largest practical difference between threads and processes, and it leads into slot 11, where too many copies outgrow RAM</td></tr>
+    <tr><td>8</td><td>Ranges</td><td>threads 1, 2, 3, 4, 6, 8, 12; cores 1, 2, 4, 8; slices 1, 2, 5 s</td>
+      <td>As stated. Seconds as in the notebook's example, said on the figure: a real slice is a few milliseconds</td></tr>
+    <tr><td>9</td><td>Scheduler</td><td>round robin from one shared queue; a preempted thread goes to the back; a thread with no one waiting keeps its core</td>
+      <td>As stated. One queue means a thread can resume on a different core, so the thread rows show core migration, which slot 12 takes up</td></tr>
+    <tr><td>10</td><td>Readout</td><td>total time, cores busy, average finish, memory, switches (between threads, between processes), time spent switching at real scale</td>
+      <td>As stated, as tiles in the widget</td></tr>
+    <tr><td>11</td><td>Motion</td><td>revealed on one clock, the run taking about 8 s at Normal, as in bound</td>
+      <td>As stated</td></tr>
+    <tr><td>12</td><td>Colours</td><td>running <code>--c-compute</code>, waiting for data <code>--c-io</code> (bound's roles); ready an outline; switch marks in ink</td>
+      <td>As stated: no new roles. A thread computing and a thread waiting for a read mean what they meant in bound</td></tr>
+    <tr><td>13</td><td>Title</td><td>A · "Processes, Threads and Scheduling" &nbsp;·&nbsp; B · "Scheduling Threads: Time Slices, Cores and Context Switches" &nbsp;·&nbsp; C · "Time Slicing and Context Switching"</td>
+      <td>A: the notebook's three subjects, plain</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q0 = new URLSearchParams(location.search).get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+const RUN = "--series-1", WAITC = "--series-2";
+
+const WORKSETS = { nb: [10, 5, 8], eq: [8] }, BURST = 1, WAIT = 3, GB = 4;
+let WORKS = WORKSETS.nb;
+/* What a switch really costs, typical figures in µs, against a real time slice of
+   3 ms. A thread switch saves one thread's registers and loads another's; a
+   process switch also changes the memory mapping, and the new process then finds
+   the caches full of the old one's data: refilling about 2 MB of cache from RAM
+   at about 40 GB/s is some 50 µs. Threads of one process share their data, so
+   less of the cache goes cold. */
+const REAL_SLICE_US = 3000;
+const COST = {
+  thread: [["save and load registers", 1.5], ["refill caches", 5]],
+  process: [["save and load registers", 1.5], ["change memory mapping", 1], ["refill caches", 50]],
+};
+const costOf = (k) => COST[k].reduce((a, [, us]) => a + us, 0);
+const workOf = (i) => WORKS[i % WORKS.length];
+
+/* Round robin in whole seconds. Each second: free cores take the first thread in
+   the queue they may run (Python threads: not one whose process already has a
+   thread running); every running thread does a second of work; a thread that
+   finishes, starts waiting for data, or uses up its slice while others are
+   queued gives up its core. Threads that finish waiting join the queue before
+   the ones just preempted. */
+function simulate({ threads: n, cores: C, slice: q, org, kind, work: workSet = "nb" }) {
+  WORKS = WORKSETS[workSet];
+  const io = kind === "io";
+  const th = Array.from({ length: n }, (_, i) => ({ proc: org === "procs" ? i : 0, rem: workOf(i), burst: BURST, wake: -1, done: -1 }));
+  const queue = th.map((_, i) => i);
+  const core = Array.from({ length: C }, () => ({ tid: -1, left: 0, last: -1 }));
+  const rows = th.map(() => []), crow = core.map(() => []), switches = [];
+  const push = (arr, s, e, k, x) => { const L = arr.at(-1); if (L && L.e === s && L.k === k && L.x === x) L.e = e; else arr.push({ s, e, k, x }); };
+  let t = 0;
+  while (th.some((x) => x.done < 0) && t < 5000) {
+    for (let c = 0; c < C; c++) {
+      if (core[c].tid >= 0) continue;
+      const busy = new Set(core.filter((k) => k.tid >= 0).map((k) => th[k.tid].proc));
+      const j = queue.findIndex((id) => org !== "gil" || !busy.has(th[id].proc));
+      if (j < 0) continue;
+      const id = queue.splice(j, 1)[0];
+      if (core[c].last >= 0 && core[c].last !== id) switches.push({ t, c, heavy: th[core[c].last].proc !== th[id].proc });
+      Object.assign(core[c], { tid: id, left: q, last: id });
+    }
+    const on = new Map(core.map((k, c) => [k.tid, c]).filter(([id]) => id >= 0));
+    th.forEach((x, i) => {
+      if (x.done >= 0) return;
+      push(rows[i], t, t + 1, on.has(i) ? "run" : x.wake > t ? "wait" : "ready", on.has(i) ? on.get(i) : -1);
+    });
+    core.forEach((k, c) => { if (k.tid >= 0) push(crow[c], t, t + 1, "run", k.tid); });
+    const pre = [];
+    core.forEach((k) => {
+      if (k.tid < 0) return;
+      const x = th[k.tid]; x.rem--; x.burst--; k.left--;
+      if (x.rem === 0) { x.done = t + 1; k.tid = -1; }
+      else if (io && x.burst === 0) { x.wake = t + 1 + WAIT; x.burst = BURST; k.tid = -1; }
+      else if (k.left === 0) pre.push(k);
+    });
+    th.forEach((x, i) => { if (x.wake === t + 1) queue.push(i); });
+    pre.forEach((k) => { if (queue.length) { queue.push(k.tid); k.tid = -1; } else k.left = q; });
+    t++;
+  }
+  const T = Math.max(...th.map((x) => x.done)), work = th.reduce((a, _, i) => a + workOf(i), 0);
+  /* when each thread would finish with a core to itself */
+  const alone = th.map((_, i) => (io ? workOf(i) + WAIT * Math.ceil(workOf(i) / BURST - 1) : workOf(i)));
+  const procs = new Set(th.map((x) => x.proc)).size;
+  return { th, rows, crow, switches, T, work, procs, C, n, alone };
+}
+
+const V = { threads: "3", cores: "1", slice: "2", work: "nb", org: "threads", kind: "cpu", speed: "normal", t: 0, playing: false };
+const SPEED = { slow: 0.5, normal: 1, fast: 2.5 }, WATCH_S = 8;
+let S;
+const rebuild = () => { S = simulate({ threads: +V.threads, cores: +V.cores, slice: +V.slice, org: V.org, kind: V.kind, work: V.work }); };
+
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { V.t = 0; V.playing = false; rebuild(); paint(); };
+seg("threads", [1, 2, 3, 4, 6, 8, 12].map((v) => [String(v), String(v)]), "threads", restart);
+seg("cores", [1, 2, 4, 8].map((v) => [String(v), String(v)]), "cores", restart);
+seg("slice", [1, 2, 5].map((v) => [String(v), `${v} s`]), "slice", restart);
+seg("work", [["nb", "10, 5, 8 s (the notebook's)"], ["eq", "All 8 s"]], "work", restart);
+seg("org", [["threads", "One process, its threads"], ["procs", "One process per thread"], ["gil", "Python threads"]], "org", restart);
+seg("kind", [["cpu", "Only computes"], ["io", "Waits for data"]], "kind", restart);
+seg("speed", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "speed");
+document.getElementById("run").onclick = () => { if (V.t >= S.T) V.t = 0; V.playing = !V.playing; };
+document.getElementById("reset").onclick = restart;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (V.playing) {
+    V.t = Math.min(S.T, V.t + (dt / 1000) * SPEED[V.speed] * (S.T / WATCH_S));
+    if (V.t >= S.T) V.playing = false;
+    paint();
+  }
+  document.getElementById("run").textContent = V.playing ? "Pause" : V.t >= S.T ? "Replay" : V.t > 0 ? "Resume" : "Run";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+function ticks(max) {
+  const raw = max / 8, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw);
+  const out = []; for (let v = 0; v <= max + 1e-9; v += step) out.push(v); return out;
+}
+
+function paint() {
+  const CP = 24, TP = 26, top = 84;
+  const coresY = top, thrHead = top + S.C * CP + 14, thrY = thrHead + 12;
+  const H = thrY + S.n * TP + 176 + 168;
+  const { ctx, w } = setup(H);
+  const t = V.t, T = S.T, started = t > 0, ended = t >= T - 1e-9;
+  const lx = 12, ax = 196, aw = w - ax - 64, X = (s) => ax + (s / T) * aw;
+  const ink2 = T_("--ink-2"), ink3 = T_("--ink-3");
+
+  /* the sentence */
+  const avg = S.th.reduce((a, x) => a + x.done, 0) / S.n, busy = S.work / (S.C * T);
+  if (!started) {
+    text(ctx, `${S.n} thread${S.n > 1 ? "s" : ""} on ${S.C} core${S.C > 1 ? "s" : ""}, ${V.slice} s time slices, taking turns from one queue.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, V.kind === "io" ? "Each thread computes for 1 s, then waits 3 s for data, until its work is done." : `Each thread only computes; ${V.work === "eq" ? "each needs 8 s" : "they need 10, 5 and 8 s in turn"} of CPU time.`, lx, 46, { fill: ink2 });
+  } else if (!ended) {
+    text(ctx, `${t.toFixed(1)} s`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, "A thread that is ready but has no core waits its turn in the queue.", lx, 46, { fill: ink2 });
+  } else {
+    text(ctx, `All done at ${T} s; the cores were busy ${Math.round(100 * busy)}% of that time.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, `${S.work} s of work in all; each thread finished on average at ${avg.toFixed(1)} s.`, lx, 46, { fill: ink2 });
+  }
+
+  /* axis */
+  ticks(T).forEach((v) => {
+    const x = X(v); ctx.strokeStyle = T_("--grid"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top - 4); ctx.lineTo(x, thrY + S.n * TP - 4); ctx.stroke();
+    text(ctx, `${v} s`, x, top - 10, { size: "--fs-xs", fill: ink3, align: "center" });
+  });
+  text(ctx, "Cores", lx, top - 10, { size: "--fs-xs", weight: "600", fill: ink2 });
+
+  /* core rows */
+  S.crow.forEach((segs, c) => {
+    const y = coresY + c * CP;
+    box(ctx, ax, y, aw, 20, T_("--surface-2"));
+    text(ctx, `Core ${c + 1}`, ax - 8, y + 10, { size: "--fs-xs", fill: ink2, align: "right", base: "middle" });
+    segs.forEach((g) => {
+      if (t <= g.s) return; const x0 = X(g.s), x1 = X(Math.min(g.e, t));
+      box(ctx, x0, y, Math.max(0.8, x1 - x0), 20, T_(RUN));
+      if (x1 - x0 > 20) text(ctx, `T${g.x + 1}`, (x0 + x1) / 2, y + 10, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), align: "center", base: "middle" });
+    });
+  });
+  S.switches.forEach((s) => {
+    if (s.t > t) return; const x = X(s.t), y = coresY + s.c * CP;
+    ctx.strokeStyle = T_("--ink-1"); ctx.lineWidth = s.heavy ? 3 : 1.25;
+    ctx.beginPath(); ctx.moveTo(x, y - (s.heavy ? 4 : 0)); ctx.lineTo(x, y + 20 + (s.heavy ? 4 : 0)); ctx.stroke();
+  });
+
+  /* thread rows, grouped by process */
+  text(ctx, "Threads", lx, thrHead, { size: "--fs-xs", weight: "600", fill: ink2 });
+  const groups = [];
+  S.th.forEach((x, i) => { const g = groups.find((k) => k.p === x.proc); if (g) g.ids.push(i); else groups.push({ p: x.proc, ids: [i] }); });
+  groups.forEach((g, k) => {
+    const y0 = thrY + g.ids[0] * TP - 3, y1 = thrY + (g.ids.at(-1) + 1) * TP - 3;
+    box(ctx, lx, y0, ax - lx - 8, y1 - y0 - 2, T_("--surface-2"), T_("--grid"));
+    const many = g.ids.length > 1;
+    text(ctx, `Process ${k + 1}`, lx + 8, y0 + 14, { size: "--fs-xs", weight: "600" });
+    if (many) text(ctx, `${GB} GB, shared`, lx + 8, y0 + 28, { size: "--fs-xs", fill: ink2 });
+    else text(ctx, `${GB} GB`, lx + 74, y0 + 14, { size: "--fs-xs", fill: ink2 });
+  });
+  S.th.forEach((x, i) => {
+    const y = thrY + i * TP;
+    text(ctx, `T${i + 1}`, ax - 16, y + 10, { size: "--fs-xs", weight: "600", align: "right", base: "middle" });
+    text(ctx, `${workOf(i)} s`, ax - 40, y + 10, { size: "--fs-xs", fill: ink2, align: "right", base: "middle" });
+    S.rows[i].forEach((g) => {
+      if (t <= g.s) return; const x0 = X(g.s), x1 = X(Math.min(g.e, t)), gw = Math.max(0.8, x1 - x0);
+      if (g.k === "run") {
+        box(ctx, x0, y, gw, 20, T_(RUN));
+        if (S.C > 1 && x1 - x0 > 22) text(ctx, `C${g.x + 1}`, (x0 + x1) / 2, y + 10, { size: "--fs-xs", fill: T_("--surface-1"), align: "center", base: "middle" });
+      } else if (g.k === "wait") box(ctx, x0, y + 4, gw, 12, T_(WAITC));
+      else box(ctx, x0, y + 6, gw, 8, null, ink3);
+    });
+    /* where it would have finished with a core to itself */
+    const xa = X(S.alone[i]); ctx.strokeStyle = T_("--c-reference"); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xa, y - 3); ctx.lineTo(xa, y + 23); ctx.stroke();
+    if (x.done <= t) text(ctx, `${x.done} s`, ax + aw + 8, y + 10, { size: "--fs-xs", mono: true, weight: "700", base: "middle" });
+  });
+
+  /* now */
+  if (started && !ended) { const x = X(t); ctx.strokeStyle = T_("--c-highlight"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top - 4); ctx.lineTo(x, thrY + S.n * TP - 4); ctx.stroke(); }
+
+  /* totals, as the readout tiles would carry them */
+  let y = thrY + S.n * TP + 14;
+  const light = S.switches.filter((s) => !s.heavy).length, heavy = S.switches.length - light;
+  /* time spent switching, at real scale: each mock second is a real slice's share */
+  const realUs = T * (REAL_SLICE_US / +V.slice) * S.C, swUs = light * costOf("thread") + heavy * costOf("process");
+  const swPct = (100 * swUs) / realUs;
+  if (ended) {
+    text(ctx, `Total ${T} s · cores busy ${Math.round(100 * busy)}% · average finish ${avg.toFixed(1)} s · memory ${S.procs * GB} GB`, lx, y + 4, { size: "--fs-xs", mono: true });
+    text(ctx, `Switches: ${light} between threads, ${heavy} between processes · time spent switching ${swPct < 0.1 ? swPct.toFixed(2) : swPct.toFixed(1)}%`, lx, y + 20, { size: "--fs-xs", mono: true });
+  }
+  y += 16;
+  y += 24;
+  box(ctx, lx, y, 12, 12, T_(RUN)); text(ctx, "running", lx + 18, y + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 90, y + 2, 12, 8, null, ink3); text(ctx, "ready, waiting for a core", lx + 108, y + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 270, y + 1, 12, 10, T_(WAITC)); text(ctx, "waiting for data", lx + 288, y + 6, { size: "--fs-xs", base: "middle" });
+  ctx.strokeStyle = T_("--ink-1"); ctx.lineWidth = 1.25; ctx.beginPath(); ctx.moveTo(lx + 410, y - 1); ctx.lineTo(lx + 410, y + 13); ctx.stroke();
+  text(ctx, "switch, same process", lx + 418, y + 6, { size: "--fs-xs", base: "middle" });
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx + 560, y - 3); ctx.lineTo(lx + 560, y + 15); ctx.stroke();
+  text(ctx, "switch, another process", lx + 570, y + 6, { size: "--fs-xs", base: "middle" });
+  ctx.strokeStyle = T_("--c-reference"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx + 4, y + 21); ctx.lineTo(lx + 4, y + 39); ctx.stroke();
+  text(ctx, "where the thread would finish with a core to itself; the number left of each thread is the CPU time it needs", lx + 18, y + 30, { size: "--fs-xs", base: "middle" });
+  y += 54;
+  text(ctx, "Seconds, as in the notebook's example; a real time slice is a few milliseconds.", lx, y, { size: "--fs-xs", fill: ink2 });
+  text(ctx, "A switch takes a few microseconds, more between processes, which change memory mapping and refill caches: marks, not to scale.", lx, y + 15, { size: "--fs-xs", fill: ink3 });
+  text(ctx, V.org === "gil" ? "Python threads: only the thread holding the interpreter lock runs Python code; a thread waiting for data lets go of it." : "Each process holds its own copy of the data; threads share their process's.", lx, y + 30, { size: "--fs-xs", fill: ink3 });
+
+  /* one switch, magnified */
+  y += 56;
+  ctx.strokeStyle = T_("--grid"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, y - 14); ctx.lineTo(w - lx, y - 14); ctx.stroke();
+  text(ctx, "One switch, magnified", lx, y + 4, { size: "--fs-xs", weight: "600" });
+  const zx = lx + 120, zw = w - zx - 90, US = 60, Z = (us) => (us / US) * zw;
+  const tone = { "save and load registers": T_("--ink-3"), "change memory mapping": T_("--ink-2"), "refill caches": T_("--c-miss") };
+  const used = { thread: light > 0, process: heavy > 0 };
+  ["thread", "process"].forEach((k, r) => {
+    const ry = y + 16 + r * 30, on = used[k] || (!light && !heavy && k === (V.org === "procs" ? "process" : "thread"));
+    text(ctx, k === "thread" ? "Thread switch" : "Process switch", zx - 10, ry + 10, { size: "--fs-xs", weight: on ? "600" : "", fill: on ? T_("--ink-1") : ink3, align: "right", base: "middle" });
+    let x0 = zx;
+    COST[k].forEach(([name, us]) => { box(ctx, x0, ry, Math.max(1, Z(us) - 1), 20, tone[name]); x0 += Z(us); });
+    text(ctx, `${costOf(k)} µs`, x0 + 8, ry + 10, { size: "--fs-xs", mono: true, weight: "700", base: "middle", fill: on ? T_("--ink-1") : ink3 });
+  });
+  [0, 10, 20, 30, 40, 50, 60].forEach((us) => text(ctx, `${us} µs`, zx + Z(us), y + 4, { size: "--fs-xs", fill: ink3, align: "center" }));
+  let kx = zx, ky2 = y + 84;
+  for (const [name, c] of Object.entries(tone)) { box(ctx, kx, ky2 - 6, 12, 12, c); text(ctx, name, kx + 18, ky2, { size: "--fs-xs", base: "middle" }); kx += 30 + ctx.measureText(name).width; }
+  /* the same switch at the scale of a time slice */
+  const sy2 = y + 104, sx = zx, swd = zw, S_ = (us) => (us / REAL_SLICE_US) * swd;
+  text(ctx, "In a 3 ms slice", zx - 10, sy2 + 10, { size: "--fs-xs", align: "right", base: "middle" });
+  box(ctx, sx, sy2, swd, 20, T_("--c-compute"));
+  const pk = heavy > 0 || V.org === "procs" ? "process" : "thread";
+  box(ctx, sx, sy2, Math.max(1, S_(costOf(pk))), 20, T_("--c-miss"));
+  text(ctx, `the ${pk} switch at the start, ${((100 * costOf(pk)) / REAL_SLICE_US).toFixed(1)}% of the slice`, sx + 8 + S_(costOf(pk)), sy2 + 10, { size: "--fs-xs", base: "middle", fill: T_("--surface-1"), weight: "600" });
+  text(ctx, "Typical costs, not measured. Refilling caches depends on how much data the process uses: small for a little, more for a lot.", lx, sy2 + 40, { size: "--fs-xs", fill: ink3 });
+}
+
+rebuild();
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, S: () => S, paint, simulate };
+</script>
+</body>
+</html>

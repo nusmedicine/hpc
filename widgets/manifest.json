@@ -122,6 +122,48 @@
       ],
       "arc": 9,
       "status": "draft"
+    },
+    {
+      "slug": "scheduling",
+      "title": "Processes, Threads and Scheduling",
+      "blurb": "With more threads than cores, compute-bound threads take turns and finish later; I/O-bound threads lose little time.",
+      "course": "HPC",
+      "topics": [
+        "processes",
+        "threads",
+        "scheduling",
+        "context switch"
+      ],
+      "arc": 10,
+      "status": "draft"
+    },
+    {
+      "slug": "paging",
+      "title": "Virtual Memory: Pages, Frames and Swapping",
+      "blurb": "Each process's page table maps its pages to frames of RAM; pages that do not fit are swapped to a much slower drive.",
+      "course": "HPC",
+      "topics": [
+        "virtual memory",
+        "paging",
+        "page tables",
+        "swapping"
+      ],
+      "arc": 11,
+      "status": "draft"
+    },
+    {
+      "slug": "placement",
+      "title": "Thread Placement: CPU Affinity and NUMA",
+      "blurb": "On a NUMA machine, a thread moved to another socket accesses its data remotely, and every access is slower.",
+      "course": "HPC",
+      "topics": [
+        "NUMA",
+        "CPU affinity",
+        "threads",
+        "memory"
+      ],
+      "arc": 12,
+      "status": "draft"
     }
   ]
 }

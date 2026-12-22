@@ -38,6 +38,9 @@ const SCRIPTS = [
   "widgets/_lab/simd-verify.mjs", // lane counts, both sums for every setting, each value added once, the float totals by hand (widget 5)
   "widgets/_lab/bound-verify.mjs", // every chunk's read and work against the ordering rules, totals against closed forms, the speed-ups taught (widget 8)
   "widgets/_lab/storage-verify.mjs", // waiting and moving for every drive, block and order, monotone in block size, the IOPS taught (widget 9)
+  "widgets/_lab/scheduling-verify.mjs", // every schedule against the round-robin rules (work, coverage, one thread a core, no idle core with a ready thread, the interpreter lock), switch kinds and memory, the numbers taught (widget 10)
+  "widgets/_lab/paging-verify.mjs", // every address of both processes translated against its table, fault share and access time against the formula, the access stream's block bookkeeping for every setting and seed (widget 11)
+  "widgets/_lab/placement-verify.mjs", // every slice's time, pinning rules, the data moving only after four slices away, the lateness taught (widget 12)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

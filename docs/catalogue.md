@@ -24,6 +24,9 @@ widget teaches the real system rather than an invented one (prd §5).
 | 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 | 8 | `bound` | Compute-Bound and I/O-Bound Tasks | 04 Storage · Data Movement | draft 2026-12-22 |
 | 9 | `storage` | Storage Performance: Bandwidth, Latency and IOPS | 04 Storage · Data Movement | draft 2026-12-22 |
+| 10 | `scheduling` | Processes, Threads and Scheduling | 05-2 OS · Process Management | draft 2026-12-23 |
+| 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | draft 2026-12-23 |
+| 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | draft 2026-12-23 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -591,3 +594,211 @@ as reading), and `/dev/shm` itself, which `bound` uses as its RAM drive.
   lower;
 - the last cell names `process_file_io.py` where it means
   `process_file_compute.py`.
+
+---
+
+## Slot 10 · `scheduling` · Processes, Threads and Scheduling
+
+**Notebook.** 05-2 OS · Process Management: processes and threads, the
+process control block, context switches, and its round-robin example of
+three threads needing 10, 5 and 8 s with a time slice.
+
+**Misconception.** More threads make a program faster, and threads and
+processes are interchangeable. With more threads than cores, threads that
+only compute take turns: 12 threads on 4 cores finish at 24 s against 10 s
+for 4, because they need 2.8 times the CPU time and each waits for its turn.
+Threads that wait for data overlap instead (4 threads 37 s, 12 threads
+39 s). A switch between processes costs more than one between threads of a
+process (switching 1.7% of the time against 0.2% in the example), and every
+process holds its own memory (12 processes, 48 GB).
+
+**What the student does.** Chooses threads (1 to 12), cores (1, 2, 4, 8),
+the time slice, the CPU time each thread needs (the example's 10, 5, 8 s, or
+all 8 s), how they run (threads of one process, a process each, or Python
+threads under the interpreter lock), and whether each thread only computes
+or also waits for data. Run reveals core rows and thread rows on one clock:
+switch marks thin within a process and thick between processes, each
+thread's CPU time beside it and a mark where it would finish alone, and one
+switch magnified into saving registers, changing the memory mapping and
+refilling caches.
+
+**Source.** The simulator in `model.js`, asserted in
+`widgets/_lab/scheduling-verify.mjs`: every schedule against the round-robin
+rules (each thread gets its work, one thread a core, no core idle while a
+thread is ready, the interpreter lock), the switch kinds and memory, and the
+numbers above. Switch costs are typical, not measured, and said so on the
+figure.
+
+**Design**, from `_lab/scheduling-mock.html`, every call the recommendation
+(2026-12-23, "Build all three"):
+1. processes and threads shown where they change a number: the cost of a
+   switch and the memory used;
+2. three ways to run, default threads of one process; the Python setting
+   needs the notebook author's agreement (below);
+3. core rows and thread rows;
+4. both work sets, default the example's; CPU time written beside each
+   thread and its finish-alone time marked (review round 1);
+5. only computes, or waits for data (1 s of every 4 on the CPU);
+6. switch marks, the readout, and the magnified switch (review round 1:
+   on one core threads and processes had looked identical);
+7. memory in the process labels and a tile;
+8. seconds as in the example, a real slice being milliseconds, said on the
+   figure;
+9. one shared queue, so a thread can resume on another core;
+10. tiles for total time, average finish, memory and time spent switching;
+11. the runs revealed on a clock;
+12. no new colour roles: running `--c-compute`, waiting for data `--c-io`;
+13. the title above.
+
+The rail labels are shorter than the mock's ("Run as: Threads / Processes /
+Python"), the full meaning in each control's detail line.
+
+**Teach it like this.** The defaults: the example's printout, threads
+finishing at 23, 15 and 21 s. 4 threads on 4 cores: done at 10 s. 12 threads:
+24 s, every thread later than alone. Waits for data: 12 threads take 39 s
+against 37 s for 4, the cores filled by threads that would otherwise sit
+idle. One core, threads against processes: the thick marks and the magnified
+switch show what a process switch costs; memory goes from 4 GB shared to 4 GB
+for each process. Python: four cores, 25% busy.
+
+**Notes on the notebook**, for its author:
+- "multi-threading is preferred" does not hold for pure-Python CPU work,
+  because of the global interpreter lock; the widget's Python setting shows
+  it and needs your agreement;
+- a switch between processes does not flush the caches; the new process
+  finds them full of the old one's data and refills them as it runs;
+- the example's slices are seconds; real ones are a few milliseconds;
+- the text has mis-encoded characters (`�`).
+
+---
+
+## Slot 11 · `paging` · Virtual Memory: Pages, Frames and Swapping
+
+**Notebook.** 05-3 OS · Memory Management: virtual and physical addresses,
+pages and frames, its two processes' page tables, swapping and thrashing.
+
+**Misconception.** Two: that the address a program uses is where its data
+sits in RAM, so two programs using one address would collide; and that a
+program needing more memory than the machine has just runs a little slower.
+Each process's page table sends the same address to a different frame. Pages
+that do not fit wait on the drive: with random access, 17 GB on a 16 GB
+machine makes an average memory access 61 times RAM's, 24 GB 341 times
+(34.1 µs) on an SSD, 2.7 ms on a hard disk.
+
+**What the student does.** Two pages. *Translation*: chooses a virtual
+address (0x0000 to 0x3FFF); Translate pops the address in beside each
+process's entry for its page, sends it along that entry's line to its frame,
+where its page digit becomes the frame number, and the two physical
+addresses appear. *Swapping*: chooses copies of a program (1, 2, 4, 8),
+memory each (1 to 6 GB), the swap drive and a seed; Run plays 40 random
+accesses over 1 GB blocks, a fault bringing a block in from the drive while
+a random one goes out, with a tally at real times and a chart of average
+access time against memory needed.
+
+**Source.** `model.js`, asserted in `widgets/_lab/paging-verify.mjs`: every
+address of both processes against its table (offset kept, frames never
+shared), fault share and access time against the formula and the numbers
+above, and the access stream's bookkeeping for every setting and seed (RAM
+never over 16 blocks, each block in one place, a fault moving exactly two).
+The drives are `bound`'s.
+
+**Design**, from `_lab/paging-mock.html`, every call the recommendation
+(2026-12-23, "Build all three"):
+1. one widget, two pages, Translation then Swapping;
+2. the example's processes, tables and eight frames, addresses
+   0x0000–0x3FFF;
+3. the address in hex and binary, page number and offset apart, both
+   processes translating it at once;
+4. isolation said in a sentence;
+5. random accesses; fault share 1 − RAM ÷ memory needed; a fault one 4 KB
+   read from the drive;
+6. 16 GB of RAM, copies × memory each;
+7. swap on SSD or hard disk, default SSD;
+8. the chart, log scale, RAM marked;
+9. motion on both pages (review round 1); the translation moves only along
+   lines already drawn (review round 2, version A of four in
+   `_lab/translation-mock.html`); a fault drawn six times as long as a hit,
+   said on the figure;
+10. the time is that of a memory access past the caches, said on the figure;
+11. no new colour roles: processes `--c-group-a/b`, pages in RAM `--c-hit`,
+    swapped out `--c-miss`;
+12. the title above.
+
+Added in the build: a seed (1 to 10, default 3, the seed whose fault counts
+sit closest to the expected share); below 680 px the translation figure
+stacks A's table, the frames and B's table vertically, as the address needs
+room to travel.
+
+**Teach it like this.** Translation, 0x2A3C: page 2 becomes frame 1 in A and
+frame 0 in B, the offset A3C kept: 0x1A3C and 0x0A3C. Frames 5, 3, 1 and 7
+appear nowhere in B's table. Swapping, 2 × 6 GB: every access in RAM.
+4 × 6 GB: 13 of 40 accesses fault, the tally climbing to hundreds of times
+RAM's; the average is 34 µs, 341 times 100 ns. Hard disk: 2.7 ms. Fewer
+copies, or threads sharing one (slot 10), is the remedy.
+
+**Notes on the notebook**, for its author:
+- the address range is given as "0x0000–0xFFFF (16 KB, 4 pages)"; the
+  tables mean 0x0000–0x3FFF, as 0xFFFF would be 64 KB, 16 pages.
+
+---
+
+## Slot 12 · `placement` · Thread Placement: CPU Affinity and NUMA
+
+**Notebook.** 05-1 OS · Overview of Architecture (the NUMA figure) and 05-2
+(CPU affinity, `taskset`, `numactl`).
+
+**Misconception.** Where a thread runs does not matter. On a two-socket
+machine each socket has its own memory, and a thread's data sits where it
+was loaded; moved to the other socket, every access crosses the link and is
+slower. Pinning helps, but pinning to one core makes the thread wait whenever
+other work holds that core, and pinning a worker to the socket that did not
+load the data makes every access remote.
+
+**What the student does.** Chooses the placement (free, a socket or a core,
+from the rail or by clicking the machine), who loaded the data (this thread,
+or another thread on socket 0), other work (none, some, heavy), whether
+pages follow the thread, and a seed. Run shows the thread's memory accesses
+as dots running from its data to its core, along the link and slower when
+remote, the data sliding across when the pages follow, and a strip of
+slices, local or remote, against an ideal strip.
+
+**Source.** `model.js`, asserted in `widgets/_lab/placement-verify.mjs`:
+every slice's time (compute + memory × 1.6 if remote + refill + page move),
+the pinning rules, the data moving only after four slices away, for every
+setting and seeds 1 to 40, and the numbers below at seed 3. Costs are
+typical, not measured (remote memory 1.6 times local, about 90 ns against
+145 ns), and said so on the figure.
+
+**Design**, from `_lab/placement-mock.html`, every call the recommendation
+(2026-12-23, "Build all three"):
+1. affinity and NUMA in one widget;
+2. two sockets of four cores, each with its memory;
+3. half of each slice computing, half on memory; refill 3% within a socket,
+   8% across;
+4. placement by clicking a core or a socket (review round 1), one parameter
+   `pin`; in the rail a grouped dropdown (Free, Socket 0–1, Core 0–7), as
+   core has no control that keeps the place when switching kind;
+4a. "Data loaded by": this thread, or another thread on socket 0;
+5. other work none, some, heavy;
+6. pages follow the thread, default off;
+7. the seed a parameter;
+8. the run against an ideal strip (never moved, never waiting, data local);
+9. access dots and the data sliding (review round 1);
+10. two new colour roles, `--c-local` and `--c-remote`;
+11. the title above.
+
+**Teach it like this.** Seed 3, Heavy, Free: 22% late, the thread moved
+across sockets and its accesses crossing the link. Pinned to socket 1: 2%.
+Data loaded by another thread: the same pinning 32% late, every slice
+remote; pages follow on: 8%. Pinned to core 5: 60% late, 12 slices waiting
+for the core. Free with pages following: 12%.
+
+**Notes on the notebook**, for its author:
+- the advice to pin to a core leaves out its cost, waiting whenever other
+  work holds that core; pinning to a socket (`numactl --cpunodebind`) is
+  usually the better advice;
+- Linux's automatic NUMA balancing moves pages after a thread migrates,
+  which hides much of the cost on many systems; worth a sentence;
+- 05-1 lists network interfaces among the things Unix treats as files; they
+  are not (they have no entry in `/dev`);
+- 05-1 has mis-encoded characters (`�`).
