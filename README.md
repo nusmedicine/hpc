@@ -61,6 +61,6 @@ into a lesson. `?theme=light` or `?theme=dark` pins the theme.
 ## Deployment
 
 `.github/workflows/deploy.yml` builds and publishes `_site/` to GitHub Pages on
-every push to `main`. Not active yet: this folder has no remote. Once it does,
-a widget is at `https://<pages-host>/<repo>/widget/<slug>/`, and that URL goes
-into lessons, so pick the repository name once.
+every push to `main`. The repository is `nusmedicine/hpc`, so a widget is at
+`https://nusmedicine.github.io/hpc/widget/<slug>/`, and that URL goes into
+lessons: the repository name is fixed now.

@@ -25,7 +25,10 @@ session; move the old one to `docs/archive/` when it stops being current.
 - **Core changed for it:** three colour roles, `--c-sign`, `--c-exponent`,
   `--c-fraction` (`tokens.css`, read in `env.js`); `sci` and `sup` struck off
   `INHERITED` in `check.mjs` now that floats imports them.
-- Nothing committed; no remote.
+- **Published 2026-12-22**: first commit pushed to `nusmedicine/hpc` (public),
+  Pages built by the workflow, live at https://nusmedicine.github.io/hpc/.
+  The gallery is empty until a widget ships; both drafts are reachable at
+  `/lab/`.
 
 ## Next
 

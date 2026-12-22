@@ -130,11 +130,12 @@ docs/               prd, design principles, catalogue
 
 ## Things that will bite you
 
-- **Not deployed yet, and not a git repository with a remote.** The workflow in
-  `.github/workflows/deploy.yml` publishes on every push to `main` once there
-  is one, with no staging step. That is what will make `npm run check` before
-  committing load-bearing.
-- **The site will be served from a subpath**, so every path in a deployed file
+- **Every push to `main` publishes.** The remote is `nusmedicine/hpc` (public,
+  since 2026-12-22) and `.github/workflows/deploy.yml` deploys it to
+  https://nusmedicine.github.io/hpc/ with no staging step, which is what
+  makes `npm run check` before committing load-bearing. Drafts deploy too, to
+  their final URLs and `/lab/`; only the gallery is limited to shipped.
+- **The site is served from a subpath** (`/hpc/`), so every path in a deployed file
   must be relative. An absolute one works in dev and 404s in production;
   `npm run check` fails on it.
 - **`widget` (singular) is the published namespace, `widgets/` is the source
