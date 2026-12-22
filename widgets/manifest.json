@@ -38,6 +38,20 @@
       ],
       "arc": 3,
       "status": "draft"
+    },
+    {
+      "slug": "pipelining",
+      "title": "Instruction Pipelining: Overlap and Hazards",
+      "blurb": "A pipelined CPU overlaps fetch, decode and execute across instructions, and hazards force it to wait.",
+      "course": "HPC",
+      "topics": [
+        "computer architecture",
+        "pipelining",
+        "superscalar",
+        "hazards"
+      ],
+      "arc": 4,
+      "status": "draft"
     }
   ]
 }

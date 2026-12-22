@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · pipeline — overlap, stalls and hazards</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .fld[hidden] { display: none; }
+  .seg { display: flex; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  input[type=range] { width: 160px; }
+  canvas { display: block; width: 100%; max-width: 760px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; max-width: 760px; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); }
+  .tile .n { font-size: var(--fs-xs); color: var(--ink-3); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>pipeline · overlap, stalls and hazards</h1>
+  <p class="note">
+    For notebook 02-2 (CPU · Instruction Parallelism): non-pipelined against pipelined, 2-way superscalar, and data and
+    control hazards. <b>Round 2:</b> the CPU is now two settings, pipelined or not and one or two instructions in each
+    stage, and the first page races all four combinations as a 2×2, so superscalar reads as pipelining <i>plus</i> width
+    rather than a third technique. <b>The misconception:</b> pipelining makes each instruction faster. It does not: every instruction
+    still takes three cycles. What changes is how many are in flight at once, so the program finishes sooner, by up to
+    the number of stages and never more, and less than that for a short program, whose first and last cycles are spent
+    filling and emptying the pipeline. <b>And on the hazards page:</b> an instruction that needs the one before it, or
+    that follows a branch, cannot overlap, and the empty slots it leaves are where the speed-up goes.
+  </p>
+  <p class="note">
+    Two views of the same schedule. <b>Above</b>, the three stages as boxes, the instructions moving through them as a
+    clock ticks (the notebook's table, one row at a time). <b>Below</b>, the schedule as a staircase: a row per
+    instruction, a column per clock cycle, filled in as the clock reaches it. The cycle axis is fixed at the not-pipelined
+    length, so switching a setting shows the same work shrinking. The race shows only the staircases, four of them on one
+    clock: rows are pipelined or not, columns one or two at once.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Page</label><div class="seg" id="page"></div></div>
+    <div class="fld" data-on="overlap"><label>Show</label><div class="seg" id="show"></div></div>
+    <div class="fld" data-on="overlap"><label>Instructions: <b id="nv"></b></label><input type="range" id="n" min="1" max="8" step="1"></div>
+    <div class="fld" data-on="hazards"><label>Program</label><div class="seg" id="prog"></div></div>
+    <div class="fld" data-mode><label>Pipelined</label><div class="seg" id="pipe"></div></div>
+    <div class="fld" data-mode><label>Instructions in each stage</label><div class="seg" id="width"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="step">Next cycle</button><button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>How the schedule is drawn</td><td>A · a staircase, a row per instruction and a column per cycle, with the stages as boxes above (this mock) &nbsp;·&nbsp; B · the notebook's table, a row per cycle and a column per stage</td>
+      <td>A. The overlap is the staircase's shape: steep when pipelined, a long diagonal when not, pairs when superscalar, and a stall is a visible gap. The notebook's table is still there, one row at a time, in the boxes above</td></tr>
+    <tr><td>2</td><td>Comparing the CPUs on the first page</td><td>A · one CPU, with the boxes &nbsp;·&nbsp; B · all four as a 2×2 race on one clock (Show: All four)</td>
+      <td>B as the first page's default, A as its other setting. The comparison is the lesson: with 8 instructions, 24 against 12 against 10 against 6 needs no arithmetic, and the grid says which setting bought what. One CPU is where the boxes are, for watching how instructions move</td></tr>
+    <tr><td>3</td><td>Pages</td><td>A · Overlap and Hazards (this mock) &nbsp;·&nbsp; B · one page, hazards as a program choice</td>
+      <td>A. Overlap is a fact about the CPU, hazards a fact about the program; two pages keep each one idea, as integers and floats do</td></tr>
+    <tr><td>4</td><td>When an instruction can read what the one before wrote</td><td>A · operands read at Decode, a result ready the cycle after its Execute (this mock) &nbsp;·&nbsp; B · forwarding, a result passed straight to the next Execute</td>
+      <td>A. With three stages a data hazard only exists if operands are read before Execute, so the rule must be stated; it gives the notebook's "must stall until the data is available" exactly. Forwarding is real but the notebook does not cover it, and with it this example would never stall</td></tr>
+    <tr><td>5</td><td>After a branch</td><td>A · fetching waits until the branch has executed (this mock) &nbsp;·&nbsp; B · guess and fetch anyway, flushing on a wrong guess</td>
+      <td>A here. Guessing is branch prediction, the next widget; this page shows what the guess is there to avoid</td></tr>
+    <tr><td>6</td><td>Stage colours</td><td>A · three new roles, <code>--c-fetch</code>, <code>--c-decode</code>, <code>--c-execute</code> (this mock borrows series slots) &nbsp;·&nbsp; B · one hue at three strengths</td>
+      <td>A. The stages are three different jobs, and the colours have to separate them in small cells. Fetch takes the blue the CPU widget gives an instruction word, so the two widgets agree</td></tr>
+    <tr><td>7</td><td>Instructions on the first page</td><td>1 to 8, the notebook's own (ADD R1, R2 …), default 4</td>
+      <td>As stated. 4 and 8 are the notebook's two examples; 1 makes the fill-and-drain cost the whole story</td></tr>
+    <tr><td>8</td><td>Title</td><td>A · Instruction Pipelining: Overlap and Hazards &nbsp;·&nbsp; B · Pipelining: Throughput, Stalls and Hazards &nbsp;·&nbsp; C · The CPU Pipeline: Fetch, Decode and Execute Overlapped</td>
+      <td>A. It names the technique and the two pages, in the form of the others</td></tr>
+      <tr><td>9</td><td>How the CPU is chosen (round 2)</td><td>A · two settings, Pipelined: No / Yes and Instructions in each stage: One at a time / Two at once (this mock) &nbsp;·&nbsp; B · a list of three, Not pipelined / Pipelined / 2-way superscalar (round 1)</td>
+      <td>A. A list of three reads as three rival techniques; two settings say that superscalar is pipelining with a second copy of every stage, and that the two gains multiply. Every real superscalar CPU is pipelined</td></tr>
+    <tr><td>10</td><td>The "not pipelined, two at once" corner (round 2)</td><td>A · keep it, tagged "a thought experiment" (this mock) &nbsp;·&nbsp; B · leave the corner empty</td>
+      <td>A. It isolates what width alone buys, so the grid can show each setting on its own and then both. It also carries two findings: with 4 instructions it ties pipelining at 6 cycles, reached a different way; and on the Hazards page a branch costs it nothing (6 cycles) while it costs the pipeline 2, because only a pipeline fetches ahead</td></tr>
+    <tr><td>11</td><td>A stage with nothing in it (round 2)</td><td>"bubble" when pipelined, "idle" when not</td>
+      <td>As stated. A bubble is a slot a hazard emptied; a CPU that is not pipelined leaves two stages idle every cycle by design, and calling that a bubble would blur the two</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { STAGES, STAGE_NAMES, MODES, modeOf, overlapProgram, HAZARD_PROGRAMS, schedule, at, total } from "../pipelining/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+/* mock only: the widget would declare --c-fetch / --c-decode / --c-execute (call 6) */
+const SC = () => ({ F: C("--c-instruction"), D: C("--series-3"), E: C("--series-2") });
+
+const V = { page: "overlap", show: "all", n: 4, prog: "chain", pipe: "yes", width: "1", c: 0, p: 1, timer: null, raf: null };
+/* the CPU is two settings, not a list of three: overlap in time, copies in space */
+const mode = () => modeOf(V.pipe === "yes", Number(V.width));
+
+/* --- controls ------------------------------------------------------------- */
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { stop(); V.c = 0; V.p = 1; layoutRail(); paint(); };
+seg("page", [["overlap", "Overlap"], ["hazards", "Hazards"]], "page", restart);
+seg("show", [["all", "All four"], ["one", "One CPU"]], "show", restart);
+seg("prog", Object.entries(HAZARD_PROGRAMS).map(([k, p]) => [k, p.label]), "prog", restart);
+const remode = () => { stop(); V.c = Math.min(V.c, end()); V.p = 1; paint(); };
+seg("pipe", [["no", "No"], ["yes", "Yes"]], "pipe", remode);
+seg("width", [["1", "One at a time"], ["2", "Two at once"]], "width", remode);
+const nEl = document.getElementById("n");
+nEl.value = V.n; nEl.oninput = () => { V.n = Number(nEl.value); restart(); };
+function layoutRail() {
+  document.querySelectorAll("[data-on]").forEach((f) => (f.hidden = f.dataset.on !== V.page));
+  document.querySelectorAll("[data-mode]").forEach((f) => (f.hidden = V.page === "overlap" && V.show === "all"));
+  document.getElementById("nv").textContent = V.n;
+}
+layoutRail();
+
+const prog = () => (V.page === "overlap" ? overlapProgram(V.n) : HAZARD_PROGRAMS[V.prog].prog);
+const racing = () => V.page === "overlap" && V.show === "all";
+/* the clock runs to the end of the longest schedule on screen */
+const end = () => (racing() ? Math.max(...Object.keys(MODES).map((m) => total(schedule(prog(), m)))) : total(schedule(prog(), mode())));
+const stop = () => { clearInterval(V.timer); V.timer = null; document.getElementById("run").textContent = "Run"; };
+function tick() {
+  if (V.c >= end()) return stop();
+  V.c += 1; V.p = 0;
+  const t0 = performance.now();
+  cancelAnimationFrame(V.raf);
+  const glide = (now) => { V.p = Math.min(1, (now - t0) / 420); paint(); if (V.p < 1) V.raf = requestAnimationFrame(glide); };
+  V.raf = requestAnimationFrame(glide);
+}
+document.getElementById("step").onclick = () => { stop(); tick(); };
+document.getElementById("reset").onclick = () => { stop(); V.c = 0; V.p = 1; paint(); };
+document.getElementById("run").onclick = (e) => {
+  if (V.timer) return stop();
+  if (V.c >= end()) V.c = 0;
+  e.target.textContent = "Pause"; tick();
+  V.timer = setInterval(tick, 750);
+};
+
+/* --- drawing helpers -------------------------------------------------------- */
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+const text = (ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) => {
+  ctx.font = `${weight} ${C(size)} ${mono ? C("--font-mono") : C("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+};
+function hatch(ctx, x, y, w, h, col) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = col; ctx.lineWidth = 1;
+  for (let k = -h; k < w; k += 5) { ctx.beginPath(); ctx.moveTo(x + k, y + h); ctx.lineTo(x + k + h, y); ctx.stroke(); }
+  ctx.restore(); ctx.strokeStyle = col; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
+
+/** The staircase for one schedule: rows of instructions, columns of cycles up to `axis`. */
+function staircase(ctx, sched, { x, y, w, rowH, axis, labelW, c, title, sub, done }) {
+  const S = SC(), cw = (w - labelW) / axis, hi = C("--c-highlight");
+  if (title) {
+    text(ctx, title, x, y - 8, { weight: "600", fill: C("--ink-2") });
+    if (sub) text(ctx, sub, x + w, y - 8, { size: "--fs-xs", fill: done ? C("--ink-1") : C("--ink-3"), weight: done ? "600" : "", align: "right" });
+  }
+  /* the cycle numbers and the grid */
+  for (let k = 1; k <= axis; k++) {
+    const cx = x + labelW + (k - 1) * cw;
+    if (k === c) { ctx.fillStyle = C("--surface-3"); ctx.fillRect(cx, y, cw, sched.length * rowH); }
+    ctx.strokeStyle = C("--grid"); ctx.lineWidth = 1; ctx.strokeRect(Math.round(cx) + 0.5, y + 0.5, Math.round(cw), sched.length * rowH);
+  }
+  sched.forEach((s, i) => {
+    const ry = y + i * rowH;
+    if (labelW) text(ctx, s.text, x, ry + rowH / 2, { size: "--fs-xs", mono: true, fill: C("--ink-2"), base: "middle" });
+    for (let k = s.F; k <= Math.min(s.E, c); k++) {
+      const cx = x + labelW + (k - 1) * cw + 1.5, st = k === s.F ? "F" : k < s.D ? "wait" : k === s.D ? "D" : "E";
+      if (st === "wait") { hatch(ctx, cx, ry + 2, cw - 3, rowH - 4, C("--ink-3")); continue; }
+      ctx.fillStyle = S[st]; ctx.fillRect(cx, ry + 2, cw - 3, rowH - 4);
+      if (cw > 14) text(ctx, st, cx + (cw - 3) / 2, ry + rowH / 2, { size: "--fs-xs", weight: "600", fill: C("--surface-1"), align: "center", base: "middle" });
+    }
+  });
+  /* the clock */
+  if (c > 0) {
+    const cx = x + labelW + c * cw;
+    ctx.strokeStyle = hi; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, y - 2); ctx.lineTo(cx, y + sched.length * rowH + 2); ctx.stroke();
+  }
+}
+
+/** The three stages as boxes, the instructions in them at cycle c, gliding from c − 1. */
+function stages(ctx, sched, w, y0, mode) {
+  const S = SC(), hi = C("--c-highlight"), width = MODES[mode].width, n = sched.length;
+  /* the side columns are as wide as a token, so nothing hangs past the canvas */
+  /* two side columns and three boxes share the width, and a box must hold a
+     token with room to spare: solve 2 (TW + 8) + 3 (TW + 12) + 4 gap = w − 24
+     for TW, capped at 104. A fixed 104 put tokens past their boxes at 566 px. */
+  const gap = w < 640 ? 16 : 26, TH = 20, TW = Math.min(104, Math.floor((w - 24 - 4 * gap - 52) / 5));
+  const QW = TW + 8, DW = TW + 8, bw = (w - 24 - QW - DW - gap * 4) / 3, bh = stageH(mode), top = y0 + 22;
+  const box = (k) => ({ x: 12 + QW + gap + k * (bw + gap), y: top, w: bw, h: bh });
+  text(ctx, "waiting to start", 12, y0 + 10, { size: "--fs-xs", fill: C("--ink-3") });
+  text(ctx, "finished", w - 12 - DW, y0 + 10, { size: "--fs-xs", fill: C("--ink-3") });
+  /* bubbles: a stage empty while there is work both past it and still to come */
+  const now = at(sched, V.c);
+  STAGES.forEach((st, k) => {
+    const b = box(k), here = now.filter((x) => x === st || (st === "F" && x === "wait")).length;
+    const order = ["queued", "F", "wait", "D", "E", "done"], idx = (x) => order.indexOf(x);
+    const before = now.some((x) => idx(x) > idx(st === "F" ? "wait" : st)), after = now.some((x) => idx(x) < idx(st));
+    const bubble = V.c > 0 && here === 0 && before && after; /* a half-full stage is visible in the staircase; a label there read as "empty" */
+    ctx.fillStyle = C("--surface-2"); ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = S[st]; ctx.lineWidth = 2; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+    text(ctx, STAGE_NAMES[st], b.x + b.w / 2, b.y - 6, { size: "--fs-xs", weight: "600", fill: S[st], align: "center" });
+    /* "bubble" is a pipeline's word for a slot a hazard emptied; a CPU that is
+       not pipelined leaves two stages idle every cycle by design */
+    const idle = MODES[mode].pipelined ? (bw > 150 ? "bubble: nothing to do" : "bubble") : "idle";
+    if (bubble) text(ctx, idle, b.x + b.w / 2, b.y + b.h - 9, { size: "--fs-xs", fill: C("--ink-3"), align: "center", base: "middle" });
+    if (k < 2) {
+      const ax = b.x + b.w + 4, ay = b.y + b.h / 2;
+      ctx.strokeStyle = C("--axis"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + gap - 8, ay); ctx.stroke();
+      ctx.fillStyle = C("--axis"); ctx.beginPath(); ctx.moveTo(ax + gap - 6, ay); ctx.lineTo(ax + gap - 12, ay - 4); ctx.lineTo(ax + gap - 12, ay + 4); ctx.fill();
+    }
+  });
+  /* where instruction i sits at cycle c. The side columns hold only as many
+     tokens as the stage boxes are tall, the next to start at the top of one
+     and the latest to finish at the top of the other; the rest are hidden
+     and counted, or eight instructions ran down into the staircase. */
+  const SLOTS = Math.floor((bh + 4) / (TH + 4));
+  function where(c) {
+    const st = at(sched, c), slot = { F: 0, D: 0, E: 0 }, out = [];
+    const done = st.map((s, i) => (s === "done" ? i : -1)).filter((i) => i >= 0).reverse();
+    let qi = 0;
+    st.forEach((s, i) => {
+      if (s === "queued" || s === "done") {
+        const k = s === "queued" ? qi++ : done.indexOf(i), x = s === "queued" ? 12 + 4 + TW / 2 : w - 12 - DW + 4 + TW / 2;
+        out[i] = [x, top + TH / 2 + Math.min(k, SLOTS - 1) * (TH + 4), s, k >= SLOTS];
+        return;
+      }
+      const k = s === "E" ? 2 : s === "D" ? 1 : 0, b = box(k), key = s === "wait" ? "F" : s, j = slot[key]++;
+      out[i] = [b.x + b.w / 2, width === 2 ? b.y + b.h / 2 + (j - 0.5) * (TH + 10) : b.y + b.h / 2 - 8, s, false];
+    });
+    return { out, queued: qi, done: done.length };
+  }
+  const WA = where(Math.max(0, V.c - 1)), WB = where(V.c), A = WA.out, B = WB.out, f = ease(V.p);
+  for (const [k, x] of [[WB.queued, 12], [WB.done, w - 12 - DW]]) {
+    if (k > SLOTS) text(ctx, `+ ${k - SLOTS} more`, x + 4, top + (SLOTS - 1) * (TH + 4) + TH + 10, { size: "--fs-xs", fill: C("--ink-3"), base: "middle" });
+  }
+  let waiting = null;
+  sched.forEach((s, i) => {
+    const [x0, y0_, , hidA] = A[i], [x1, y1, st, hidB] = B[i], x = x0 + (x1 - x0) * f, y = y0_ + (y1 - y0_) * f;
+    /* a hidden token fades as it comes into view or leaves it */
+    const alpha = (hidA ? f : 1) * (hidB ? 1 - f : 1);
+    if (alpha <= 0.02) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    const col = st === "queued" ? C("--surface-3") : st === "done" ? C("--surface-3") : st === "wait" ? C("--surface-1") : S[st];
+    const ink = st === "queued" || st === "done" || st === "wait" ? C("--ink-2") : C("--surface-1");
+    ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - TW / 2, y - TH / 2, TW, TH, TH / 2); ctx.fill();
+    if (st === "wait") { ctx.setLineDash([3, 3]); ctx.strokeStyle = C("--ink-3"); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+    text(ctx, s.text, x, y + 0.5, { size: "--fs-xs", mono: true, weight: "600", fill: ink, align: "center", base: "middle" });
+    ctx.restore();
+    if (st === "wait" && !waiting) waiting = s;
+  });
+  /* what is holding Fetch, said under its box, where nothing else is drawn */
+  if (waiting && V.p > 0.6) {
+    const b = box(0);
+    text(ctx, `${waiting.text} waits for ${waiting.reads[0] ?? "the one before"}`, b.x + b.w / 2, b.y + b.h + 14, { size: "--fs-xs", weight: "600", fill: hi, align: "center" });
+  }
+  /* a branch in flight holds fetching back */
+  const br = sched.find((s) => s.branch && s.F <= V.c && V.c <= s.E);
+  if (br && MODES[mode].pipelined && sched.indexOf(br) < n - 1 && sched[sched.indexOf(br) + 1].F > V.c) {
+    const b = box(0);
+    text(ctx, "waiting for the branch", b.x + b.w / 2, b.y + b.h + 14, { size: "--fs-xs", weight: "600", fill: hi, align: "center" });
+  }
+  return top + bh + 26;
+}
+/* the stage boxes' height: two slots deep when two instructions share a stage */
+const stageH = (mode) => (MODES[mode].width === 2 ? 84 : 60);
+
+/* --- painting --------------------------------------------------------------- */
+function paint() {
+  const P = prog(), n = P.length, axis = 3 * n;
+  if (racing()) { race(P); return; }
+  const m = mode(), sch = schedule(P, m), rowH = 24;
+  /* stages from y 8: names, boxes from 30, a label row under them, then the staircase */
+  const { ctx, w } = setup(30 + stageH(m) + 26 + 22 + n * rowH + 12);
+  const yGrid = stages(ctx, sch, w, 8, m);
+  staircase(ctx, sch, { x: 12, y: yGrid + 22, w: w - 24, rowH, axis, labelW: 110, c: V.c, title: "Cycle by cycle", sub: `cycle ${V.c} of ${total(sch)}` });
+  tiles(P, sch);
+}
+
+function tiles(P, sch) {
+  const n = P.length, T = (m) => total(schedule(P, m));
+  const rows = sch
+    ? [
+      ["Clock cycle", `${V.c} of ${total(sch)}`, `not pipelined would take ${T("none")}`],
+      ["Instructions finished", `${sch.filter((s) => s.E <= V.c).length} of ${n}`, `${(n / total(sch)).toFixed(2)} a cycle, once all are done`],
+      ["Cycles each instruction takes", `${Math.min(...sch.map((s) => s.E - s.F + 1))}${Math.max(...sch.map((s) => s.E - s.F + 1)) > 3 ? `–${Math.max(...sch.map((s) => s.E - s.F + 1))}` : ""}`, "from its fetch to its execute; pipelining does not shorten it"],
+      ["Speed-up", `${(T("none") / total(sch)).toFixed(2)}×`, V.page === "hazards" ? lost(sch, n) : "against not pipelined, one at a time"],
+    ]
+    : [
+      ["Not pipelined, one at a time", `${T("none")} cycles`, `3 × ${n}: the baseline`],
+      ["Not pipelined, two at once", `${T("wide")} cycles`, `${(T("none") / T("wide")).toFixed(2)}× faster: two copies of every stage`],
+      ["Pipelined, one at a time", `${T("pipe")} cycles`, `${(T("none") / T("pipe")).toFixed(2)}× faster: 3 + ${n} − 1, not 3 × ${n}`],
+      ["Pipelined, two at once", `${T("super")} cycles`, `${(T("none") / T("super")).toFixed(2)}× faster: both at once, heading for 2 × 3 = 6× as the program grows`],
+      ["Cycles each instruction takes", "3", "in all four: what changes is how many are in flight"],
+    ];
+  document.getElementById("tiles").innerHTML = rows.map(([k, v, note]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${note}</div></div>`).join("");
+  document.getElementById("step").disabled = V.c >= end();
+}
+
+/** The 2×2 race: rows are pipelined or not, columns one or two of each stage,
+    all four on one clock and one cycle axis, so the same work visibly shrinks
+    along each setting and most along both. */
+function race(P) {
+  const n = P.length, axis = 3 * n, rowH = n > 5 ? 17 : 22, labelW = 86, gapC = 22;
+  const head = 30, block = 44 + n * rowH + 16;
+  const { ctx, w } = setup(head + 2 * block + 4);
+  const pw = (w - 24 - labelW - gapC) / 2;
+  const colX = [12 + labelW, 12 + labelW + pw + gapC];
+  ["One at a time", "Two at once"].forEach((t, j) =>
+    text(ctx, t, colX[j] + pw / 2, 18, { weight: "600", fill: C("--ink-1"), align: "center" }));
+  [[false, "Not pipelined"], [true, "Pipelined"]].forEach(([piped, rowName], r) => {
+    const y0 = head + r * block;
+    text(ctx, rowName, 12, y0 + 16, { weight: "600", fill: C("--ink-1") });
+    [1, 2].forEach((width, j) => {
+      const m = modeOf(piped, width), sch = schedule(P, m), T = total(sch), done = V.c >= T;
+      const status = done ? `all ${n} in ${T} cycles` : `${sch.filter((s) => s.E <= V.c).length} of ${n} finished`;
+      const tag = m === "wide" ? "a thought experiment" : m === "super" ? "superscalar" : "";
+      text(ctx, status, colX[j], y0 + 36, { size: "--fs-xs", weight: done ? "600" : "", fill: done ? C("--ink-1") : C("--ink-3") });
+      if (tag) text(ctx, tag, colX[j] + pw, y0 + 36, { size: "--fs-xs", fill: C("--ink-3"), align: "right" });
+      staircase(ctx, sch, j === 0
+        ? { x: 12, y: y0 + 44, w: labelW + pw, rowH, axis, labelW, c: V.c }
+        : { x: colX[1], y: y0 + 44, w: pw, rowH, axis, labelW: 0, c: V.c });
+    });
+  });
+  tiles(P, null);
+}
+
+/* cycles a hazard cost: this schedule against n instructions with no hazards on the same CPU */
+function lost(sch, n) {
+  const k = total(sch) - total(schedule(overlapProgram(n), mode()));
+  return k ? `${k} cycle${k > 1 ? "s" : ""} lost to the hazard` : "no cycles lost";
+}
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, paint, tick };
+</script>
+</body>
+</html>

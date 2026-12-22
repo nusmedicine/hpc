@@ -340,6 +340,16 @@
   --c-instruction: var(--series-1);  /* a word fetched and run as an instruction */
   --c-data:        var(--series-4);  /* a word read, written or computed with    */
 
+  /* The three stages of an instruction in a CPU: three different jobs, shown
+     side by side in cells a dozen pixels wide, so three hues and not one hue
+     at three strengths. Added 2026-12-22 for pipelining (hpc slot 4), on the
+     mock's call 6. Fetch wears the blue --c-instruction wears, because what
+     fetch brings in IS an instruction word, so the cpu widget and this one
+     agree; decode green and execute orange, the two slots furthest from it. */
+  --c-fetch:       var(--series-1);  /* the fetch stage                         */
+  --c-decode:      var(--series-3);  /* the decode stage                        */
+  --c-execute:     var(--series-2);  /* the execute stage                       */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

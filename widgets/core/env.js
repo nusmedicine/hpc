@@ -174,6 +174,10 @@ export function readTokens() {
     /* what a word in memory is being used as: an instruction, or data */
     instruction: v("--c-instruction"),
     data: v("--c-data"),
+    /* the three stages of an instruction in a CPU */
+    fetch: v("--c-fetch"),
+    decode: v("--c-decode"),
+    execute: v("--c-execute"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

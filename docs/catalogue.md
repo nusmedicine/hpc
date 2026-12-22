@@ -18,6 +18,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
+| 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -171,3 +172,61 @@ From notebook 02-1, not given a widget: the clock (a cell computes T = 1/f),
 word size and the 4 GB limit (slot 1's widths cover bits), and the previews
 of pipelining, SIMD and caching, which their own lessons will bring.
 
+---
+
+## Slot 4 · `pipelining` · Instruction Pipelining: Overlap and Hazards
+
+**Notebook.** 02-2 CPU · Instruction Parallelism: non-pipelined against
+pipelined cycle tables (4 instructions, 12 cycles against 6), a 2-way
+superscalar table (8 in 6), data hazards (`a = 5; b = a + 1; c = b * 2`),
+control hazards (`if (x > y)`), and branch prediction with two timed loops.
+
+**Misconception.** Pipelining makes each instruction faster. Every
+instruction still takes three cycles; what changes is how many are in flight,
+so a program of n takes 3 + n − 1 cycles instead of 3n: up to the number of
+stages faster, never more, and much less for a short program, which spends
+its first and last cycles filling and emptying the pipeline. And a second:
+superscalar is a different technique from pipelining. It is pipelining with
+two of every stage, and the two gains multiply.
+
+**What the student does.** On the Overlap page, races all four CPUs on one
+clock as a 2×2, pipelined or not by one or two at once (8 instructions: 24,
+12, 10 and 6 cycles), or watches one CPU with its stages as boxes and the
+instructions gliding through them, the schedule filling in below as a
+staircase. On the Hazards page, runs a dependency chain and a branch on any
+of the four CPUs: a reader waits in Fetch, hatched, with a sentence saying
+what for; a branch holds fetching until it executes; an empty stage is
+labelled a bubble.
+
+**Source.** The scheduler in `model.js`, asserted in
+`widgets/_lab/pipelining-verify.mjs`: the notebook's worked examples, closed
+forms for every n, and every schedule against stage capacity, program order
+and the data and control rules.
+
+**Design**, from `_lab/pipeline-mock.html`, two rounds, every call the
+recommendation (2026-12-22, "Build with those"):
+1. the schedule as a staircase, with the stages as boxes above in the
+   one-CPU view;
+2. the race the first page's default, one CPU its other setting;
+3. two pages, Overlap and Hazards;
+4. operands read at Decode, a result ready the cycle after its Execute, no
+   forwarding (with forwarding a three-stage pipeline never stalls here);
+5. after a branch, fetching waits; guessing is branch prediction's widget;
+6. three new roles, `--c-fetch`, `--c-decode`, `--c-execute`;
+7. 1 to 8 register-to-register instructions, default 4;
+8. the title above.
+
+Round 2, after "do you think a diagram to show the difference between pipe
+and superscaling? and are both combined?":
+9. the CPU is two settings (Pipelined; Instructions in each stage), not a
+   list of three that read superscalar as a rival technique;
+10. the "not pipelined, two at once" corner kept, tagged a thought
+   experiment. It ties pipelining at 4 instructions, and a branch costs it
+   nothing while it costs the pipeline 2 cycles;
+11. an empty stage a "bubble" when pipelined, "idle" when not.
+
+From notebook 02-2, still to design: branch prediction (proposed as the
+second widget). Its timed loops: example 1 never uses `sum`, so a compiler
+may delete the loop; example 2's alternating `i % 2` is learned by modern
+predictors and may be compiled branchless, where sorted against unsorted
+random data shows the gap reliably; and 500000000 against 50000000 is a typo.

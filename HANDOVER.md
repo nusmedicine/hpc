@@ -52,7 +52,17 @@ session; move the old one to `docs/archive/` when it stops being current.
    index: 15 finishes the add, 63 the loop). Awaiting Kenneth's review; no
    fingerprint states yet. Driven states will need `drive: { click: "step" }`
    with enough frames to cover a bus trip (900 ms at Normal).
-4. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+4. **`pipelining` DRAFT 2026-12-22**, from notebook 02-2, designed in
+   `_lab/pipeline-mock.html` over two rounds (all eleven calls the
+   recommendation; round 2 made the CPU two settings and the race a 2×2).
+   Scheduler in `model.js`, checks in `_lab/pipelining-verify.mjs`. Core
+   gained `--c-fetch`, `--c-decode`, `--c-execute`. `shown=N` counts clock
+   cycles. The height is a function of the parameters and the width (the
+   race stacks four high under 560 px). Awaiting Kenneth's review; no
+   fingerprint states. A driven state needs `drive: { click: "step" }` with
+   frames covering one glide (420 ms at Normal). Next from 02-2: branch
+   prediction, if wanted.
+5. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.
 

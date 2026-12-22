@@ -74,6 +74,8 @@ change.
      of a stored number (floats widget).
    - 2026-12-22: `--c-instruction`, `--c-data`, what a word in a
      stored-program memory is being used as (cpu widget).
+   - 2026-12-22: `--c-fetch`, `--c-decode`, `--c-execute`, the three stages of
+     an instruction in a CPU (pipelining widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has
