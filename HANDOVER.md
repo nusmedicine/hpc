@@ -32,9 +32,12 @@ session; move the old one to `docs/archive/` when it stops being current.
 
 ## Next
 
-1. Kenneth reviews `integers` at `/widget/integers/`. Round 1 (2026-12-22):
-   subtitle and blurb rewritten in statml's register; the genome counter
-   replaced by a generic Overflow page (8, 16 or 32 bits).
+1. **`integers` SHIPPED 2026-12-22** after review round 1 (subtitle and blurb
+   in statml's register; generic Overflow page). Seven fingerprint states,
+   five settled and two driven, identical across three runs. The Bits page's
+   glide has no driven state: the harness's `set` cannot work a bits control,
+   so its mid-glide frame is untested. The register-width parameter is
+   `nbits`, not `reg` (`&reg` is an HTML entity).
 2. Kenneth reviews `floats` at `/widget/floats/`. Round 1 (2026-12-22):
    pages renamed *Bits* / *Gaps*, float64 added as a width on the Bits page,
    a close-up under the staircase, blurb shortened.

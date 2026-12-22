@@ -1,3 +1,63 @@
 {
-  "states": []
+  "states": [
+    {
+      "$note": "opens on the notebook's 5 in 4 bits: 0101, both readings 5",
+      "slug": "integers",
+      "state": "?theme=light&shown=0",
+      "px": "825b6e81",
+      "tx": "707d45ff"
+    },
+    {
+      "$note": "8 bits, a byte, at 11111011: 251 unsigned, −5 signed",
+      "slug": "integers",
+      "state": "?theme=light&width=8&value=251&shown=0",
+      "px": "2b4a71c2",
+      "tx": "eb15fa10"
+    },
+    {
+      "$note": "Overflow, 8 bits, all 24 additions: both registers have wrapped",
+      "slug": "integers",
+      "state": "?theme=light&page=counter&shown=24",
+      "px": "b27fd60d",
+      "tx": "a0c3b490"
+    },
+    {
+      "$note": "Overflow, 32 bits, 10 additions: signed wrapped at the 8th, unsigned not yet",
+      "slug": "integers",
+      "state": "?theme=light&page=counter&nbits=32&shown=10",
+      "px": "45097e07",
+      "tx": "4a3bce8f"
+    },
+    {
+      "$note": "dark theme: Overflow, 16 bits, all 24 additions",
+      "slug": "integers",
+      "state": "?theme=dark&page=counter&nbits=16&shown=24",
+      "px": "03d9c5a9",
+      "tx": "3640938f"
+    },
+    {
+      "$note": "DRIVEN: one step half drawn, the first addition of 20 in flight",
+      "slug": "integers",
+      "state": "?theme=light&page=counter",
+      "drive": {
+        "click": "step",
+        "frames": 10,
+        "dt": 32
+      },
+      "px": "603e4db0",
+      "tx": "8bf3632a"
+    },
+    {
+      "$note": "DRIVEN: Keep adding at 32 bits, mid-run past the signed wrap",
+      "slug": "integers",
+      "state": "?theme=light&page=counter&nbits=32",
+      "drive": {
+        "click": "run",
+        "frames": 66,
+        "dt": 32
+      },
+      "px": "557df662",
+      "tx": "31afcb04"
+    }
+  ]
 }

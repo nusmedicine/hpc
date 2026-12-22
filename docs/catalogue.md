@@ -15,8 +15,8 @@ widget teaches the real system rather than an invented one (prd §5).
 
 | slot | slug | title | notebook | status |
 |---|---|---|---|---|
-| 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **draft**, being built |
-| 2 | `floats` | Floating Point: Precision Runs Out | 01 Foundations · Digital Data | mocked, next |
+| 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
+| 2 | `floats` | Floating Point: Precision Runs Out | 01 Foundations · Digital Data | **draft**, in review |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside

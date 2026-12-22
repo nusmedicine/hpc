@@ -1,5 +1,5 @@
 /* integers — slot 1, "Integers in Binary: Signed, Unsigned and Overflow".
- * DRAFT 2026-12-22, for notebook 01 (Foundations · Digital Data), its section
+ * SHIPPED 2026-12-22 (drafted the same day), for notebook 01 (Foundations · Digital Data), its section
  * on binary integers: unsigned, then two's complement, with 4-bit figures.
  *
  * Designed in `_lab/integers-mock.html`; six calls, every one the
@@ -74,7 +74,7 @@ defineWidget({
     + "negative place value, which is how negative integers are represented. A result larger than "
     + "the bits can hold wraps around to the smallest value, which is called overflow.",
   layout: "side",
-  status: "draft",
+  status: "shipped",
   height: (values) => (values.page === "counter" ? H_COUNTER : H_BITS),
 
   params: {
@@ -105,7 +105,8 @@ defineWidget({
     },
 
     countSec: { type: "section", label: "The register", when: { param: "page", equals: "counter" } },
-    reg: {
+    /* not `reg`: a link written into HTML text as `&reg=32` reads as "®=32" */
+    nbits: {
       type: "segmented", label: "Width",
       options: WIDTHS.map((n) => ({ value: String(n), label: `${n} bits` })),
       default: "8",
@@ -119,8 +120,8 @@ defineWidget({
   legend: ({ params }) => (params.page === "counter"
     ? [
       { token: "reference", label: "Exact total", mark: "line" },
-      { token: "group-a", label: `Unsigned ${params.reg}-bit register`, mark: "line" },
-      { token: "group-b", label: `Signed ${params.reg}-bit register`, mark: "line" },
+      { token: "group-a", label: `Unsigned ${params.nbits}-bit register`, mark: "line" },
+      { token: "group-b", label: `Signed ${params.nbits}-bit register`, mark: "line" },
       { token: "extreme", label: "A wrap: one step past the largest value lands on the smallest", mark: "line" },
     ]
     : [
@@ -136,19 +137,19 @@ defineWidget({
       n, N: 2 ** n,
       u: pattern(params.value, n),
       signed: signedOf(params.value, n),
-      reg: Number(params.reg),
-      rows: counters(Number(params.reg)),
+      reg: Number(params.nbits),
+      rows: counters(Number(params.nbits)),
     };
   },
 
   animation: {
     stepLabel: {
-      param: "reg",
+      param: "nbits",
       labels: Object.fromEntries(WIDTHS.map((n) => [String(n), `Add ${fmtInt(STEP_ADD[n])}`])),
       default: "Add",
     },
     stepTitle: {
-      param: "reg",
+      param: "nbits",
       labels: Object.fromEntries(WIDTHS.map((n) => [String(n), `Add ${fmtInt(STEP_ADD[n])} to the exact total and to both registers`])),
       default: "Add the amount once more",
     },
