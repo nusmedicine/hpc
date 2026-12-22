@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · integers — one row of bits, two readings, and where each wraps</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+  .pair h3 { font-size: var(--fs-sm); margin: 0 0 var(--sp-1); color: var(--ink-2); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); color: var(--ink-2); margin: var(--sp-2) 0; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--sw); vertical-align: -1px; }
+  .legend span.line::before { border-radius: 0; height: 2px; width: 14px; vertical-align: 3px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>integers · one row of bits, two readings, and where each one wraps</h1>
+  <p class="note">
+    For the notebook's <b>Binary Representation of Integers</b> (unsigned, then two's complement, with the 4-bit figures for 10, 5 and −5).
+    <b>The misconception:</b> a negative number is a positive one with a sign bit switched on (so −5 would be <code>1101</code>), and an integer
+    that grows too large stops at the largest value. Both are wrong, and the second one has a precision-medicine consequence:
+    a signed 32-bit counter cannot hold the length of one human genome.
+    Click a bit to flip it. <b>Invert</b> then <b>+1</b> is the two's complement recipe for negating.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Bits</label><div class="seg" id="nbits"><button data-v="4">4</button><button data-v="8">8</button></div></div>
+    <div class="fld"><label>Change the bits</label><div class="seg">
+      <button class="act" id="dec">−1</button><button class="act" id="inc">+1</button><button class="act" id="inv">Invert</button><button class="act" id="clr">Clear</button></div></div>
+  </div>
+
+  <h2>1 · The bits, and the two sums they stand for</h2>
+  <canvas id="row"></canvas>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>2 · Where the patterns sit: two ways to draw it (pick one)</h2>
+  <div class="pair">
+    <div><h3>A · the wheel</h3><canvas id="wheel"></canvas></div>
+    <div><h3>B · two number lines</h3><canvas id="lines"></canvas></div>
+  </div>
+  <div class="legend">
+    <span style="--sw:var(--c-group-a)">Read as unsigned</span>
+    <span style="--sw:var(--c-group-b)">Read as two's complement</span>
+    <span style="--sw:var(--c-highlight)">The pattern set above</span>
+    <span class="line" style="--sw:var(--c-extreme)">Where a reading wraps: one step crosses from its largest value to its smallest</span>
+  </div>
+
+  <h2>3 · A 32-bit counter: adding up the genome</h2>
+  <p class="note">The 24 chromosome lengths of GRCh38 (chr1–22, X, Y; 3,088,269,832 bp in all), added one at a time into three counters:
+    exact, unsigned 32-bit (largest 4,294,967,295) and signed 32-bit (largest 2,147,483,647). Switch to bases at 30× coverage and both 32-bit counters wrap.</p>
+  <div class="rail">
+    <div class="fld"><label>What is counted</label><div class="seg" id="what"><button data-v="1">Genome length</button><button data-v="30">Bases at 30× coverage</button></div></div>
+    <div class="fld"><label>Add</label><div class="seg"><button class="act" id="add1">Add next chromosome</button><button class="act" id="addAll">Add all</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+  <canvas id="sum"></canvas>
+  <div class="legend">
+    <span class="line" style="--sw:var(--c-reference)">Exact total</span>
+    <span class="line" style="--sw:var(--c-group-a)">Unsigned 32-bit counter</span>
+    <span class="line" style="--sw:var(--c-group-b)">Signed 32-bit counter</span>
+  </div>
+  <div class="tiles" id="sumTiles"></div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Which picture of where the patterns sit</td><td>A · the wheel &nbsp;·&nbsp; B · two number lines &nbsp;·&nbsp; C · neither, the bit row and the sums only</td><td>A — wrapping is a circle; on the lines it is a jump from the right end back to the left, which reads as an exception rather than as the way the arithmetic works. B is easier to label at 8 bits</td></tr>
+    <tr><td>2</td><td>Bit widths offered</td><td>A · 4 and 8 (this mock) &nbsp;·&nbsp; B · 4 only, the notebook's figures &nbsp;·&nbsp; C · 4, 8, 16</td><td>A — 4 matches the notebook's figures exactly; 8 is a byte, the unit the notebook builds next. 16 leaves 65,536 positions on the wheel with nothing legible</td></tr>
+    <tr><td>3</td><td>The genome counter</td><td>A · in, as a second page behind a tab &nbsp;·&nbsp; B · in, below on one page (this mock) &nbsp;·&nbsp; C · left out</td><td>A — it is the reason the lesson matters to this course, and it is the same wrap as the wheel at a size a student meets. A page of its own keeps the first figure to one idea</td></tr>
+    <tr><td>4</td><td>What +1 does on the figure</td><td>A · jumps (this mock) &nbsp;·&nbsp; B · the dot travels one step round the wheel</td><td>B — the one step from 0111 to 1000 is the whole point, and a dot that crosses the seam is what makes it a step and not a teleport</td></tr>
+    <tr><td>5</td><td>Colours for the two readings</td><td>A · <code>--c-group-a/b</code> (this mock) &nbsp;·&nbsp; B · a new pair of roles, <code>--c-unsigned</code> and <code>--c-signed</code></td><td>A for now — two readings of one thing is close to two arms of a comparison. Revisit if the float widget needs the same pair</td></tr>
+    <tr><td>6</td><td>Title</td><td>A · Integers in Binary: Two's Complement &nbsp;·&nbsp; B · Integers in Binary: Signed, Unsigned and Overflow</td><td>B — overflow is the half the notebook does not show and the half the counter is about</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+const MONO = () => C("--font-mono"), SANS = () => C("--font");
+
+/* GRCh38 primary chromosome lengths, chr1–22, X, Y (UCSC hg38.chrom.sizes) */
+const CHROMS = [
+  ["1", 248956422], ["2", 242193529], ["3", 198295559], ["4", 190214555], ["5", 181538259], ["6", 170805979],
+  ["7", 159345973], ["8", 145138636], ["9", 138394717], ["10", 133797422], ["11", 135086622], ["12", 133275309],
+  ["13", 114364328], ["14", 107043718], ["15", 101991189], ["16", 90338345], ["17", 83257441], ["18", 80373285],
+  ["19", 58617616], ["20", 64444167], ["21", 46709983], ["22", 50818468], ["X", 156040895], ["Y", 57227415],
+];
+
+const V = { n: 4, u: 5, what: 1, added: 0 };
+const signed = (u, n) => (u >= 2 ** (n - 1) ? u - 2 ** n : u);
+const bin = (u, n) => u.toString(2).padStart(n, "0");
+const hex = (u, n) => "0x" + u.toString(16).toUpperCase().padStart(n / 4, "0");
+const fmtInt = (v) => v.toLocaleString("en-US");
+
+function setup(canvas, h) {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  canvas.style.height = `${h}px`;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const text = (ctx, s, x, y, { font = `${C("--fs-sm")} ${SANS()}`, fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) => {
+  ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+};
+
+/* --- 1 · the bit row -------------------------------------------------- */
+let cells = [];
+function drawRow() {
+  const { ctx, w } = setup(document.getElementById("row"), 230);
+  const n = V.n, cw = Math.min(78, (w - 220) / n), x0 = 200, y0 = 70, ch = 64;
+  cells = [];
+  text(ctx, "unsigned place value", x0 - 16, y0 - 38, { fill: C("--c-group-a"), align: "right" });
+  text(ctx, "two's complement place value", x0 - 16, y0 - 14, { fill: C("--c-group-b"), align: "right" });
+  for (let i = 0; i < n; i++) {
+    const k = n - 1 - i, bit = (V.u >> k) & 1, x = x0 + i * cw;
+    const uw = 2 ** k, sw = k === n - 1 ? -(2 ** k) : 2 ** k;
+    text(ctx, fmtInt(uw), x + cw / 2, y0 - 38, { font: `${C("--fs-sm")} ${MONO()}`, fill: C("--c-group-a"), align: "center" });
+    text(ctx, fmtInt(sw), x + cw / 2, y0 - 14, { font: `600 ${C("--fs-sm")} ${MONO()}`, fill: C("--c-group-b"), align: "center" });
+    ctx.fillStyle = bit ? C("--ink-1") : C("--surface-2");
+    ctx.fillRect(x + 2, y0, cw - 4, ch);
+    ctx.strokeStyle = C("--axis"); ctx.lineWidth = 1; ctx.strokeRect(x + 2.5, y0 + 0.5, cw - 5, ch - 1);
+    text(ctx, String(bit), x + cw / 2, y0 + ch / 2, { font: `600 ${C("--fs-fig")} ${MONO()}`, fill: bit ? C("--surface-1") : C("--ink-3"), align: "center", base: "middle" });
+    cells.push({ x: x + 2, y: y0, w: cw - 4, h: ch, k });
+  }
+  text(ctx, "sign bit", x0 + cw / 2, y0 + ch + 16, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-3"), align: "center" });
+  /* the two sums, set bits only, the notebook's figures written out */
+  const set = [];
+  for (let k = n - 1; k >= 0; k--) if ((V.u >> k) & 1) set.push(k);
+  const us = set.map((k) => fmtInt(2 ** k)), ss = set.map((k) => (k === n - 1 ? `−${fmtInt(2 ** k)}` : fmtInt(2 ** k)));
+  const join = (a) => (a.length ? a.join(" + ").replace(/\+ −/g, "− ") : "0");
+  const yS = y0 + ch + 44;
+  text(ctx, "unsigned", x0 - 16, yS, { fill: C("--c-group-a"), align: "right" });
+  text(ctx, `${join(us)} = ${fmtInt(V.u)}`, x0, yS, { font: `${C("--fs-md")} ${MONO()}` });
+  text(ctx, "two's complement", x0 - 16, yS + 28, { fill: C("--c-group-b"), align: "right" });
+  text(ctx, `${join(ss).replace(/^−/, "−")} = ${fmtInt(signed(V.u, n))}`, x0, yS + 28, { font: `${C("--fs-md")} ${MONO()}` });
+  document.getElementById("tiles").innerHTML = [
+    ["Binary", bin(V.u, n)], ["Hexadecimal", hex(V.u, n)],
+    ["Unsigned", fmtInt(V.u)], ["Two's complement", fmtInt(signed(V.u, n))],
+    [`Range, ${n} bits unsigned`, `0 … ${fmtInt(2 ** n - 1)}`], [`Range, ${n} bits signed`, `${fmtInt(-(2 ** (n - 1)))} … ${fmtInt(2 ** (n - 1) - 1)}`],
+  ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+document.getElementById("row").addEventListener("click", (e) => {
+  const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const c = cells.find((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
+  if (c) { V.u ^= 1 << c.k; draw(); }
+});
+
+/* --- 2A · the wheel ---------------------------------------------------- */
+function drawWheel() {
+  const { ctx, w, h } = setup(document.getElementById("wheel"), 400);
+  const n = V.n, N = 2 ** n, cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 58;
+  const ang = (k) => -Math.PI / 2 + (2 * Math.PI * k) / N;
+  const at = (k, r) => [cx + r * Math.cos(ang(k)), cy + r * Math.sin(ang(k))];
+  ctx.strokeStyle = C("--grid"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+  const every = n === 4 ? 1 : 32;
+  for (let k = 0; k < N; k++) {
+    const [a, b] = at(k, R - 4), [c, d] = at(k, R + 4);
+    ctx.strokeStyle = C("--axis"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+    if (k % every) continue;
+    const [ox, oy] = at(k, R + 22), [ix, iy] = at(k, R - 22);
+    text(ctx, String(k), ox, oy, { font: `${C("--fs-sm")} ${MONO()}`, fill: C("--c-group-a"), align: "center", base: "middle" });
+    text(ctx, String(signed(k, n)), ix, iy, { font: `${C("--fs-sm")} ${MONO()}`, fill: C("--c-group-b"), align: "center", base: "middle" });
+    if (n === 4) { const [bx, by] = at(k, R + 44); text(ctx, bin(k, n), bx, by, { font: `${C("--fs-xs")} ${MONO()}`, fill: C("--ink-3"), align: "center", base: "middle" }); }
+  }
+  /* the two seams: each reading jumps from its largest to its smallest across one of them */
+  for (const [k, label] of [[-0.5, "unsigned wraps"], [N / 2 - 0.5, "signed wraps"]]) {
+    const [a, b] = at(k, R - 34), [c, d] = at(k, R + 12);
+    ctx.strokeStyle = C("--c-extreme"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+    const [lx, ly] = at(k, R - 64);
+    text(ctx, label, lx, ly, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--c-extreme"), align: "center", base: "middle" });
+  }
+  const [px, py] = at(V.u, R);
+  ctx.fillStyle = C("--c-highlight"); ctx.strokeStyle = C("--surface-1"); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(px, py, 8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  text(ctx, bin(V.u, n), cx, cy - 10, { font: `600 ${C("--fs-lg")} ${MONO()}`, align: "center", base: "middle" });
+  text(ctx, `${V.u}  or  ${signed(V.u, n)}`, cx, cy + 16, { font: `${C("--fs-sm")} ${MONO()}`, fill: C("--ink-2"), align: "center", base: "middle" });
+}
+
+/* --- 2B · two number lines --------------------------------------------- */
+function drawLines() {
+  const { ctx, w } = setup(document.getElementById("lines"), 400);
+  const n = V.n, N = 2 ** n, x0 = 24, x1 = w - 24, cw = (x1 - x0) / N, every = n === 4 ? 1 : 32;
+  const rows = [[120, "unsigned", "--c-group-a", (k) => k], [250, "two's complement", "--c-group-b", (k) => signed(k, n)]];
+  for (const [y, label, col, val] of rows) {
+    text(ctx, `read as ${label}`, x0, y - 40, { fill: C(col) });
+    for (let k = 0; k < N; k++) {
+      ctx.fillStyle = k === V.u ? C("--c-highlight") : C("--surface-2");
+      ctx.fillRect(x0 + k * cw + (n === 4 ? 1 : 0), y - 14, Math.max(1, cw - (n === 4 ? 2 : 0)), 28);
+      if (k % every === 0) text(ctx, String(val(k)), x0 + k * cw + cw / 2, y + 30, { font: `${C("--fs-sm")} ${MONO()}`, fill: C(col), align: "center" });
+    }
+    text(ctx, String(val(V.u)), x0 + V.u * cw + cw / 2, y - 22, { font: `600 ${C("--fs-sm")} ${MONO()}`, fill: C("--ink-1"), align: "center" });
+  }
+  /* the signed seam, at the middle of the bottom line */
+  const sx = x0 + (N / 2) * cw;
+  ctx.strokeStyle = C("--c-extreme"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, 226); ctx.lineTo(sx, 274); ctx.stroke();
+  text(ctx, `${2 ** (n - 1) - 1} + 1 = ${-(2 ** (n - 1))}`, sx, 300, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--c-extreme"), align: "center" });
+  text(ctx, `and on both lines, the right end + 1 is the left end: ${N - 1} + 1 = 0 (unsigned), −1 + 1 = 0 (signed)`, x0, 360, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-3") });
+  if (n === 4) for (let k = 0; k < N; k++) text(ctx, bin(k, n), x0 + k * cw + cw / 2, 190, { font: `${C("--fs-xs")} ${MONO()}`, fill: C("--ink-3"), align: "center" });
+}
+
+/* --- 3 · the counter ------------------------------------------------------ */
+function sums(mult) {
+  let exact = 0, u32 = 0, i32 = 0;
+  const out = [[0, 0, 0]];
+  for (const [, len] of CHROMS) {
+    const add = len * mult;
+    exact += add; u32 = (u32 + add) >>> 0; i32 = (i32 + add) | 0;
+    out.push([exact, u32, i32]);
+  }
+  return out;
+}
+function drawSum() {
+  const { ctx, w, h } = setup(document.getElementById("sum"), 340);
+  const S = sums(V.what), top = Math.max(S.at(-1)[0], 2 ** 32) * 1.06, bot = -(2 ** 31) * 1.15;
+  const L = 96, R = w - 150, T = 20, B = h - 44;
+  const sx = (i) => L + (i / CHROMS.length) * (R - L), sy = (v) => T + ((top - v) / (top - bot)) * (B - T);
+  const bn = (v) => `${(v / 1e9).toFixed(v % 1e9 === 0 ? 0 : 1)} bn`;
+  for (const v of V.what > 1 ? [0, 20e9, 40e9, 60e9, 80e9] : [-2e9, 0, 2e9, 4e9]) {
+    if (v > top) continue;
+    ctx.strokeStyle = v === 0 ? C("--axis") : C("--grid"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, Math.round(sy(v)) + 0.5); ctx.lineTo(R, Math.round(sy(v)) + 0.5); ctx.stroke();
+    text(ctx, bn(v), L - 8, sy(v), { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-3"), align: "right", base: "middle" });
+  }
+  for (const [v, label, col] of [[2 ** 32 - 1, "unsigned 32-bit max", "--c-group-a"], [2 ** 31 - 1, "signed 32-bit max", "--c-group-b"]]) {
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C(col); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L, sy(v)); ctx.lineTo(R, sy(v)); ctx.stroke(); ctx.restore();
+    text(ctx, label, R + 8, sy(v), { font: `${C("--fs-xs")} ${SANS()}`, fill: C(col), base: "middle" });
+  }
+  CHROMS.forEach(([name], i) => { if (i % 2 === 0 || i >= 22) text(ctx, name, sx(i + 1), B + 16, { font: `${C("--fs-xs")} ${MONO()}`, fill: C("--ink-3"), align: "center" }); });
+  text(ctx, "chromosomes added", (L + R) / 2, B + 36, { font: `${C("--fs-sm")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+  const k = V.added;
+  /* the exact total drawn wide and faint underneath, so it shows where a counter agrees with it */
+  for (const [j, col, wdt, alpha] of [[0, "--c-reference", 8, 0.45], [1, "--c-group-a", 2, 1], [2, "--c-group-b", 2, 1]]) {
+    ctx.globalAlpha = alpha; ctx.strokeStyle = C(col); ctx.lineWidth = wdt; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 0; i <= k; i++) { const p = [sx(i), sy(S[i][j])]; i ? ctx.lineTo(...p) : ctx.moveTo(...p); }
+    ctx.stroke();
+    if (j) for (let i = 1; i <= k; i++) { ctx.fillStyle = C(col); ctx.beginPath(); ctx.arc(sx(i), sy(S[i][j]), 3, 0, 2 * Math.PI); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  const last = S[k];
+  const first = (j) => { const i = S.findIndex((r, i) => i > 0 && r[j] !== r[0]); return i > 0 ? `chr${CHROMS[i - 1][0]}` : "never"; };
+  document.getElementById("sumTiles").innerHTML = [
+    ["Chromosomes added", k ? `${k}, through chr${CHROMS[k - 1][0]}` : "none"],
+    ["Exact total", fmtInt(last[0])],
+    ["Unsigned 32-bit counter", fmtInt(last[1])],
+    ["Signed 32-bit counter", fmtInt(last[2])],
+    ["First wrong after (unsigned / signed)", `${first(1)} / ${first(2)}`],
+  ].map(([a, b]) => `<div class="tile"><div class="k">${a}</div><div class="v">${b}</div></div>`).join("");
+}
+
+/* --- wiring --------------------------------------------------------------- */
+function seg(id, get, set) {
+  const el = document.getElementById(id);
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(get()))));
+  el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; set(b.dataset.v); sync(); draw(); });
+  sync();
+}
+seg("nbits", () => V.n, (v) => { V.n = Number(v); V.u = V.n === 4 ? 5 : 0b11111011; });
+seg("what", () => V.what, (v) => { V.what = Number(v); });
+const on = (id, f) => document.getElementById(id).addEventListener("click", () => { f(); draw(); });
+const N = () => 2 ** V.n;
+on("inc", () => { V.u = (V.u + 1) % N(); });
+on("dec", () => { V.u = (V.u - 1 + N()) % N(); });
+on("inv", () => { V.u = ~V.u & (N() - 1); });
+on("clr", () => { V.u = 0; });
+on("add1", () => { V.added = Math.min(CHROMS.length, V.added + 1); });
+on("addAll", () => { V.added = CHROMS.length; });
+on("reset", () => { V.added = 0; });
+
+function draw() { drawRow(); drawWheel(); drawLines(); drawSum(); }
+addEventListener("resize", draw);
+draw();
+window.__mock = { V, sums, signed, CHROMS };
+</script>
+</body>
+</html>

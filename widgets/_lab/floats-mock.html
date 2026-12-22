@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · floats — what a float32 stores, and how far apart its values are</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .fld input[type=text] { font: inherit; font-family: var(--font-mono); padding: 5px 8px; width: 16ch; border: 1px solid var(--grid); border-radius: var(--radius); background: var(--surface-1); color: var(--ink-1); }
+  .fld input[type=range] { width: 420px; }
+  .fld b { font-family: var(--font-mono); color: var(--ink-1); }
+  .seg { display: flex; gap: 4px; }
+  .seg button { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); color: var(--ink-2); margin: var(--sp-2) 0; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--sw); vertical-align: -1px; }
+  .legend span.line::before { border-radius: 0; height: 2px; width: 14px; vertical-align: 3px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); overflow-wrap: anywhere; }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>floats · what a float32 stores, and how far apart its values are</h1>
+  <p class="note">
+    For the notebook's <b>Binary Representation of Floating Point Numbers</b> (sign, exponent and mantissa; the 32- and 64-bit layouts; converting 3.14,
+    for which the notebook links out to baseconvert.com). Page 1 does that conversion in place. Page 2 is the consequence.
+    <b>The misconception:</b> a float holds any number up to 3.4 × 10³⁸ to about seven significant figures, so it is safe for any value in range.
+    The 23 fraction bits are a fixed number of <i>steps per power of two</i>, so the gap between neighbouring values doubles with each power of two.
+    Above 2²⁴ = 16,777,216 the gap is more than 1, and a float32 cannot hold a position on most human chromosomes.
+  </p>
+
+  <h2>1 · The 32 bits of a float</h2>
+  <div class="rail">
+    <div class="fld"><label>Type a number</label><input type="text" id="typed" value="3.14"></div>
+    <div class="fld"><label>Or pick one</label><div class="seg" id="presets">
+      <button data-v="3.14">3.14</button><button data-v="0.1">0.1</button><button data-v="-2.718">−2.718</button>
+      <button data-v="1">1</button><button data-v="16777217">16,777,217</button><button data-v="248956422">248,956,422</button></div></div>
+  </div>
+  <canvas id="bits"></canvas>
+  <div class="legend">
+    <span style="--sw:var(--c-cluster-a)">Sign, 1 bit</span>
+    <span style="--sw:var(--c-cluster-b)">Exponent, 8 bits, stored with 127 added</span>
+    <span style="--sw:var(--c-cluster-c)">Fraction (mantissa), 23 bits, after an implied leading 1</span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>2 · The gap to the next float</h2>
+  <div class="rail">
+    <div class="fld"><label>A position on chromosome 1 (GRCh38, 248,956,422 bp) <b id="posv"></b></label><input type="range" id="pos" min="0" max="1000" value="1000"></div>
+    <div class="fld"><label>Also draw</label><div class="seg" id="f64"><button data-v="0">float32 only</button><button data-v="1">float32 and float64</button></div></div>
+  </div>
+  <canvas id="gaps"></canvas>
+  <div class="legend">
+    <span class="line" style="--sw:var(--c-empirical)">Gap between neighbouring float32 values</span>
+    <span class="line" style="--sw:var(--c-theory)">Gap between neighbouring float64 values</span>
+    <span class="line" style="--sw:var(--c-extreme)">A gap of 1: past here, whole numbers are rounded</span>
+    <span style="--sw:var(--c-highlight)">The position chosen</span>
+  </div>
+  <div class="tiles" id="gapTiles"></div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Scope</td><td>A · both pages, one widget behind a tab &nbsp;·&nbsp; B · page 1 only, a converter that replaces the baseconvert.com link &nbsp;·&nbsp; C · page 2 only</td><td>A — page 1 alone is a converter, which teaches the layout and no consequence; page 2 alone has no bits to point at when it says "23 steps per power of two"</td></tr>
+    <tr><td>2</td><td>Bits clickable</td><td>A · yes, flip any bit (this mock) &nbsp;·&nbsp; B · read-only, driven by the number typed</td><td>A — flipping the last fraction bit of 3.14 and watching the value move by 2.4 × 10⁻⁷ is the gap of page 2, met first on page 1. Needs a text parameter as the keyboard path, which core has</td></tr>
+    <tr><td>3</td><td>float64 on page 1</td><td>A · a readout tile only (this mock) &nbsp;·&nbsp; B · a second, 64-cell row &nbsp;·&nbsp; C · a 32 / 64 switch for the whole page</td><td>A — the notebook shows both layouts, but 64 cells do not fit a projected row legibly, and the comparison that matters is the stored value, which a tile carries</td></tr>
+    <tr><td>4</td><td>The genome hook on page 2</td><td>A · a position slider on chromosome 1 (this mock) &nbsp;·&nbsp; B · the 24 chromosome ends as marks on the axis &nbsp;·&nbsp; C · a general magnitude slider, no genome</td><td>A, with chromosome 21's end marked as well: it shows the gap is already 4 on the smallest autosome. C loses the reason this course cares</td></tr>
+    <tr><td>5</td><td>Colours for the three fields</td><td>A · <code>--c-cluster-a/b/c</code> (this mock) &nbsp;·&nbsp; B · three new roles, <code>--c-sign</code>, <code>--c-exponent</code>, <code>--c-fraction</code></td><td>B — cluster colours mean "groups nobody assigned", and these are the most assigned groups there are. Added once, the integer widget's sign bit can wear <code>--c-sign</code> too</td></tr>
+    <tr><td>6</td><td>Title</td><td>A · Floating Point: The IEEE 754 Format &nbsp;·&nbsp; B · Floating Point: Precision Runs Out</td><td>B — it names what the student should leave with; the format is the means</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+const MONO = () => C("--font-mono"), SANS = () => C("--font");
+const CHR1 = 248956422, CHR21 = 46709983;
+
+/* float32 <-> its 32 bits, through the same 4 bytes */
+const dv = new DataView(new ArrayBuffer(8));
+const bitsOf = (x) => { dv.setFloat32(0, x); return dv.getUint32(0); };
+const floatOf = (u) => { dv.setUint32(0, u >>> 0); return dv.getFloat32(0); };
+/* every float32 has a finite decimal expansion; 40 significant digits is enough to write it exactly */
+const exact = (v) => {
+  if (!Number.isFinite(v)) return String(v);
+  let s = v.toPrecision(40);
+  if (s.includes("e")) return s;
+  if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return s;
+};
+const sci = (v) => (v === 0 ? "0" : v.toExponential(2).replace(/e([+-])(\d+)/, (_, s, d) => ` × 10${s === "-" ? "⁻" : ""}${[...d].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")}`));
+const sup = (n) => String(n).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+const fmtInt = (v) => v.toLocaleString("en-US");
+/* the gap from a float32 to the next one up, read off its exponent */
+const gap32 = (x) => { const e = (bitsOf(x) >>> 23) & 255; return 2 ** ((e === 0 ? 1 : e) - 127 - 23); };
+const gap64 = (x) => 2 ** (Math.floor(Math.log2(Math.abs(x))) - 52);
+
+const V = { typed: 3.14, u: bitsOf(3.14), pos: CHR1, f64: 1 };
+
+function setup(canvas, h) {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  canvas.style.height = `${h}px`;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const text = (ctx, s, x, y, { font = `${C("--fs-sm")} ${SANS()}`, fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) => {
+  ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+};
+
+/* --- 1 · the bits --------------------------------------------------------- */
+let cells = [];
+const FIELD = (i) => (i === 0 ? "--c-cluster-a" : i <= 8 ? "--c-cluster-b" : "--c-cluster-c");
+function drawBits() {
+  const { ctx, w } = setup(document.getElementById("bits"), 250);
+  const gapX = 10, cw = Math.min(34, (w - 48 - 2 * gapX) / 32), x0 = (w - (32 * cw + 2 * gapX)) / 2, y0 = 40, ch = 46;
+  const xOf = (i) => x0 + i * cw + (i >= 1 ? gapX : 0) + (i >= 9 ? gapX : 0);
+  cells = [];
+  const u = V.u;
+  for (let i = 0; i < 32; i++) {
+    const bit = (u >>> (31 - i)) & 1, x = xOf(i);
+    ctx.fillStyle = C(FIELD(i)); ctx.globalAlpha = bit ? 1 : 0.18; ctx.fillRect(x + 1, y0, cw - 2, ch); ctx.globalAlpha = 1;
+    text(ctx, String(bit), x + cw / 2, y0 + ch / 2, { font: `600 ${C("--fs-md")} ${MONO()}`, fill: bit ? C("--surface-1") : C("--ink-2"), align: "center", base: "middle" });
+    cells.push({ x: x + 1, y: y0, w: cw - 2, h: ch, i });
+  }
+  text(ctx, "sign", xOf(0) + cw / 2, y0 - 10, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+  text(ctx, "exponent", (xOf(1) + xOf(8) + cw) / 2, y0 - 10, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+  text(ctx, "fraction", (xOf(9) + xOf(31) + cw) / 2, y0 - 10, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+
+  /* the decoding, one line per field, then the product */
+  const s = u >>> 31, e = (u >>> 23) & 255, f = u & 0x7fffff, v = floatOf(u);
+  const sig = e === 0 ? f / 2 ** 23 : 1 + f / 2 ** 23, pow = e === 0 ? -126 : e - 127;
+  const L = x0, yL = y0 + ch + 34, mono = `${C("--fs-md")} ${MONO()}`;
+  const lines = [
+    ["--c-cluster-a", `sign      ${s}  →  ${s ? "−" : "+"}`],
+    ["--c-cluster-b", e === 255 ? `exponent  ${e.toString(2).padStart(8, "0")} = 255  →  infinity or not-a-number`
+      : `exponent  ${e.toString(2).padStart(8, "0")} = ${e}  →  2${sup(pow)}${e === 0 ? "  (smallest exponent: no implied 1)" : `  (${e} − 127)`}`],
+    ["--c-cluster-c", `fraction  ${e === 0 ? "0" : "1"}.${f.toString(2).padStart(23, "0")}₂ = ${exact(sig)}`],
+  ];
+  lines.forEach(([col, s2], k) => { ctx.fillStyle = C(col); ctx.fillRect(L, yL + k * 28 - 12, 4, 16); text(ctx, s2, L + 14, yL + k * 28, { font: mono }); });
+  if (e !== 255) text(ctx, `value     ${s ? "−" : "+"}${exact(sig)} × 2${sup(pow)}  =  ${exact(v)}`, L + 14, yL + 3 * 28 + 6, { font: `600 ${C("--fs-md")} ${MONO()}` });
+
+  const fromTyped = bitsOf(V.typed) === u;
+  const err = v - V.typed;
+  document.getElementById("tiles").innerHTML = [
+    ["You typed", fromTyped ? String(V.typed) : "– (bits edited)"],
+    ["float32 stores", exact(v)],
+    ["Stored − typed", fromTyped ? (err === 0 ? "0, exact" : `${err > 0 ? "+" : "−"}${sci(Math.abs(err))}`) : "–"],
+    ["float64 stores the typed number as", fromTyped ? exact(V.typed) : "–"],
+    ["Next float32 up is", exact(floatOf(u + 1)) + `  (gap ${sci(floatOf(u + 1) - v)})`],
+  ].map(([k, val]) => `<div class="tile"><div class="k">${k}</div><div class="v">${val}</div></div>`).join("");
+}
+document.getElementById("bits").addEventListener("click", (e) => {
+  const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const c = cells.find((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
+  if (c) { V.u = (V.u ^ (2 ** (31 - c.i))) >>> 0; draw(); }
+});
+const typed = document.getElementById("typed");
+typed.addEventListener("input", () => { const x = Number(typed.value); if (typed.value.trim() !== "" && Number.isFinite(x)) { V.typed = x; V.u = bitsOf(x); draw(); } });
+document.getElementById("presets").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  typed.value = b.dataset.v; V.typed = Number(b.dataset.v); V.u = bitsOf(V.typed); draw();
+});
+
+/* --- 2 · the gaps --------------------------------------------------------- */
+function drawGaps() {
+  const { ctx, w, h } = setup(document.getElementById("gaps"), 380);
+  const L = 90, R = w - 40, T = 24, B = h - 50;
+  const xLo = 0, xHi = 31, yHi = 8, yLo = V.f64 ? -52 : -23;
+  const sx = (lg) => L + ((lg - xLo) / (xHi - xLo)) * (R - L), sy = (lg) => T + ((yHi - lg) / (yHi - yLo)) * (B - T);
+  const yStep = V.f64 ? 8 : 4;
+  for (let g = Math.ceil(yLo / yStep) * yStep; g <= yHi; g += yStep) {
+    ctx.strokeStyle = C("--grid"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Math.round(sy(g)) + 0.5); ctx.lineTo(R, Math.round(sy(g)) + 0.5); ctx.stroke();
+    text(ctx, g >= 0 ? fmtInt(2 ** g) : `2${sup(g)}`, L - 8, sy(g), { font: `${C("--fs-xs")} ${MONO()}`, fill: C("--ink-3"), align: "right", base: "middle" });
+  }
+  for (let p = 0; p <= 30; p += 6) text(ctx, p < 20 ? fmtInt(2 ** p) : `2${sup(p)}`, sx(p), B + 16, { font: `${C("--fs-xs")} ${MONO()}`, fill: C("--ink-3"), align: "center" });
+  text(ctx, "the value stored (log scale)", (L + R) / 2, B + 38, { font: `${C("--fs-sm")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+  ctx.save(); ctx.translate(26, (T + B) / 2); ctx.rotate(-Math.PI / 2);
+  text(ctx, "gap to the next value (log scale)", 0, 0, { font: `${C("--fs-sm")} ${SANS()}`, fill: C("--ink-2"), align: "center" }); ctx.restore();
+
+  /* a gap of 1, and where float32 crosses it */
+  ctx.strokeStyle = C("--c-extreme"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, sy(0)); ctx.lineTo(R, sy(0)); ctx.stroke();
+  text(ctx, "gap of 1", L + 6, sy(0) - 6, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--c-extreme") });
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = C("--ink-3"); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(sx(24), T); ctx.lineTo(sx(24), B); ctx.stroke(); ctx.restore();
+  text(ctx, "2²⁴ = 16,777,216", sx(24) - 6, T + 12, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-2"), align: "right" });
+  for (const [x, label] of [[CHR21, "chr21 ends"], [CHR1, "chr1 ends"]]) {
+    const px = sx(Math.log2(x)); ctx.strokeStyle = C("--axis"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, B); ctx.lineTo(px, B - 8); ctx.stroke();
+    text(ctx, label, px, B - 12, { font: `${C("--fs-xs")} ${SANS()}`, fill: C("--ink-2"), align: "center" });
+  }
+
+  /* the staircases: one step per power of two, each the same 2^23 (or 2^52) values wide */
+  const stairs = (frac, col, wdt) => {
+    ctx.strokeStyle = C(col); ctx.lineWidth = wdt; ctx.lineJoin = "miter"; ctx.beginPath();
+    for (let p = xLo; p < xHi; p++) {
+      const g = p - frac;
+      if (p === xLo) ctx.moveTo(sx(p), sy(g)); else ctx.lineTo(sx(p), sy(g));
+      ctx.lineTo(sx(p + 1), sy(g));
+    }
+    ctx.stroke();
+  };
+  if (V.f64) stairs(52, "--c-theory", 2);
+  stairs(23, "--c-empirical", 3);
+
+  const p = Math.max(1, V.pos), lg = Math.log2(p);
+  ctx.fillStyle = C("--c-highlight"); ctx.strokeStyle = C("--surface-1"); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(sx(lg), sy(Math.log2(gap32(Math.fround(p)))), 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+
+  const st = Math.fround(p);
+  document.getElementById("posv").textContent = fmtInt(p);
+  document.getElementById("gapTiles").innerHTML = [
+    ["Position", fmtInt(p)],
+    ["Stored as float32", fmtInt(st)],
+    ["Off by", st === p ? "0" : `${st > p ? "+" : "−"}${fmtInt(Math.abs(st - p))}`],
+    ["float32 gap here", `${fmtInt(gap32(st))} bp`],
+    ["Stored as float64", `${fmtInt(p)} (gap here ${sci(gap64(p))})`],
+  ].map(([k, val]) => `<div class="tile"><div class="k">${k}</div><div class="v">${val}</div></div>`).join("");
+}
+/* the slider runs on a log scale, so the first 16.7 Mb, where float32 is still exact, gets a fair share of its travel */
+const pos = document.getElementById("pos");
+pos.addEventListener("input", () => { V.pos = Math.round(CHR1 ** (Number(pos.value) / 1000)); draw(); });
+const f64 = document.getElementById("f64");
+const syncF = () => f64.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === V.f64)));
+f64.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; V.f64 = Number(b.dataset.v); syncF(); draw(); });
+syncF();
+
+function draw() { drawBits(); drawGaps(); }
+addEventListener("resize", draw);
+draw();
+window.__mock = { V, bitsOf, floatOf, exact, gap32 };
+</script>
+</body>
+</html>

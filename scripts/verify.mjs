@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+/* ============================================================================
+   The engine and contract checks, run as one suite: `npm test`.
+
+   A widget whose numbers come from a model keeps that model in its own
+   module (widgets/<slug>/model.js or engine.js), pure and DOM-free, and a
+   script in widgets/_lab/ asserts it: against the implementation the course
+   actually uses where there is one (a scheduler's own priority formula, a
+   tool's documented scaling), otherwise against identities no picture can
+   settle. Several can also stub `defineWidget` and drive the contract with no
+   browser and no clock. This file runs them all and fails if any one fails.
+
+   The pattern is book-statml's, where 43 such scripts run on every build. It
+   was added there after each had been a one-off command nobody ran once its
+   widget shipped, and one had been failing for a day with nothing to say so.
+
+   Only scripts that ASSERT are listed. A `*-measure.mjs` prints the numbers a
+   widget's header quotes and is read, not checked.
+
+   `npm run build` runs this after check.mjs, so a deploy cannot ship an
+   engine that disagrees with its reference.
+   ========================================================================= */
+
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const SCRIPTS = [
+  // engines against their own identities, or a reference implementation
+  "widgets/_lab/integers-verify.mjs", // two's complement against BigInt, the presses, the overflow registers (widget 1)
+  "widgets/_lab/floats-verify.mjs",   // float32 against Math.fround, exact decimals, gaps (widget 2)
+];
+
+/* A driver imports the widget through a data: URL carrying its whole source,
+   and a syntax error then prints that URL — 90KB of base64 that says nothing.
+   Drop those lines so a failure shows the message and not the payload. */
+const readable = (text) => text.split("\n").filter((l) => !l.startsWith("data:"));
+
+let failed = 0;
+for (const rel of SCRIPTS) {
+  const t0 = performance.now();
+  const r = spawnSync(process.execPath, [rel], { cwd: root, encoding: "utf8" });
+  const ms = Math.round(performance.now() - t0);
+  const lines = readable(`${r.stdout ?? ""}${r.stderr ?? ""}`.trim());
+  if (r.status === 0) {
+    console.log(`  ok   ${rel}  ${String(ms).padStart(5)} ms  ${lines.at(-1) ?? ""}`);
+  } else {
+    failed += 1;
+    console.error(`  FAIL ${rel}  (exit ${r.status})`);
+    /* THE FAILING LINES FIRST, THEN THE TAIL. A script that fails one check of
+       298 prints it two hundred lines above its summary, and the tail alone
+       hid a timing assertion from a day of failed deploys (2026-09-12). */
+    const failing = lines.filter((l) => /FAIL/.test(l) && !l.startsWith("  FAIL "));
+    for (const l of failing.slice(0, 12)) console.error(`       ! ${l}`);
+    for (const l of lines.slice(-12)) console.error(`         ${l}`);
+  }
+}
+
+if (failed) {
+  console.error(`\n${failed} of ${SCRIPTS.length} check script(s) failed`);
+  process.exit(1);
+}
+console.log(`\nall ${SCRIPTS.length} check scripts passed`);

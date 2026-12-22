@@ -1,0 +1,17 @@
+{
+  "name": "book-hpc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive widgets for teaching high performance computing for precision medicine.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/verify.mjs",
+    "build": "node scripts/check.mjs && node scripts/verify.mjs && node scripts/build.mjs",
+    "preview": "npm run build && npx --yes serve _site"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

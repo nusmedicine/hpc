@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · fingerprint</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 900px; margin: 0 auto; padding: var(--sp-4); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  p.note { color: var(--ink-2); font-size: var(--fs-sm); max-width: 76ch; margin: 0 0 var(--sp-3); }
+  .bar { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-4) 0; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  th, td { text-align: left; padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--grid); }
+  th { font-family: var(--font-mono); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); font-weight: 500; }
+  td.state { font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
+  td.hash { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .v { font-weight: 600; }
+  .v-match { color: #0ca30c; }
+  .v-differ { color: #d03b3b; }
+  .v-new { color: var(--ink-3); }
+  #summary { margin: var(--sp-4) 0 0; font-weight: 600; }
+  pre { background: var(--surface-3); padding: var(--sp-3); border-radius: var(--radius); overflow-x: auto; font-size: 11px; }
+  .frames { position: absolute; left: -99999px; top: 0; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>Rendering fingerprint</h1>
+  <p class="note">
+    Hashes each widget's canvas at a fixed state and compares against a stored
+    baseline. <strong>Pixel-identical output is the only honest proof that a
+    refactor changed nothing</strong> — “looks the same” is not, and screenshots
+    of an animating figure are worse than useless.
+  </p>
+  <p class="note">
+    Run before a refactor, run after. If a state DIFFERS and you did not mean to
+    change it, you have found a regression. If you <em>did</em> mean to change it,
+    press <b>Copy new baseline</b> and paste over
+    <code>widgets/_lab/fingerprint-baseline.json</code> in the same commit as the
+    change — so the diff records that the rendering moved and why.
+  </p>
+  <p class="note">
+    <strong>Two kinds of state.</strong> A <em>settled</em> state passes
+    <code>shown=</code> so the figure is fully built and nothing is moving. A
+    <em>driven</em> state carries <code>drive</code> — this harness replaces the
+    frame clock with a queue it steps by hand, performs an action, and advances a
+    fixed number of fixed-length frames before hashing. Seeded data plus a
+    controlled clock makes a mid-animation frame just as reproducible as a settled
+    one.
+  </p>
+  <p class="note">
+    <strong>The action is a drive button <em>or</em> a control.</strong>
+    <code>{ click: "run" }</code> presses
+    <code>.w-drive .w-btn[data-key="run"]</code>;
+    <code>{ set: { against: "risk" } }</code> works the parameter control itself,
+    found by its <code>data-param</code>. The second exists because a widget may
+    decline drive buttons entirely (principle 4.5) and ease on a toggle instead —
+    widget 12 does — and such a widget had <strong>no way to be driven at all</strong>,
+    so its transitions carried no coverage while <code>check.mjs</code> still demanded
+    some. Both forms work in <code>before</code> steps, and one step may do both.
+  </p>
+  <p class="note">
+    Driven states exist because settled ones <strong>cannot see anything that is
+    only drawn while something is moving</strong>. A coordinate-system change once
+    left every falling ball six columns off-centre and every settled state still
+    matched, because no settled state has a ball in flight. <code>check.mjs</code>
+    now requires each widget with an animation to carry at least one driven state.
+  </p>
+
+  <div class="bar">
+    <button class="w-btn w-btn--primary" id="run">Run</button>
+    <button class="w-btn" id="copy">Copy new baseline</button>
+    <span class="w-flash" id="flash"></span>
+  </div>
+
+  <table>
+    <thead><tr><th>Result</th><th>Widget</th><th>State</th><th>Baseline<br>px / text</th><th>Now<br>px / text</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="summary"></p>
+  <div class="frames" id="frames"></div>
+</main>
+
+<script type="module">
+// Fixed viewport for the offscreen frames: canvas width feeds the hash, so it
+// must not depend on the window the harness happens to be open in.
+const FRAME_W = 900;
+const FRAME_H = 1200;
+const SETTLE_MS = 400;
+
+const rows = document.getElementById("rows");
+const summary = document.getElementById("summary");
+const frames = document.getElementById("frames");
+const flash = document.getElementById("flash");
+
+/** FNV-1a over the PNG data URL. Not cryptographic; just needs to be stable. */
+function hash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+const baseline = await (await fetch("./fingerprint-baseline.json")).json();
+let latest = [];
+/* `?only=a,b` runs the named widgets' states alone — the full suite is twelve
+   minutes and a new widget's determinism check needs three runs of its own
+   forty states (HANDOVER asked for this on 2026-09-16; added 2026-09-20 for
+   widget 75). "Copy new baseline" under a filter splices the run into the
+   baseline in place of those widgets' entries, so the other 900 keep the
+   hashes they were recorded with rather than being dropped. */
+const only = new URLSearchParams(location.search).get("only");
+const inOnly = (entry) => !only || only.split(",").includes(entry.slug);
+const wanted = baseline.states.filter(inOnly);
+
+/**
+ * Step a widget's animation by hand.
+ *
+ * The browser's own frame clock is unusable for this: it is throttled hard in
+ * automation and varies run to run, so a mid-animation hash taken against real time
+ * is noise. Replacing requestAnimationFrame with a queue and feeding it fixed
+ * timestamps makes the frame exactly reproducible — the widget's data is already
+ * seeded, so the only other input is the clock.
+ */
+function drive(win, doc, spec) {
+  const queue = [];
+  win.requestAnimationFrame = (cb) => queue.push(cb);
+  let t = 1000;
+
+  /* Buttons are found by data-key, never by position. They used to be taken
+     positionally, and adding a third drive button to one widget silently pointed
+     every driven state at the wrong one — which still yields a stable,
+     plausible-looking hash. Throwing here is deliberate: `shoot` turns a throw
+     into px = "error", which can never match a baseline, so this fails loudly
+     instead of quietly drifting. */
+  /* A GATE COUNTS AS A DRIVE BUTTON, and it lives in the rail rather than in
+     `.w-drive`. Widget 19 is why: it declines Step and Play outright (4.5,
+     `stepLabel: null` / `runLabel: null`) because nothing about PCA iterates,
+     so its ONLY animation is the gate opening — and `check.mjs` demands a
+     driven state of anything declaring an `animation`. Before this it had none
+     and could not have had one: `press` looked only inside `.w-drive`, and the
+     gate carries no `data-param` either, so `set` could not reach it.
+
+     Still by `data-key`, never by position — `controls.js` stamps a gate with
+     `gate-<param>` already, so nothing new had to be added to core for this. */
+  const press = (key) => {
+    const b = doc.querySelector(`.w-drive .w-btn[data-key="${key}"]`)
+      ?? doc.querySelector(`.w-gate-btn[data-key="${key}"]`);
+    if (!b) throw new Error(`no "${key}" drive button`);
+    if (b.disabled) throw new Error(`"${key}" button is disabled — wrong stage?`);
+    b.click();
+  };
+
+  /* Work a PARAMETER CONTROL, the way a reader would, and for the same reason
+     `press` exists: some widgets have no drive button to press. A widget may
+     decline Step and Play (principle 4.5) and ease on a `display` parameter
+     instead (4.4) — widget 12 does both — and its transitions were then
+     undriveable and therefore unfingerprintable.
+
+     Found by `data-param`, never by position, which is principle 5.7 applied to
+     controls: a positional lookup silently drives the wrong thing and still
+     yields a stable, plausible hash. `controls.js` stamps the attributes;
+     nothing in the shipped page reads them.
+
+     Note the events differ by control, and getting one wrong is silent: a range
+     driven with `change` moves the thumb and never reaches the widget. */
+  const setParam = (name, value) => {
+    const seg = doc.querySelectorAll(`.w-seg-btn[data-param="${name}"]`);
+    if (seg.length) {
+      const b = [...seg].find((x) => x.dataset.value === String(value));
+      if (!b) {
+        throw new Error(`"${name}" has no option "${value}" (has ${[...seg].map((x) => x.dataset.value).join(", ")})`);
+      }
+      b.click();
+      return;
+    }
+    const el = doc.querySelector(`[data-param="${name}"]`);
+    if (!el) throw new Error(`no control for parameter "${name}"`);
+    /* A `style: "pill"` or `style: "action"` bool is a BUTTON wearing
+       `data-param`, so it must be caught before the generic branch below —
+       writing `.value` to a button is a silent no-op that hashes an
+       untouched figure. Clicking toggles, so click only when the pressed
+       state differs from the target: setting a value it already holds must
+       not flip it off. */
+    if (el.classList.contains("w-pill") || el.classList.contains("w-action-btn")) {
+      if ((el.getAttribute("aria-pressed") === "true") !== Boolean(value)) el.click();
+      return;
+    }
+    const fire = (type) => el.dispatchEvent(new win.Event(type, { bubbles: true }));
+    if (el.dataset.options) {
+      /* A `choice` slider holds an INDEX. Its option values ride along on the
+         element so a spec can name the value and not the position. */
+      const i = JSON.parse(el.dataset.options).indexOf(value);
+      if (i < 0) throw new Error(`"${name}" has no option "${value}"`);
+      el.value = String(i);
+      fire("input");
+    } else if (el.type === "checkbox") {
+      el.checked = Boolean(value);
+      fire("change");
+    } else if (el.type === "text") {
+      /* a text field commits on `change`, as a person's Enter does; `input`
+         alone leaves it half-typed and the widget unmoved */
+      el.value = String(value);
+      fire("change");
+    } else if (el.tagName === "SELECT") {
+      el.value = String(value);
+      fire("change");
+    } else {
+      el.value = String(value);
+      fire("input");
+    }
+  };
+
+  /* CLICK THE FIGURE ITSELF, at a point in DRAWING coordinates.
+     
+     `set` reaches a parameter through its DOM control, which routes around the
+     region map completely — so a state driven by `set` gives a widget's canvas
+     hit-test no coverage at all, and that geometry is precisely what no pixel
+     hash can see: the picture is identical whether a target sits where it is
+     drawn or six columns away.
+
+     THIS IS NOT A BREACH OF 5.7. That principle forbids addressing a CONTROL by
+     position — the third button, the second slider — because inserting one
+     silently repoints every state. A region has no identity but its place on
+     the figure; its position IS what is under test, and the frame is a fixed
+     900px wide so the coordinate means the same thing every run.
+
+     It throws when the point hits nothing, for the same reason `press` throws on
+     a missing button: a click that lands on empty canvas still leaves a stable,
+     plausible hash. The widget's own cursor is the detector — core sets it to
+     "pointer" over a region and "default" off one. */
+  const hitAt = ([x, y]) => {
+    const canvas = doc.querySelector(".w-figure canvas");
+    if (!canvas) throw new Error("hit: no canvas");
+    const r = canvas.getBoundingClientRect();
+    const k = r.width / (canvas.clientWidth || 1);
+    const clientX = r.left + x * k;
+    const clientY = r.top + y * k;
+    const send = (type) => canvas.dispatchEvent(
+      new win.PointerEvent(type, { bubbles: true, clientX, clientY })
+    );
+    send("pointermove");
+    if (canvas.style.cursor !== "pointer") {
+      throw new Error(`hit: (${x}, ${y}) is not over a region`);
+    }
+    send("pointerdown");
+  };
+
+  /* One step is a set, a hit, a click, or a combination — in that order, because
+     a control or a cell chooses what the button will then run. */
+  const act = (step) => {
+    for (const [k, v] of Object.entries(step.set ?? {})) setParam(k, v);
+    if (step.hit) hitAt(step.hit);
+    if (step.click) press(step.click);
+  };
+  const label = (step) =>
+    [Object.entries(step.set ?? {}).map(([k, v]) => `${k}=${v}`).join(","),
+      step.hit ? `hit(${step.hit.join(",")})` : "", step.click]
+      .filter(Boolean).join("+");
+
+  /* Some widgets gate stepping behind a one-off LEAD action: `bootstrap` has to
+     draw its single sample before it can resample it. Run that to completion
+     first, unmeasured, so the frames counted below are frames of the animation
+     actually under test. dt is clamped to 64ms in core, so this pumps at 64. */
+  if (spec.lead) {
+    press("lead");
+    for (let i = 0; i < 200 && queue.length; i += 1) {
+      t += 64;
+      queue.shift()(t);
+    }
+  }
+
+  const dt = spec.dt ?? 32;
+
+  /* Some regressions only exist where one action INTERRUPTS another, and no
+     single click can reach them. A step left in flight when Fast took over once
+     froze a whole panel — every observation stranded mid-shuffle, belonging to
+     no group, while the figure below carried on as if nothing were wrong.
+     `before` performs those actions first, unmeasured, so the measured click
+     starts from a genuinely interrupted state. */
+  for (const step of spec.before ?? []) {
+    act(step);
+    for (let i = 0; i < (step.frames ?? 0); i += 1) {
+      const cb = queue.shift();
+      if (!cb) break;
+      t += dt;
+      cb(t);
+    }
+  }
+
+  /* "step" stays the default ONLY when the spec names no action at all, so an
+     existing state that relies on it keeps working and a `set`-only state does
+     not go looking for a button that was deliberately declined. */
+  act(spec.set || spec.click || spec.hit ? spec : { click: "step" });
+  let ran = 0;
+  for (let i = 0; i < spec.frames; i += 1) {
+    const cb = queue.shift();
+    if (!cb) break;
+    t += dt;
+    cb(t);
+    ran += 1;
+  }
+  const pre = (spec.before ?? []).map((s) => `${label(s)}+${s.frames}f→`).join("");
+  return `${spec.lead ? "lead→" : ""}${pre}${label(spec) || "step"} +${ran}f`;
+}
+
+/* WHAT THE FIGURE SAYS IN WORDS, hashed beside what it LOOKS like.
+ *
+ * The canvas hash covers pixels, and until widget 14 that was the whole figure.
+ * It now writes its fitted equation as MathML in the DOM, which leaves both
+ * cheap checks at once: this hash stops seeing it, and the canvas text sweep —
+ * which works by wrapping `fillText` — silently stops seeing it too, with no
+ * error and no gap in its output. A flipped sign or a coefficient off by a
+ * factor would ship with the picture still reporting MATCH.
+ *
+ * Three regions, named rather than inferred, so it works under both layouts —
+ * `.w-stage` exists only in the side layout, and a stack widget hangs its
+ * readout straight off the host. The readout was never covered either, which is
+ * the larger half of what this closes: every widget's stat tiles have been
+ * unhashed since the harness was written.
+ *
+ * The rail is deliberately absent. Principle: the rail is what you SET and the
+ * stage is what you SEE, and a control's own label is not a reading of the
+ * figure.
+ */
+const TEXT_PARTS = [".w-math", ".w-legend", ".w-readout"];
+
+function figureText(doc) {
+  return TEXT_PARTS
+    .map((sel) => [...doc.querySelectorAll(sel)].map((n) => n.textContent).join(" "))
+    .join(" | ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Wait until the canvas STOPS CHANGING SIZE, not for a fixed number of ms.
+ *
+ * A figure taller than the frame gives the framed document a scrollbar; the
+ * scrollbar takes ~15px off the width; a canvas sized from that width
+ * re-renders narrower. That is a SECOND layout pass, and a fixed timeout caught
+ * it sometimes and missed it sometimes — which is the whole of the flakiness
+ * that five identical runs reported as 0, 6, 0, 4 and 8 differing states.
+ *
+ * Measured before fixing: every flaky state was hashed 688 backing pixels wide
+ * where its baseline holds the settled 669, and only the eleven states tall
+ * enough to scroll were ever affected. The baselines are the SETTLED value, so
+ * waiting for it costs no rebaselining.
+ *
+ * Geometry is the right thing to watch: it is what the scrollbar moves, and a
+ * repaint at an unchanged size cannot change the hash. Returns whether it gave
+ * up, so a state that genuinely never settles says so instead of being hashed
+ * mid-flight.
+ */
+async function settle(frame, minMs, maxMs = 4000) {
+  const t0 = Date.now();
+  let last = null;
+  let still = 0;
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 50));
+    const c = frame.contentDocument?.querySelector(".w-figure canvas");
+    const now = c ? `${c.width}x${c.height}` : null;
+    still = now !== null && now === last ? still + 1 : 0;
+    last = now;
+    const waited = Date.now() - t0;
+    if (waited >= maxMs) return { size: last, timedOut: true };
+    /* two identical samples is 100ms of stillness, comfortably past core's
+       60ms-debounced ResizeObserver */
+    if (waited >= minMs && still >= 2) return { size: last, timedOut: false };
+  }
+}
+
+async function shoot(entry) {
+  const frame = document.createElement("iframe");
+  frame.width = FRAME_W;
+  frame.height = FRAME_H;
+  frame.style.border = "0";
+  frame.src = `../${entry.slug}/${entry.state}`;
+  frames.appendChild(frame);
+  await new Promise((r) => frame.addEventListener("load", r));
+  const rest = await settle(frame, entry.drive ? 150 : SETTLE_MS);
+
+  let px = "—";
+  let tx = "—";
+  let note = "";
+  let size = rest.size;
+  try {
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    if (entry.drive) note = drive(win, doc, entry.drive);
+    const canvas = doc.querySelector(".w-figure canvas");
+    px = canvas ? hash(canvas.toDataURL("image/png")) : "no canvas";
+    tx = hash(figureText(doc));
+    if (!entry.drive) {
+      note = [...doc.querySelectorAll(".w-stat-value")].map((n) => n.textContent).join(" | ");
+    }
+  } catch (e) {
+    px = "error";
+    tx = "error";
+    note = String(e.message ?? e);
+  }
+  if (rest.timedOut) note = `${note} · NEVER SETTLED at ${rest.size}`.trim();
+  frame.remove();
+  return { px, tx, note, size };
+}
+
+async function run() {
+  /* The theme button stores a choice in localStorage, and the frames below are
+     same-origin, so a dark-mode click left over from driving a widget by hand
+     would repaint EVERY state and read as 28 simultaneous regressions. Clear it
+     before hashing anything.
+
+     Note what this does NOT fix: with no stored choice the widgets follow the
+     OS, so a baseline recorded on a light desktop will differ wholesale on a
+     dark one. That is pre-existing and separate; it just has never bitten
+     because these baselines have only ever been recorded in light. */
+  try { localStorage.removeItem("hpc:theme"); } catch {}
+
+  rows.innerHTML = "";
+  summary.textContent = "running…";
+  latest = [];
+  let differ = 0;
+  let fresh = 0;
+
+  for (const entry of wanted) {
+    const { px, tx, note, size } = await shoot(entry);
+    latest.push({ ...entry, px, tx });
+
+    /* BOTH must be known and BOTH must match. A state whose baseline predates
+       the text hash counts as new rather than as a regression, so adding the
+       column does not turn every row red — but it also does not quietly pass:
+       it says NEW until it is baselined. */
+    const known = Boolean(entry.px) && entry.px !== "" && Boolean(entry.tx);
+    const ok = known && px === entry.px && tx === entry.tx;
+    if (known && !ok) differ += 1;
+    if (!known) fresh += 1;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td class="v ${ok ? "v-match" : known ? "v-differ" : "v-new"}">` +
+      `${ok ? "MATCH" : known ? "DIFFER" : "NEW"}</td>` +
+      `<td>${entry.slug}</td>` +
+      `<td class="state">${entry.state}<br><span style="color:var(--ink-3)">${note}</span></td>` +
+      `<td class="hash">${entry.px || "—"}<br>${entry.tx || "—"}</td>` +
+      `<td class="hash">${px}<br>${tx}</td>`;
+    /* THE SIZE IT WAS HASHED AT, on the row, because a px-only difference is
+       almost always a difference of surface rather than of drawing and the
+       first thing worth knowing is whether the canvas was the same shape.
+       Hover, or read it out of the DOM — it costs the table nothing. */
+    tr.title = `hashed at ${size ?? "no canvas"}`;
+    tr.dataset.size = size ?? "";
+    rows.appendChild(tr);
+  }
+
+  summary.textContent = differ
+    ? `${differ} state(s) DIFFER — a regression, unless you meant it`
+    : fresh
+      ? `All known states match; ${fresh} new state(s) need a baseline`
+      : `All ${wanted.length} states identical${only ? ` (only ${only})` : ""}`;
+  summary.style.color = differ ? "#d03b3b" : "var(--ink-1)";
+}
+
+document.getElementById("run").addEventListener("click", run);
+
+document.getElementById("copy").addEventListener("click", async () => {
+  let k = 0;
+  const states = only ? baseline.states.map((e) => (inOnly(e) ? latest[k++] : e)) : latest;
+  const next = JSON.stringify(
+    { $comment: baseline.$comment, states },
+    null,
+    2
+  );
+  try {
+    await navigator.clipboard.writeText(next);
+    flash.textContent = "Baseline copied — paste over fingerprint-baseline.json";
+  } catch {
+    const pre = document.createElement("pre");
+    pre.textContent = next;
+    document.querySelector(".lab").appendChild(pre);
+    flash.textContent = "Clipboard blocked — copy from below";
+  }
+});
+
+run();
+</script>
+</body>
+</html>

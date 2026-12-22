@@ -1,0 +1,60 @@
+# HANDOVER
+
+Current state and the exact next task. Rewrite this at the end of every
+session; move the old one to `docs/archive/` when it stops being current.
+
+## State, 2026-12-22
+
+- **Notebook 01 (Foundations · Digital Data) read.** Two widgets chosen from it,
+  both mocked in `widgets/_lab/` (`integers-mock.html`, `floats-mock.html`).
+  Kenneth: "Both, integers first", taking every recommended call.
+- **`integers` (slot 1) built as a draft.** Model in `model.js`, 10,529
+  assertions in `_lab/integers-verify.mjs` (two's complement against
+  `BigInt.asIntN`, the overflow registers against `asIntN/asUintN`). Checked in
+  the browser on both pages, light and dark. **Not yet reviewed by Kenneth, not
+  judged projected, no fingerprint states.**
+- **Core changed for it:** the `style: "bits"` control in `controls.js` gained
+  `order: "msb"`, `digits: true` and `ops` (press buttons that rewrite the
+  value), with two CSS rules in `tokens.css`. No other widget exists here, so
+  nothing else could move.
+- **`floats` (slot 2) built as a draft.** Model in `model.js`, 52,736
+  assertions in `_lab/floats-verify.mjs` (against `Math.fround`, exact
+  decimals by BigInt). The mock's chromosome slider dropped for a generic
+  whole number, following slot 1's review. Checked in the browser on both
+  pages, light and dark. **Not yet reviewed by Kenneth.**
+- **Core changed for it:** three colour roles, `--c-sign`, `--c-exponent`,
+  `--c-fraction` (`tokens.css`, read in `env.js`); `sci` and `sup` struck off
+  `INHERITED` in `check.mjs` now that floats imports them.
+- Nothing committed; no remote.
+
+## Next
+
+1. Kenneth reviews `integers` at `/widget/integers/`. Round 1 (2026-12-22):
+   subtitle and blurb rewritten in statml's register; the genome counter
+   replaced by a generic Overflow page (8, 16 or 32 bits).
+2. Kenneth reviews `floats` at `/widget/floats/`. Round 1 (2026-12-22):
+   pages renamed *Bits* / *Gaps*, float64 added as a width on the Bits page,
+   a close-up under the staircase, blurb shortened.
+3. The two gallery blurbs and the home page's one-line intro wait for
+   Kenneth's read before anything ships.
+4. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+   settled states (`shown=` for `integers`' counter page), a driven state (it
+   animates), three determinism runs, baseline, a MATCH run.
+
+## Working on Windows
+
+- Dev server: `node scripts/serve.mjs 8020`. `:8000` belongs to a Docker
+  container in WSL and `:8010` to book-statml.
+- Files are LF (`.gitattributes`). Some files in book-statml's working tree are
+  CRLF; anything copied across from there should be normalised.
+- The folder is in Dropbox, which can hold `_site/` open during a build;
+  `build.mjs` retries its delete.
+
+## Differences from book-statml, so they are not rediscovered
+
+- `scripts/check.mjs` has an `INHERITED` list: core exports cloned across that
+  nothing here imports yet. It only shrinks.
+- `scripts/verify.mjs` lists no scripts yet.
+- book-statml's `HANDOVER.md` holds recipes not copied here: driving an
+  animation in node, collecting a canvas's `fillText` strings, serving a
+  baseline's own commit in a worktree. Read them there when first needed.

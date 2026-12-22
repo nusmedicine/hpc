@@ -1,0 +1,30 @@
+{
+  "$comment": "Registry of BUILT widgets, consumed by the gallery page, the lab page and scripts/build.mjs. `title` is the gallery card AND the page heading; `npm run check` asserts manifest.title === defineWidget({title}) === the index.html <title> prefix, and that the meta description is the blurb verbatim. `blurb` is one sentence, 120 characters at most. `status` is shipped (listed on the gallery), draft (listed at /lab/, wears a draft bar, exempt from fingerprint states) or unlisted. `arc` is the position in docs/catalogue.md's sequence and orders both pages. The plan lives in docs/catalogue.md. NO HEIGHT IS RECORDED HERE: a widget's height lives in defineWidget and nowhere else.",
+  "widgets": [
+    {
+      "slug": "integers",
+      "title": "Integers in Binary: Signed, Unsigned and Overflow",
+      "blurb": "Integers are stored in a fixed number of bits, read as unsigned or two's complement, and wrap around when they overflow.",
+      "course": "HPC",
+      "topics": [
+        "data representation",
+        "overflow"
+      ],
+      "arc": 1,
+      "status": "draft"
+    },
+    {
+      "slug": "floats",
+      "title": "Floating Point: Precision Runs Out",
+      "blurb": "A float stores a sign, exponent and fraction, so the gap between neighbouring values grows with the number.",
+      "course": "HPC",
+      "topics": [
+        "data representation",
+        "floating point",
+        "precision"
+      ],
+      "arc": 2,
+      "status": "draft"
+    }
+  ]
+}

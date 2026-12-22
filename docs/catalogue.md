@@ -1,0 +1,110 @@
+# Catalogue
+
+Which concepts earn a widget, in what order, and on what evidence.
+
+**An entry earns its place by naming a misconception**: something a student
+believes, and acts on, that the widget lets them watch fail. A topic without
+one is a diagram, and a diagram does not need this repo.
+
+Each entry also names its **source**: where its numbers come from, so the
+widget teaches the real system rather than an invented one (prd §5).
+
+> **How this list is filled.** Kenneth provides the lesson notebooks and each
+> widget is designed with him, one at a time, to align with its lesson. An
+> entry is written when its notebook arrives, not before.
+
+| slot | slug | title | notebook | status |
+|---|---|---|---|---|
+| 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **draft**, being built |
+| 2 | `floats` | Floating Point: Precision Runs Out | 01 Foundations · Digital Data | mocked, next |
+
+From notebook 01 (Digital Data), not given a widget: number-base conversion
+(Python cells do it, and the integers bit row prints binary and hex beside
+the readings), the bits-and-bytes table, word size, and the kilo/kibi
+prefixes with bits against bytes (a transfer-time calculator at most).
+Static figures and a cell teach those as well.
+
+---
+
+## Slot 1 · `integers` · Integers in Binary: Signed, Unsigned and Overflow
+
+**Notebook.** 01 Foundations · Digital Data, *Binary Representation of
+Integers*: unsigned, then two's complement, with the 4-bit figures for 10, 5
+and −5.
+
+**Misconception.** A negative number is the positive one with the sign bit
+switched on (−5 as `1101`), and a number that grows past the largest value
+stops there. Acted on as: keeping a running total in a 32-bit integer and
+getting a negative number back, with no error raised.
+
+**What the student does.** Page *Bits*: flips bits, presses +1, −1, Invert.
+Invert then +1 negates. +1 from `0111` moves the dot one step round the wheel
+and across the seam where the signed reading jumps from 7 to −8. Page
+*Overflow*: adds one amount again and again (20, 5,000 or 300,000,000) to a
+register of 8, 16 or 32 bits, beside the exact total, and watches the signed
+reading go negative around the seventh addition and the unsigned one drop back
+near zero around the fourteenth.
+
+**Source.** Two's complement and the n-bit wrap are asserted against
+`BigInt.asIntN` and `BigInt.asUintN`, the language's own definitions, in
+`widgets/_lab/integers-verify.mjs`.
+
+**Design**, from `_lab/integers-mock.html`, every call the recommendation
+(Kenneth, 2026-12-22: "Both, integers first"):
+1. the wheel, not two number lines;
+2. 4 and 8 bits;
+3. overflow on a page of its own. First built as a genome counter
+   (chromosome lengths into a 32-bit int); review, 2026-12-22: "too
+   specific … it can be generic and not refer to genome". Now generic;
+4. +1 moves the dot round the wheel rather than jumping;
+5. the two readings in `--c-group-a` / `--c-group-b`;
+6. the title above.
+
+Review round 1, 2026-12-22: page names *Bits* and *Gaps* (no "32 bits" in
+them, as integers says *Bits*); float64 on the Bits page; a close-up ("zoom
+in") under the staircase; a shorter blurb.
+
+---
+
+## Slot 2 · `floats` · Floating Point: Precision Runs Out
+
+**Notebook.** 01 Foundations · Digital Data, *Binary Representation of
+Floating Point Numbers*: sign, exponent, mantissa; the 32- and 64-bit layouts;
+3.14 converted by a link to baseconvert.com.
+
+**Misconception.** A float holds any number up to 3.4 × 10³⁸ to about seven
+significant figures, so it is safe for any value in range. The 23 fraction
+bits are a fixed number of steps per power of two, so the gap between
+neighbours doubles with each power. Above 2²⁴ the gap exceeds 1, and whole
+numbers start to be rounded: 250,459,137 is stored as 250,459,136.
+
+**What the student does.** Page *Bits*: picks float32 or float64, types a
+number (3.14 to start, the notebook's) and reads its sign, exponent and
+fraction decoded line by line down to the exact value stored; clicks any bit
+to flip it, so the last fraction bit moves 3.14 by one gap, 2.4 × 10⁻⁷ in
+float32. Readouts give the rounding error at that width and at the other.
+Page *Gaps*: drags a whole number from 1 to about 2 billion along the
+staircase of gaps, sees the gap pass 1 at 16,777,216, and in the close-up
+under it sees which nearby whole numbers float32 can store and where the
+chosen one is carried.
+
+**Source.** float32 rounding asserted against `Math.fround`, exact decimals
+by BigInt and against IEEE 754's published figures (0.1 stored as
+0.100000001490116119384765625, 3.14 as `0x4048F5C3`), in
+`widgets/_lab/floats-verify.mjs`.
+
+**Design**, from `_lab/floats-mock.html`, every call the recommendation except
+call 4 (2026-12-22, "ok now the floats widget"):
+1. both pages in one widget;
+2. the bits clickable; the typed number is the one parameter, and a click
+   writes the shortest decimal that reads back as the flipped pattern;
+3. float64 as a readout only; review round 1 asked for "32 and 64", so it
+   is a width of its own, two rows of 32 cells;
+4. **no genome**: the mock put chromosome 1 on the gaps page; review of slot
+   1 asked for generic, so the page takes any whole number;
+5. three new roles, `--c-sign`, `--c-exponent`, `--c-fraction`;
+6. the title above.
+
+Review round 1, 2026-12-22: page names *Bits* and *Gaps* (no "32 bits" in
+them, as integers says *Bits*); float64 on the Bits page; a close-up ("zoom
+in") under the staircase; a shorter blurb.
