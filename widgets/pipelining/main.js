@@ -1,5 +1,5 @@
 /* pipelining — slot 4, "Instruction Pipelining: Overlap and Hazards".
- * DRAFT 2026-12-22, for notebook 02-2 (CPU · Instruction Parallelism): its
+ * SHIPPED 2026-12-22, for notebook 02-2 (CPU · Instruction Parallelism): its
  * non-pipelined and pipelined cycle tables, the 2-way superscalar table, and
  * its data and control hazards.
  *
@@ -65,7 +65,6 @@ defineWidget({
     + "superscalar CPU is also two wide. An instruction that needs the one before it, or follows a "
     + "branch, has to wait.",
   layout: "side",
-  status: "draft",
   height: (v) => figureHeight(v),
 
   params: {

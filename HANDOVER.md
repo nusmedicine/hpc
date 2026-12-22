@@ -52,16 +52,15 @@ session; move the old one to `docs/archive/` when it stops being current.
    index: 15 finishes the add, 63 the loop). Awaiting Kenneth's review; no
    fingerprint states yet. Driven states will need `drive: { click: "step" }`
    with enough frames to cover a bus trip (900 ms at Normal).
-4. **`pipelining` DRAFT 2026-12-22**, from notebook 02-2, designed in
+4. **`pipelining` SHIPPED 2026-12-22**, from notebook 02-2, designed in
    `_lab/pipeline-mock.html` over two rounds (all eleven calls the
    recommendation; round 2 made the CPU two settings and the race a 2×2).
    Scheduler in `model.js`, checks in `_lab/pipelining-verify.mjs`. Core
    gained `--c-fetch`, `--c-decode`, `--c-execute`. `shown=N` counts clock
-   cycles. The height is a function of the parameters and the width (the
-   race stacks four high under 560 px). Awaiting Kenneth's review; no
-   fingerprint states. A driven state needs `drive: { click: "step" }` with
-   frames covering one glide (420 ms at Normal). Next from 02-2: branch
-   prediction, if wanted.
+   cycles. Nine fingerprint states: seven settled (the race at 4 and 8, one
+   CPU two wide, the chain, the branch, the not-pipelined corner, dark) and
+   two driven (a glide mid-flight, a Hazards run mid-cycle), identical
+   across three runs. Next from 02-2: branch prediction, if wanted.
 5. **`simd` DRAFT 2026-12-22**, from notebook 02-3, designed in
    `_lab/simd-mock.html` (all eleven calls the recommendation). Machine in
    `model.js`, checks in `_lab/simd-verify.mjs`. No core change. `shown=N`

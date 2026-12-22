@@ -18,7 +18,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
-| 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | draft 2026-12-22 |
+| 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-22 |
 | 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion

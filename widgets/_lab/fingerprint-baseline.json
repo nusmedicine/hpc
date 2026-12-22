@@ -137,6 +137,79 @@
       },
       "px": "0ef2a64a",
       "tx": "d565c7aa"
+    },
+    {
+      "$note": "the race, 4 instructions, finished: 12, 6, 6 and 4 cycles",
+      "slug": "pipelining",
+      "state": "?theme=light&shown=12",
+      "px": "7ecfe52b",
+      "tx": "56c3e65f"
+    },
+    {
+      "$note": "the race, 8 instructions, cycle 8: pipelined two at once done in 6, the rest still running",
+      "slug": "pipelining",
+      "state": "?theme=light&n=8&shown=8",
+      "px": "007c78e5",
+      "tx": "b8cceb7f"
+    },
+    {
+      "$note": "one CPU, pipelined two at once, 8 instructions, cycle 3: two in each stage, the side columns capped",
+      "slug": "pipelining",
+      "state": "?theme=light&show=one&n=8&width=2&shown=3",
+      "px": "9764b088",
+      "tx": "44616bdb"
+    },
+    {
+      "$note": "Hazards, the chain pipelined, cycle 3: b = a + 1 waits for a, Decode a bubble",
+      "slug": "pipelining",
+      "state": "?theme=light&page=hazards&shown=3",
+      "px": "7cee18ef",
+      "tx": "dc7ede02"
+    },
+    {
+      "$note": "Hazards, the branch pipelined, cycle 3: waiting for the branch",
+      "slug": "pipelining",
+      "state": "?theme=light&page=hazards&prog=branch&shown=3",
+      "px": "ae41c80f",
+      "tx": "85ee0dee"
+    },
+    {
+      "$note": "Hazards, the chain not pipelined two at once, cycle 2: b starts alone, the stages idle",
+      "slug": "pipelining",
+      "state": "?theme=light&page=hazards&pipe=no&width=2&shown=2",
+      "px": "8d0d7bd2",
+      "tx": "482d4975"
+    },
+    {
+      "$note": "dark theme: Hazards, the chain pipelined two at once, cycle 5",
+      "slug": "pipelining",
+      "state": "?theme=dark&page=hazards&width=2&shown=5",
+      "px": "8eb78341",
+      "tx": "a5f59738"
+    },
+    {
+      "$note": "DRIVEN: one CPU, the first cycle's glide in flight",
+      "slug": "pipelining",
+      "state": "?theme=light&show=one",
+      "drive": {
+        "click": "step",
+        "frames": 6,
+        "dt": 32
+      },
+      "px": "0c5f61ff",
+      "tx": "8a20bb94"
+    },
+    {
+      "$note": "DRIVEN: Hazards run, cycle 2 mid-glide",
+      "slug": "pipelining",
+      "state": "?theme=light&page=hazards",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "27d493a2",
+      "tx": "23a92b6c"
     }
   ]
 }
