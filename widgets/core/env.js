@@ -171,6 +171,9 @@ export function readTokens() {
     sign: v("--c-sign"),
     exponent: v("--c-exponent"),
     fraction: v("--c-fraction"),
+    /* what a word in memory is being used as: an instruction, or data */
+    instruction: v("--c-instruction"),
+    data: v("--c-data"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

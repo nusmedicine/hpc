@@ -31,6 +31,7 @@ const SCRIPTS = [
   // engines against their own identities, or a reference implementation
   "widgets/_lab/integers-verify.mjs", // two's complement against BigInt, the presses, the overflow registers (widget 1)
   "widgets/_lab/floats-verify.mjs",   // float32 against Math.fround, exact decimals, gaps (widget 2)
+  "widgets/_lab/cpu-verify.mjs", // the machine's results and counts, and every changed field carried by a token (widget 3)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

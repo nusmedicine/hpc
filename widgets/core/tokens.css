@@ -331,6 +331,15 @@
   --c-exponent:   var(--series-2);   /* the exponent field                    */
   --c-fraction:   var(--series-1);   /* the fraction (mantissa) field         */
 
+  /* What a word in a stored-program memory is being used as: fetched and run
+     as an instruction, or read, written and computed with as data. Two uses
+     of ONE memory, not arms of a comparison anybody set up, so not
+     --c-group-a/b. Added 2026-12-22 for cpu (hpc slot 3), on the
+     mock's recommendation. Blue and amber, the pair group-a/b already proved
+     legible side by side; the address a CPU sends out wears --c-highlight. */
+  --c-instruction: var(--series-1);  /* a word fetched and run as an instruction */
+  --c-data:        var(--series-4);  /* a word read, written or computed with    */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

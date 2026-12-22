@@ -43,7 +43,15 @@ session; move the old one to `docs/archive/` when it stops being current.
    Point in Binary: Representation and Rounding". Nine fingerprint states:
    seven settled, two hit-driven (the sign bit of 3.14 in float32, the last
    fraction bit in float64), identical across three runs.
-3. Next: notebook 02-1 (CPU · Overview or Architecture).
+3. **`cpu` DRAFT 2026-12-22**, from notebook 02-1, designed in
+   `_lab/cpu-mock.html` over three rounds (all eight calls the
+   recommendation), then reviewed: retitled "The CPU: …" (slug `cpu`, was
+   `von-neumann`), and the listing replaced by a flow chart
+   (`_lab/cpu-flow-mock.html`, calls 9–11). The model and its choreography are in `model.js`, 1,202
+   checks in `_lab/cpu-verify.mjs`. `shown=N` counts phases (snapshot
+   index: 15 finishes the add, 63 the loop). Awaiting Kenneth's review; no
+   fingerprint states yet. Driven states will need `drive: { click: "step" }`
+   with enough frames to cover a bus trip (900 ms at Normal).
 4. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.

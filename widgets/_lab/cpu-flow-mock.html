@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · cpu — the program as a flow chart</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  canvas { display: block; width: 100%; max-width: 760px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>cpu · the program as a flow chart</h1>
+  <p class="note">
+    Review asked for <b>a flow chart of each program, if it is simpler to understand</b>. Two placements below, driven by
+    the same controls. Each box is a step in plain words with the instruction(s) under it; the loop's test is a diamond,
+    which is <b>two</b> instructions, a compare and then a jump, and the branch taken lights when the jump executes.
+    The box in progress is lit, as the listing line is now. The CPU on the right is a stand-in: in the widget it stays
+    exactly as built, tokens and all. These frames do not animate the tokens; they show where the chart sits and what lights.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Program</label><div class="seg" id="prog"></div></div>
+    <div class="fld"><label>Advance</label><div class="seg">
+      <button class="act" id="step">Next phase</button><button class="act" id="instr">Next instruction</button>
+      <button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <h2>A · the flow chart replaces the listing</h2>
+  <p class="note">Same height as now. The chart takes the listing's column (a little wider, so memory drops its faint decimal);
+    each box names the memory addresses its instructions sit at, since boxes no longer line up row for row with memory.</p>
+  <canvas id="a"></canvas>
+
+  <h2>B · the flow chart in a strip under the machine, the listing kept</h2>
+  <p class="note">Nothing above changes; the chart is added underneath, left to right, and the figure grows by about 150 px.</p>
+  <canvas id="b"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>9</td><td>Where the flow chart goes</td><td>A · in place of the listing &nbsp;·&nbsp; B · a strip under the machine, listing kept &nbsp;·&nbsp; C · a control to switch the column between listing and chart</td>
+      <td>A. One picture of the program, beside the memory that holds it, with the instruction still under each box, so nothing the listing said is lost
+        except the row-for-row alignment, which the address labels replace. B shows the program twice and puts the chart furthest from the CPU,
+        so the eye has three places to look; it also pushes the readouts off a projected screen. C hides one of them behind a control nobody will find</td></tr>
+    <tr><td>10</td><td>Words in the boxes</td><td>A · plain words with variable names (<i>total = total + counter</i>) and the instruction under it (this mock) &nbsp;·&nbsp; B · the instructions only</td>
+      <td>A. The chart is there to say what the program means; B would be the listing again in boxes</td></tr>
+    <tr><td>11</td><td>The add program's chart</td><td>A · drawn too, five boxes in a line (this mock) &nbsp;·&nbsp; B · only the loop gets a chart</td>
+      <td>A. The same depiction for both, so the loop's diamond and back-arrow are the one thing that is new when the reader switches</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { PROGRAMS, trace, hex4, decode, MEM } from "../cpu/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+
+/* The charts. `cells` are the addresses a box's instructions sit at; a
+   diamond's `yes` is the box its back-arrow returns to. */
+const FLOW = {
+  add: [
+    { shape: "oval", text: "start", cells: [] },
+    { text: "get the first number", sub: "LOAD R2, [10]", cells: [0] },
+    { text: "get the second number", sub: "LOAD R3, [11]", cells: [1] },
+    { text: "add them", sub: "ADD R1, R2, R3", cells: [2] },
+    { text: "put the sum in memory", sub: "STORE R1, [12]", cells: [3] },
+    { shape: "oval", text: "stop", sub: "HALT", cells: [4] },
+  ],
+  loop: [
+    { shape: "oval", text: "start", cells: [] },
+    { text: "counter = 4, total = 0", sub: "LOAD × 3", cells: [0, 1, 2] },
+    { text: "total = total + counter", sub: "ADD R3, R3, R1", cells: [3] },
+    { text: "counter = counter − 1", sub: "SUB R1, R1, R2", cells: [4] },
+    { shape: "diamond", text: "counter ≥ 1 ?", sub: "CMP R1, R2 · JGE 3", cells: [5, 6], yes: 2 },
+    { text: "put the total in memory", sub: "STORE R3, [12]", cells: [7] },
+    { shape: "oval", text: "stop", sub: "HALT", cells: [8] },
+  ],
+};
+
+const V = { prog: "loop", at: 0, timer: null };
+let T = trace(PROGRAMS.loop.memory);
+const last = () => T.length - 1;
+
+/* --- controls ------------------------------------------------------------- */
+const progEl = document.getElementById("prog");
+progEl.innerHTML = Object.entries(PROGRAMS).map(([k, p]) => `<button data-v="${k}">${p.label}</button>`).join("");
+const syncProg = () => progEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === V.prog)));
+progEl.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V.prog = b.dataset.v; T = trace(PROGRAMS[V.prog].memory); stop(); V.at = 0; syncProg(); paint(); };
+syncProg();
+const stop = () => { clearInterval(V.timer); V.timer = null; document.getElementById("run").textContent = "Run"; };
+document.getElementById("step").onclick = () => { stop(); V.at = Math.min(last(), V.at + 1); paint(); };
+document.getElementById("instr").onclick = () => { stop(); do V.at = Math.min(last(), V.at + 1); while (V.at < last() && T[V.at].phase !== "execute"); paint(); };
+document.getElementById("reset").onclick = () => { stop(); V.at = 0; paint(); };
+document.getElementById("run").onclick = (e) => {
+  if (V.timer) return stop();
+  if (V.at >= last()) V.at = 0;
+  e.target.textContent = "Pause";
+  V.timer = setInterval(() => { V.at += 1; if (V.at >= last()) { V.at = last(); stop(); } paint(); }, 380);
+};
+
+/* --- drawing helpers -------------------------------------------------------- */
+function setup(canvas, h) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+const text = (ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) => {
+  ctx.font = `${weight} ${C(size)} ${mono ? C("--font-mono") : C("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+};
+const rect = (ctx, b, fill, stroke, lw = 1) => { ctx.fillStyle = fill; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); };
+function head(ctx, x1, y1, x2, y2, col) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 8 * Math.cos(a - 0.4), y2 - 8 * Math.sin(a - 0.4)); ctx.lineTo(x2 - 8 * Math.cos(a + 0.4), y2 - 8 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+}
+function poly(ctx, pts, col, lw) {
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach((p) => ctx.lineTo(...p)); ctx.stroke();
+  const [a, b] = pts.slice(-2); head(ctx, a[0], a[1], b[0], b[1], col);
+}
+function wrapLines(ctx, s, width, size) {
+  ctx.font = `${C(size)} ${C("--font")}`;
+  const out = []; let line = "";
+  for (const word of s.split(" ")) { const t = line ? `${line} ${word}` : word; if (ctx.measureText(t).width > width && line) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line); return out;
+}
+const span = (cells) => (cells.length === 0 ? "" : cells.length === 1 ? String(cells[0]) : `${cells[0]}–${cells.at(-1)}`);
+
+/** Which box is lit, and which branch of the diamond (if the jump is executing now). */
+function lights(s, flow) {
+  const node = s.phase === "start" ? 0 : flow.findIndex((n) => n.cells.includes(s.work));
+  const branch = s.phase === "execute" && s.d?.op === 7 ? (s.jumped ? "yes" : "no") : null;
+  return { node, branch };
+}
+
+/** One flow-chart node, drawn in box b. */
+function node(ctx, n, b, on, { showCells }) {
+  const hi = C("--c-highlight"), fill = on ? C("--surface-3") : C("--surface-2"), stroke = on ? hi : C("--axis"), lw = on ? 2.5 : 1.2;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.beginPath();
+  if (n.shape === "oval") ctx.roundRect(b.x, b.y, b.w, b.h, b.h / 2);
+  else if (n.shape === "diamond") { ctx.moveTo(cx, b.y); ctx.lineTo(b.x + b.w, cy); ctx.lineTo(cx, b.y + b.h); ctx.lineTo(b.x, cy); ctx.closePath(); }
+  else ctx.rect(b.x, b.y, b.w, b.h);
+  ctx.fill(); ctx.stroke();
+  const ink = on ? hi : C("--ink-1"), weight = on ? "600" : "";
+  if (n.shape === "diamond") {
+    /* in the column the instructions fit inside; in the strip they sit above */
+    text(ctx, n.text, cx, showCells ? cy - 8 : cy, { size: "--fs-xs", weight, fill: ink, align: "center", base: "middle" });
+    if (showCells) {
+      text(ctx, n.sub, cx, cy + 8, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "center", base: "middle" });
+      text(ctx, span(n.cells), b.x + b.w - 6, b.y + 10, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+    }
+    return;
+  }
+  const inner = n.shape === "oval" ? b.w - 16 : b.w - (showCells ? 34 : 12);
+  const lines = wrapLines(ctx, n.text, inner, "--fs-xs");
+  const rows = lines.length + (n.sub && n.shape !== "oval" ? 1 : 0), lh = 14, y0 = cy - ((rows - 1) * lh) / 2;
+  const tx = n.shape === "oval" ? cx : b.x + 8, align = n.shape === "oval" ? "center" : "left";
+  lines.forEach((l, k) => text(ctx, l, tx, y0 + k * lh, { size: "--fs-xs", weight, fill: ink, align, base: "middle" }));
+  if (n.sub && n.shape !== "oval") text(ctx, n.sub, tx, y0 + lines.length * lh, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align, base: "middle" });
+  if (showCells && n.cells.length && n.shape !== "oval") text(ctx, span(n.cells), b.x + b.w - 6, b.y + 10, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+}
+
+/** Memory, numbers only, as the widget draws it. */
+function memory(ctx, s, x, y0, { decimal }) {
+  const RH = 24, cw = decimal ? 128 : 84, hi = C("--c-highlight");
+  text(ctx, "Memory, as stored", x + 22, 28, { weight: "600", fill: C("--ink-2") });
+  for (let i = 0; i < MEM; i++) {
+    const c = { x: x + 22, y: y0 + i * RH + 1, w: cw, h: RH - 2 }, y = c.y + c.h / 2, t = s.touched[i];
+    const lit = s.phase !== "start" && i === s.work;
+    rect(ctx, c, lit ? C("--surface-3") : C("--surface-2"), lit ? hi : C("--grid"), lit ? 2 : 1);
+    if (t) { ctx.fillStyle = t === "data" ? C("--c-data") : C("--c-instruction"); ctx.fillRect(c.x, c.y, 4, c.h); }
+    text(ctx, String(i), x + 18, y, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+    text(ctx, hex4(s.mem[i]), c.x + 14, y, { mono: true, weight: "600", base: "middle" });
+    if (decimal) text(ctx, String(s.mem[i]), c.x + c.w - 8, y, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+  }
+  if (!s.halted) text(ctx, "▶", x + 2, y0 + s.pc * RH + RH / 2, { size: "--fs-xs", weight: "600", fill: hi, align: "right", base: "middle" });
+  return x + 22 + cw;
+}
+
+/** A stand-in for the CPU, which the widget keeps exactly as built. */
+function cpu(ctx, s, x, w, h) {
+  const hi = C("--c-highlight");
+  rect(ctx, { x, y: 40, w: w - x - 12, h: h - 52 }, C("--surface-1"), C("--axis"));
+  text(ctx, "CPU", x + 2, 28, { weight: "600", fill: C("--ink-2") });
+  const iw = w - x - 36;
+  ["fetch", "decode", "execute"].forEach((p, k) => {
+    const b = { x: x + 12 + k * (iw / 3) + 2, y: 52, w: iw / 3 - 4, h: 28 }, on = s.phase === p;
+    rect(ctx, b, on ? hi : C("--surface-2"), on ? hi : C("--grid"));
+    text(ctx, p[0].toUpperCase() + p.slice(1), b.x + b.w / 2, b.y + 14, { size: "--fs-xs", weight: "600", fill: on ? C("--surface-1") : C("--ink-3"), align: "center", base: "middle" });
+  });
+  text(ctx, s.phase === "start" || s.phase === "fetch" ? "" : s.d.text, x + 12, 116, { size: "--fs-md", mono: true, weight: "600" });
+  text(ctx, `R1 ${s.reg[1]}   R2 ${s.reg[2]}   R3 ${s.reg[3]}`, x + 12, 146, { mono: true, fill: C("--ink-2") });
+  text(ctx, `flags: ${s.flags ?? "none yet"}`, x + 12, 170, { size: "--fs-xs", fill: C("--ink-2") });
+  text(ctx, "as built: buses, tokens, ALU, the sentence", x + 12, h - 28, { size: "--fs-xs", fill: C("--ink-3") });
+}
+
+/* --- A: the chart in the listing's column ----------------------------------- */
+function drawA() {
+  const H = 480, { ctx, w } = setup(document.getElementById("a"), H), s = T[V.at], flow = FLOW[V.prog];
+  const hi = C("--c-highlight"), { node: litNode, branch } = lights(s, flow);
+  text(ctx, "Program, as a flow chart", 12, 28, { weight: "600", fill: C("--ink-2") });
+  const X = 44, W = 168, cx = X + W / 2, GAP = 16;
+  const hOf = (n) => (n.shape === "oval" ? 26 : n.shape === "diamond" ? 66 : 44);
+  const total = flow.reduce((a, n) => a + hOf(n), 0) + GAP * (flow.length - 1);
+  let y = 46 + Math.max(0, (384 - total) / 2);
+  const boxes = flow.map((n) => { const b = { x: n.shape === "oval" ? cx - 40 : X, y, w: n.shape === "oval" ? 80 : W, h: hOf(n) }; y += b.h + GAP; return b; });
+  /* the arrows down; the one leaving the diamond is its "no" */
+  boxes.slice(0, -1).forEach((b, k) => {
+    const isNo = flow[k].shape === "diamond", on = isNo && branch === "no";
+    poly(ctx, [[cx, b.y + b.h], [cx, boxes[k + 1].y - 1]], on ? hi : C("--axis"), on ? 2.5 : 1.2);
+    if (isNo) text(ctx, "no", cx + 6, b.y + b.h + 9, { size: "--fs-xs", weight: on ? "600" : "", fill: on ? hi : C("--ink-2"), base: "middle" });
+  });
+  /* the diamond's "yes", back up its left side */
+  flow.forEach((n, k) => {
+    if (n.shape !== "diamond") return;
+    const b = boxes[k], t = boxes[n.yes], on = branch === "yes", col = on ? hi : C("--axis"), ly = b.y + b.h / 2;
+    poly(ctx, [[b.x, ly], [16, ly], [16, t.y + t.h / 2], [t.x - 1, t.y + t.h / 2]], col, on ? 2.5 : 1.2);
+    text(ctx, "yes", (16 + b.x) / 2, ly - 9, { size: "--fs-xs", weight: on ? "600" : "", fill: on ? hi : C("--ink-2"), align: "center", base: "middle" });
+  });
+  flow.forEach((n, k) => node(ctx, n, boxes[k], k === litNode, { showCells: true }));
+  const mEnd = memory(ctx, s, X + W + 10, 46, { decimal: false });
+  cpu(ctx, s, Math.max(mEnd + 56, Math.round(w * 0.5)), w, H);
+}
+
+/* --- B: the listing kept, the chart in a strip underneath ------------------- */
+function drawB() {
+  const TOP = 440, H = TOP + 150, { ctx, w } = setup(document.getElementById("b"), H), s = T[V.at], flow = FLOW[V.prog], prog = PROGRAMS[V.prog];
+  const hi = C("--c-highlight"), { node: litNode, branch } = lights(s, flow);
+  /* the machine as built: listing, memory, CPU */
+  text(ctx, "Program, as written", 12, 28, { weight: "600", fill: C("--ink-2") });
+  for (let i = 0; i < MEM; i++) {
+    const y = 46 + i * 24 + 12, on = s.phase !== "start" && i === s.work;
+    if (on) { ctx.fillStyle = C("--surface-3"); ctx.fillRect(8, y - 11, 118, 22); }
+    if (i < prog.code) text(ctx, decode(prog.memory[i]).text, 12, y, { size: "--fs-xs", mono: true, weight: on ? "600" : "", fill: on ? hi : C("--ink-1"), base: "middle" });
+    else if (prog.names[i]) text(ctx, prog.names[i], 12, y, { size: "--fs-xs", fill: C("--ink-3"), base: "middle" });
+  }
+  const mEnd = memory(ctx, s, 136, 46, { decimal: true });
+  cpu(ctx, s, Math.max(mEnd + 56, Math.round(w * 0.5)), w, TOP);
+
+  /* the strip */
+  const y0 = TOP + 10;
+  ctx.strokeStyle = C("--grid"); ctx.beginPath(); ctx.moveTo(12, y0 - 4); ctx.lineTo(w - 12, y0 - 4); ctx.stroke();
+  text(ctx, "The same program, as a flow chart", 12, y0 + 16, { weight: "600", fill: C("--ink-2") });
+  const cy = y0 + 66, GAP = 20, OV = 52;
+  const ovals = flow.filter((n) => n.shape === "oval").length, rest = flow.length - ovals;
+  const BW = Math.min(150, (w - 24 - OV * ovals - GAP * (flow.length - 1)) / rest);
+  let x = 12 + (w - 24 - (OV * ovals + BW * rest + GAP * (flow.length - 1))) / 2;
+  const boxes = flow.map((n) => {
+    const bw = n.shape === "oval" ? OV : BW, bh = n.shape === "oval" ? 26 : n.shape === "diamond" ? 62 : 52;
+    const b = { x, y: cy - bh / 2, w: bw, h: bh }; x += bw + GAP; return b;
+  });
+  boxes.slice(0, -1).forEach((b, k) => {
+    const isNo = flow[k].shape === "diamond", on = isNo && branch === "no";
+    poly(ctx, [[b.x + b.w, cy], [boxes[k + 1].x - 1, cy]], on ? hi : C("--axis"), on ? 2.5 : 1.2);
+    if (isNo) text(ctx, "no", b.x + b.w + 4, cy - 9, { size: "--fs-xs", weight: on ? "600" : "", fill: on ? hi : C("--ink-2"), base: "middle" });
+  });
+  flow.forEach((n, k) => {
+    if (n.shape !== "diamond") return;
+    const b = boxes[k], t = boxes[n.yes], on = branch === "yes", col = on ? hi : C("--axis"), ly = cy + 46;
+    poly(ctx, [[b.x + b.w / 2, b.y + b.h], [b.x + b.w / 2, ly], [t.x + t.w / 2, ly], [t.x + t.w / 2, t.y + t.h + 1]], col, on ? 2.5 : 1.2);
+    text(ctx, "yes", b.x + b.w / 2 + 6, b.y + b.h + 8, { size: "--fs-xs", weight: on ? "600" : "", fill: on ? hi : C("--ink-2"), base: "middle" });
+    text(ctx, n.sub, b.x + b.w / 2, b.y - 8, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "center", base: "middle" });
+  });
+  flow.forEach((n, k) => node(ctx, n, boxes[k], k === litNode, { showCells: false }));
+}
+
+function paint() {
+  drawA(); drawB();
+  document.getElementById("step").disabled = document.getElementById("instr").disabled = V.at >= last();
+}
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, get T() { return T; }, paint };
+</script>
+</body>
+</html>

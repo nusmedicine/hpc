@@ -17,6 +17,7 @@ widget teaches the real system rather than an invented one (prd §5).
 |---|---|---|---|---|
 | 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
+| 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -109,3 +110,64 @@ call 4 (2026-12-22, "ok now the floats widget"):
 Review round 1, 2026-12-22: page names *Bits* and *Gaps* (no "32 bits" in
 them, as integers says *Bits*); float64 on the Bits page; a close-up ("zoom
 in") under the staircase; a shorter blurb.
+
+---
+
+## Slot 3 · `cpu` · The CPU: Fetch, Decode and Execute
+
+**Notebook.** 02-1 CPU · Overview or Architecture: the von Neumann model
+(one memory for instructions and data, the bus, the bottleneck), the CPU's
+parts, an instruction set (ADD, SUB, LOAD, STORE, CMP, JUMP), the
+fetch-decode-execute cycle with `ADD R1, R2, R3`, which it illustrates by a
+link to the Little Man Computer simulator, and the clock cycle.
+
+**Misconception.** The CPU runs "the program" as a whole, and instructions
+are a different kind of thing from data, kept apart. In a von Neumann machine
+both sit in one memory as plain numbers, and every instruction is fetched over
+the same bus as the data before the CPU can do anything with it: the add
+program makes 8 trips for 5 instructions, the loop 25 for 21, all but 4 of
+them only to fetch the next instruction.
+
+**What the student does.** Picks a program (the notebook's ADD, or a loop
+adding 4 + 3 + 2 + 1) and steps it one phase or one instruction at a time, or
+runs it. The address travels out on the address bus and the word comes back
+on the data bus as labelled tokens; at Decode the four hex digits fly to what
+they mean; LOAD and STORE make a second trip while the ALU waits. Memory
+shows numbers, with the program beside it as a flow chart: plain-word
+steps, each over its instructions and their addresses, the loop's test a
+diamond whose taken branch lights while the jump executes. Readouts
+count clock cycles (as time at 1 or 3 GHz), instructions and bus trips.
+
+**Source.** A toy machine of our own (sixteen 16-bit words, R1–R3), its
+results and counts asserted in `widgets/_lab/cpu-verify.mjs`, which
+also checks that every field changing in a phase is carried by a token.
+
+**Design**, from `_lab/cpu-mock.html`, three rounds, every call the
+recommendation (2026-12-22, "Build with those"):
+1. numbers in memory, the program as written beside it, the instruction in
+   progress lit; round 1's numbers alone drew "where are the instructions?";
+2. one phase per step, or one instruction (a `unit` control);
+3. two fixed programs, no editor (LMC has one);
+4. one clock cycle a phase; real memory latency is the caching lesson's;
+5. two new roles, `--c-instruction`, `--c-data`;
+6. the title above; the mock's "Von Neumann Architecture: …" was cut in
+   review ("say CPU, don't need Von Neumann");
+7. every bus trip the same duration whatever the address (LMC's dot crawls
+   along RAM, so a far address looks slower, which is false);
+8. Decode animated, the digits flying to their meanings.
+
+Review of the built draft (2026-12-22): the title cut to the CPU, and "a
+flow chart depiction if it's simpler to understand conceptually", mocked in
+`_lab/cpu-flow-mock.html`:
+9. the chart replaces the listing ("A, replace the listing"), over a strip
+   under the machine that kept the listing;
+10. plain words in the boxes, the instructions under them;
+11. the add program charted too.
+
+Round 2 ("make some animation", 2026-12-22) took from LMC the labelled tokens
+on drawn wires, a sentence naming the phase, and a speed control.
+
+From notebook 02-1, not given a widget: the clock (a cell computes T = 1/f),
+word size and the 4 GB limit (slot 1's widths cover bits), and the previews
+of pipelining, SIMD and caching, which their own lessons will bring.
+

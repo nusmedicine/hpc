@@ -25,6 +25,19 @@
       ],
       "arc": 2,
       "status": "shipped"
+    },
+    {
+      "slug": "cpu",
+      "title": "The CPU: Fetch, Decode and Execute",
+      "blurb": "Instructions are stored in memory as numbers, and the CPU fetches, decodes and executes them one at a time.",
+      "course": "HPC",
+      "topics": [
+        "computer architecture",
+        "CPU",
+        "fetch-decode-execute"
+      ],
+      "arc": 3,
+      "status": "draft"
     }
   ]
 }

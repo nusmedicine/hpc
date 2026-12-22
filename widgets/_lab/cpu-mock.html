@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · cpu — fetch, decode, execute, one phase at a time</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { position: sticky; top: 0; z-index: 2; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  canvas { display: block; width: 100%; max-width: 760px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); color: var(--ink-2); margin: var(--sp-2) 0; max-width: 760px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--sw); vertical-align: -1px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; max-width: 760px; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); }
+  .tile .n { font-size: var(--fs-xs); color: var(--ink-3); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+  ul.learn { font-size: var(--fs-sm); color: var(--ink-2); max-width: 104ch; margin: 0 0 var(--sp-3); padding-left: 1.2em; }
+  ul.learn b { color: var(--ink-1); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>cpu · fetch, decode, execute, one phase at a time</h1>
+  <p class="note">
+    For notebook 02-1's <b>Fetch-Decode-Execute Cycle</b>, which links out to an external simulator, and its <b>clock cycle</b> section.
+    <b>The misconception:</b> the CPU runs "the program" as a whole, and instructions and data are different kinds of thing kept apart.
+    In a von Neumann machine both sit in one memory as plain numbers, and the CPU has to fetch every instruction over the same bus it
+    uses for data, one at a time, before it can do anything with it. That shared bus is the bottleneck the notebook names.
+  </p>
+  <p class="note">
+    A machine of our own: sixteen 16-bit words of memory, registers R1–R3 (the notebook's <code>ADD R1, R2, R3</code>),
+    and the notebook's instructions LOAD, STORE, ADD, SUB, CMP and JUMP, plus JGE, a jump taken only if the last compare was
+    greater or equal. Memory shows numbers only; what a word <i>means</i> appears in the control unit at Decode.
+    One clock cycle per phase. <b>Round 2: every value now travels</b>, as a labelled token along the wire it would take.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Program</label><div class="seg" id="prog"></div></div>
+    <div class="fld"><label>Advance</label><div class="seg">
+      <button class="act" id="step">Next phase</button><button class="act" id="instr">Next instruction</button>
+      <button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"><button data-v="0.5">Slow</button><button data-v="1">Normal</button><button data-v="2.5">Fast</button></div></div>
+    <div class="fld"><label>Clock</label><div class="seg" id="ghz"><button data-v="1">1 GHz</button><button data-v="3">3 GHz</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+  <div class="legend">
+    <span style="--sw:var(--c-highlight)">An address, and what is active in this phase</span>
+    <span style="--sw:var(--c-group-a)">An instruction word: fetched as one, or travelling as one</span>
+    <span style="--sw:var(--c-group-b)">A data word: read, written or computed</span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>What the external simulator does, and what this takes from it</h2>
+  <p class="note">The notebook links to the Little Man Computer simulator (peterhigginson.co.uk/LMC). Watched at its slow speed:</p>
+  <ul class="learn">
+    <li><b>Values travel as labelled dots along drawn wires</b>, one colour for an address and another for what comes back. Taken: it is the
+      thing a still picture cannot show, and the reason the notebook links out. Here a token carries the actual number, and its colour says what kind of word it is.</li>
+    <li><b>A status line names the phase</b> ("FETCH CYCLE – get current instruction and add 1 to PC"). Taken: the sentence under the CPU.</li>
+    <li><b>A trip to memory is visibly long next to work inside the CPU.</b> Taken, and made a rule: every bus trip takes the same time, longer than any
+      move inside the CPU, so the bottleneck is felt as waiting. Not taken: in LMC the dot crawls along the RAM rows, so a far address takes longer,
+      which is not how memory works.</li>
+    <li><b>Speed control, and the PC's +1 sent through the arithmetic unit.</b> Speed taken. The +1 is done in place here: the notebook says only that the PC moves on.</li>
+    <li><b>Not taken:</b> the accumulator design (the notebook's example uses registers), three-digit decimal op codes, the 100-cell grid,
+      the program editor, and how slow it is: one instruction takes about twenty seconds at its slow speed and nothing counts the cycles.</li>
+  </ul>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>How memory shows a word</td><td>A · numbers only, meaning revealed at Decode (round 1) &nbsp;·&nbsp; B · assembly text written in memory &nbsp;·&nbsp; C · numbers in memory, the program as written in a column beside it, the current line lit (round 3, this mock)</td>
+      <td>C. Round 1 left the reader with only numbers to follow. C keeps memory honest, an instruction stored as a number like any other, while the listing says what each number is; Decode then shows the control unit doing that translation. The same split LMC uses</td></tr>
+    <tr><td>2</td><td>What one step is</td><td>A · one phase (fetch, decode or execute), with a second button for a whole instruction (this mock) &nbsp;·&nbsp; B · one instruction only</td>
+      <td>A. The cycle is the lesson, so a step should stop inside it; the instruction button is there for the loop, which is 21 instructions long</td></tr>
+    <tr><td>3</td><td>Programs</td><td>A · two fixed: the notebook's add, and a loop (this mock) &nbsp;·&nbsp; B · the student writes their own &nbsp;·&nbsp; C · A now, B later</td>
+      <td>A. The loop is what shows instructions fetched again and again and a JUMP changing the program counter. An editor is a lot of interface for a first lesson, and the external simulator already offers one</td></tr>
+    <tr><td>4</td><td>The cost of a phase</td><td>A · one clock cycle each, LOAD and STORE spending theirs on the bus (this mock) &nbsp;·&nbsp; B · memory trips costing ~100 cycles, as in a real machine</td>
+      <td>A. It is what the notebook states ("at least one clock cycle"). B is the true scale of the bottleneck, and belongs to the caching lesson; this widget counts the trips, and the animation makes them the slow part, which is the same message without a number we would have to defend</td></tr>
+    <tr><td>5</td><td>Colours for instruction and data words</td><td>A · <code>--c-group-a</code> / <code>--c-group-b</code> (this mock) &nbsp;·&nbsp; B · two new roles, <code>--c-instruction</code>, <code>--c-data</code></td>
+      <td>B. Group colours mean arms of a comparison you decided; these are two uses of one memory. Same reasoning as sign, exponent and fraction</td></tr>
+    <tr><td>6</td><td>Title</td><td>A · The Fetch-Decode-Execute Cycle &nbsp;·&nbsp; B · The CPU: Fetch, Decode and Execute &nbsp;·&nbsp; C · The CPU: Fetch, Decode and Execute</td>
+      <td>C. It names the model and the cycle, as "Integers in Binary: …" names the subject and its parts, and the shared memory is the architecture's defining feature</td></tr>
+    <tr><td>7</td><td>Bus trips in the animation</td><td>A · the same duration for every address, longer than any move inside the CPU (this mock) &nbsp;·&nbsp; B · proportional to distance on screen, as LMC does</td>
+      <td>A. B teaches that address 15 is slower than address 0, which is false, and makes the timing a property of the layout</td></tr>
+    <tr><td>8</td><td>Decode, animated</td><td>A · the four hex digits fly from the instruction register to their meanings (this mock) &nbsp;·&nbsp; B · the meaning appears, nothing moves</td>
+      <td>A. Decode is the phase students find abstract; seeing digit 3 become ADD and the next three become registers is the decode</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { PROGRAMS, trace, hex4, MEM, OPS, decode } from "../cpu/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+const MONO = () => C("--font-mono"), SANS = () => C("--font");
+
+/* how long things take at Normal: a bus trip is always BUS_MS, whatever the
+   address (call 7), and every move inside the CPU is quicker */
+const BUS_MS = 900, CPU_MS = 420, PAUSE_MS = 220;
+const H = 480;
+
+const V = { prog: "add", at: 0, ghz: 3, speed: 1, run: false };
+let T = trace(PROGRAMS.add.memory);
+/* the animation of one transition: which snapshot it ends on, its segments, and how far in */
+let A = null;
+
+/* --- controls ------------------------------------------------------------- */
+const seg = (id, items, key, onPick) => {
+  const el = document.getElementById(id);
+  if (items) el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { onPick(b.dataset.v); sync(); } });
+  sync();
+};
+seg("prog", Object.entries(PROGRAMS).map(([k, p]) => [k, p.label]), "prog", (v) => { V.prog = v; T = trace(PROGRAMS[v].memory); halt(); V.at = 0; paint(); });
+seg("speed", null, "speed", (v) => { V.speed = Number(v); });
+seg("ghz", null, "ghz", (v) => { V.ghz = Number(v); paint(); });
+const last = () => T.length - 1;
+const halt = () => { V.run = false; A = null; document.getElementById("run").textContent = "Run"; };
+/* a press while something is moving finishes it first, so no press is lost */
+const finish = () => { if (A) { V.at = A.to; A = null; } };
+document.getElementById("step").onclick = () => { V.run = false; runLabel(); finish(); play(V.at + 1, null); };
+document.getElementById("instr").onclick = () => {
+  V.run = false; runLabel(); finish();
+  let end = V.at + 1; while (end < last() && T[end].phase !== "execute") end++;
+  play(V.at + 1, end);
+};
+document.getElementById("reset").onclick = () => { halt(); V.at = 0; paint(); };
+document.getElementById("run").onclick = () => {
+  if (V.run) { V.run = false; runLabel(); return; }
+  if (V.at >= last() && !A) V.at = 0;
+  V.run = true; runLabel();
+  if (!A) play(V.at + 1, null);
+};
+const runLabel = () => { document.getElementById("run").textContent = V.run ? "Pause" : "Run"; };
+
+/* --- layout: one place for every position anything is drawn at or travels to */
+function layout(w) {
+  const L = {};
+  L.LX = 16; L.LW = 124; L.MX = L.LX + L.LW; L.MW = 150; L.RH = 24; L.MY = 46;
+  L.cell = (i) => ({ x: L.MX + 26, y: L.MY + i * L.RH + 1, w: L.MW - 26, h: L.RH - 2 });
+  L.trunkA = L.MX + L.MW + 22; L.trunkD = L.MX + L.MW + 36;
+  L.PX = Math.max(L.trunkD + 120, Math.round(w * 0.45)); L.PW = w - L.PX - 16; L.PY = 40;
+  L.laneA = L.PY + 92; L.laneD = L.PY + 110;
+  const inner = L.PX + 12, iw = L.PW - 24;
+  L.phase = (k) => ({ x: inner + k * (iw / 3) + 2, y: L.PY + 12, w: iw / 3 - 4, h: 28 });
+  L.pc = { x: inner, y: L.PY + 84, w: 90, h: 34 };
+  L.ir = { x: inner + 100, y: L.PY + 84, w: 110, h: 34 };
+  L.meaning = { x: inner, y: L.PY + 148 };
+  L.reg = (r) => ({ x: inner + (r - 1) * (iw / 3), y: L.PY + 204, w: iw / 3 - 8, h: 34 });
+  L.alu = { x: inner, y: L.PY + 270, w: iw, h: 36 };
+  L.flags = { x: inner, y: L.PY + 328 };
+  L.say = { x: inner, y: H - 62, w: iw };
+  return L;
+}
+const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
+
+/* a route over the bus: CPU box → lane → trunk → the cell's row → the cell, or the reverse */
+function busRoute(L, box, i, lane) {
+  const [bx, by] = mid(box), c = L.cell(i), ry = c.y + c.h / 2;
+  const trunk = lane === "A" ? L.trunkA : L.trunkD, ly = lane === "A" ? L.laneA : L.laneD;
+  return [[bx, by], [bx, ly], [L.PX, ly], [trunk, ly], [trunk, ry], [c.x + c.w, ry]];
+}
+
+/* --- the choreography of each transition, derived from two snapshots ------ */
+function segments(p, s, L) {
+  const hi = C("--c-highlight"), ga = C("--c-group-a"), gb = C("--c-group-b");
+  const out = [];
+  const add = (seg) => { out.push(seg); return seg; };
+  if (s.phase === "fetch") {
+    const from = s.bus.addr;
+    add({ label: String(from), col: hi, path: busRoute(L, L.pc, from, "A"), ms: BUS_MS, lit: { cell: from } });
+    add({ label: hex4(s.ir), col: ga, path: busRoute(L, L.ir, from, "D").reverse(), ms: BUS_MS, reveal: ["ir", "touched"], lit: { cell: from } });
+    add({ label: "+1", col: hi, path: [mid(L.pc), mid(L.pc)], ms: CPU_MS, reveal: ["pc"], pulse: "pc" });
+  } else if (s.phase === "decode") {
+    const w4 = hex4(s.ir), [ix, iy] = mid(L.ir);
+    /* the four digits leave the IR together; the first lands on the operation's name */
+    add({ multi: [...w4].map((d, k) => ({ label: d, col: ga, path: [[ix - 24 + k * 16, iy], [L.meaning.x + 10 + k * 34, L.meaning.y - 6]] })), ms: CPU_MS * 1.4, reveal: ["d"] });
+  } else if (s.phase === "execute") {
+    const d = s.d;
+    if (d.op === 1) {
+      add({ label: String(d.addr), col: hi, path: busRoute(L, L.ir, d.addr, "A"), ms: BUS_MS, lit: { cell: d.addr } });
+      add({ label: hex4(s.mem[d.addr]), col: gb, path: busRoute(L, L.reg(d.a), d.addr, "D").reverse(), ms: BUS_MS, reveal: ["reg", "touched"], lit: { cell: d.addr } });
+    } else if (d.op === 2) {
+      add({ label: String(d.addr), col: hi, path: busRoute(L, L.ir, d.addr, "A"), ms: BUS_MS, lit: { cell: d.addr } });
+      add({ label: hex4(s.reg[d.a]), col: gb, path: busRoute(L, L.reg(d.a), d.addr, "D"), ms: BUS_MS, reveal: ["mem", "touched"], lit: { cell: d.addr } });
+    } else if (d.op === 3 || d.op === 4 || d.op === 5) {
+      const ins = d.op === 5 ? [d.a, d.b] : [d.b, d.c];
+      const [ax, ay] = mid(L.alu);
+      add({ multi: ins.map((r, k) => ({ label: String(p.reg[r]), col: gb, path: [mid(L.reg(r)), [ax - 30 + k * 60, ay]] })), ms: CPU_MS, reveal: ["alu"] });
+      if (d.op === 5) add({ label: s.flags, col: hi, path: [[ax, ay], [L.flags.x + 60, L.flags.y - 4]], ms: CPU_MS, reveal: ["flags"] });
+      else add({ label: String(s.reg[d.a]), col: gb, path: [[ax, ay], mid(L.reg(d.a))], ms: CPU_MS, reveal: ["reg"] });
+    } else if (d.op === 6 || d.op === 7) {
+      add({ label: d.op === 7 ? `${p.flags}?` : "jump", col: hi, path: [[L.flags.x + 40, L.flags.y - 4], mid(L.alu)], ms: CPU_MS, reveal: ["alu"] });
+      if (s.pc === d.addr) add({ label: String(d.addr), col: hi, path: [mid(L.ir), mid(L.pc)], ms: CPU_MS, reveal: ["pc"], pulse: "pc" });
+    }
+  }
+  return out;
+}
+
+/* --- playing --------------------------------------------------------------- */
+function play(to, end) {
+  if (to > last()) { V.run = false; runLabel(); paint(); return; }
+  const L = layout(document.getElementById("fig").clientWidth);
+  A = { from: V.at, to, end, segs: segments(T[V.at], T[to], L), k: 0, t: 0, wait: 0, done: new Set() };
+  let prev = performance.now();
+  const tick = (now) => {
+    if (!A) return;
+    const dt = (now - prev) * V.speed; prev = now;
+    if (A.k < A.segs.length) {
+      A.t += dt;
+      const g = A.segs[A.k];
+      if (A.t >= g.ms) { (g.reveal ?? []).forEach((r) => A.done.add(r)); A.k += 1; A.t = 0; }
+    } else {
+      A.wait += dt;
+      if (A.wait >= PAUSE_MS || A.segs.length === 0) {
+        V.at = A.to; const end = A.end; A = null;
+        if ((V.run && V.at < last()) || (end !== null && V.at < end)) { paint(); play(V.at + 1, V.run ? null : end); return; }
+        if (V.at >= last()) { V.run = false; runLabel(); }
+        paint(); return;
+      }
+    }
+    paint();
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* what the figure shows mid-transition: the old snapshot, with each field
+   switched to the new one only once its token has arrived */
+function view() {
+  if (!A) return { s: T[V.at], phase: T[V.at].phase };
+  const p = T[A.from], s = T[A.to], has = (k) => A.done.has(k);
+  return {
+    phase: s.phase,
+    s: {
+      ...s,
+      pc: has("pc") ? s.pc : p.pc,
+      ir: has("ir") || s.phase !== "fetch" ? s.ir : p.ir,
+      d: s.phase === "decode" && !has("d") ? null : s.d,
+      reg: has("reg") ? s.reg : p.reg,
+      mem: has("mem") ? s.mem : p.mem,
+      touched: has("touched") ? s.touched : p.touched,
+      flags: has("flags") ? s.flags : p.flags,
+      alu: has("alu") ? s.alu : null,
+      cycle: s.cycle, trips: s.trips, fetches: s.fetches, done: s.done,
+    },
+    moving: true,
+  };
+}
+
+/* --- drawing ---------------------------------------------------------------- */
+function setup(canvas, h) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+const text = (ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) => {
+  ctx.font = `${weight} ${C(size)} ${mono ? MONO() : SANS()}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+};
+const box = (ctx, b, { fill = C("--surface-2"), stroke = C("--grid"), lw = 1 } = {}) => {
+  ctx.fillStyle = fill; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+};
+function token(ctx, label, col, x, y) {
+  ctx.font = `600 ${C("--fs-sm")} ${MONO()}`;
+  const w = Math.max(22, ctx.measureText(label).width + 14), h = 20;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = C("--surface-1"); ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, label, x, y + 0.5, { mono: true, weight: "600", fill: C("--surface-1"), align: "center", base: "middle" });
+}
+/* a point a fraction f of the way along a polyline, by length */
+function along(path, f) {
+  const lens = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+  const total = lens.reduce((a, b) => a + b, 0) || 1;
+  let d = f * total;
+  for (let i = 0; i < lens.length; i++) {
+    if (d <= lens[i] || i === lens.length - 1) { const u = lens[i] ? Math.min(1, d / lens[i]) : 1; return [path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u]; }
+    d -= lens[i];
+  }
+  return path.at(-1);
+}
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
+
+function paint() {
+  const { ctx, w } = setup(document.getElementById("fig"), H);
+  const L = layout(w), { s, phase } = view();
+  const hi = C("--c-highlight"), ga = C("--c-group-a"), gb = C("--c-group-b");
+  const seg = A && A.k < A.segs.length ? A.segs[A.k] : null;
+  const litCell = seg?.lit?.cell ?? (!A && s.bus ? s.bus.addr : null);
+
+  /* the bus, drawn first so everything sits on it */
+  ctx.strokeStyle = C("--axis"); ctx.lineWidth = 2;
+  for (const [trunk, lane] of [[L.trunkA, L.laneA], [L.trunkD, L.laneD]]) {
+    ctx.beginPath(); ctx.moveTo(trunk, L.cell(0).y + 11); ctx.lineTo(trunk, L.cell(MEM - 1).y + 11); ctx.moveTo(trunk, lane); ctx.lineTo(L.PX, lane); ctx.stroke();
+  }
+  ctx.lineWidth = 1; ctx.strokeStyle = C("--grid");
+  for (let i = 0; i < MEM; i++) { const c = L.cell(i); ctx.beginPath(); ctx.moveTo(c.x + c.w, c.y + c.h / 2); ctx.lineTo(L.trunkD, c.y + c.h / 2); ctx.stroke(); }
+  text(ctx, "address bus", (L.trunkA + L.PX) / 2 + 8, L.laneA - 6, { size: "--fs-xs", fill: C("--ink-3"), align: "center" });
+  text(ctx, "data bus", (L.trunkA + L.PX) / 2 + 8, L.laneD + 14, { size: "--fs-xs", fill: C("--ink-3"), align: "center" });
+
+  /* the program as written, beside the memory that holds it as numbers */
+  const P = PROGRAMS[V.prog], work = working(A ? A.to : V.at);
+  text(ctx, "Program, as written", L.LX, 28, { weight: "600", fill: C("--ink-2") });
+  for (let i = 0; i < MEM; i++) {
+    const c = L.cell(i), y = c.y + c.h / 2, isCode = i < P.code, cur = i === work;
+    const line = isCode ? decode(PROGRAMS[V.prog].memory[i]).text : P.names[i] ?? "";
+    if (cur) { ctx.fillStyle = C("--surface-3"); ctx.fillRect(L.LX - 4, c.y, L.LW - 4, c.h); }
+    text(ctx, line, L.LX, y, isCode
+      ? { size: "--fs-xs", mono: true, weight: cur ? "600" : "", fill: cur ? hi : C("--ink-1"), base: "middle" }
+      : { size: "--fs-xs", fill: C("--ink-3"), base: "middle" });
+  }
+
+  /* memory */
+  text(ctx, "Memory, as stored", L.MX + 26, 28, { weight: "600", fill: C("--ink-2") });
+  for (let i = 0; i < MEM; i++) {
+    const c = L.cell(i), t = s.touched[i], lit = litCell === i;
+    box(ctx, c, { fill: lit ? C("--surface-3") : C("--surface-2"), stroke: lit ? hi : C("--grid"), lw: lit ? 2 : 1 });
+    if (t) { ctx.fillStyle = t === "data" ? gb : ga; ctx.fillRect(c.x, c.y, 4, c.h); if (t === "both") { ctx.fillStyle = gb; ctx.fillRect(c.x + 4, c.y, 4, c.h); } }
+    text(ctx, String(i), L.MX + 18, c.y + c.h / 2, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+    text(ctx, hex4(s.mem[i]), c.x + 16, c.y + c.h / 2, { mono: true, weight: "600", base: "middle" });
+    text(ctx, String(s.mem[i]), c.x + c.w - 8, c.y + c.h / 2, { size: "--fs-xs", mono: true, fill: C("--ink-3"), align: "right", base: "middle" });
+  }
+  text(ctx, "one memory for instructions and data", L.MX + 26, L.cell(MEM - 1).y + 40, { size: "--fs-xs", fill: C("--ink-3") });
+  if (!s.halted) {
+    const c = L.cell(s.pc);
+    text(ctx, "▶", L.MX + 4, c.y + c.h / 2, { size: "--fs-xs", weight: "600", fill: hi, base: "middle" });
+  }
+
+  /* the CPU */
+  box(ctx, { x: L.PX, y: L.PY, w: L.PW, h: H - L.PY - 16 }, { fill: C("--surface-1"), stroke: C("--axis") });
+  text(ctx, "CPU", L.PX + 12, L.PY - 12, { weight: "600", fill: C("--ink-2") });
+  ["fetch", "decode", "execute"].forEach((p, k) => {
+    const b = L.phase(k), on = phase === p;
+    box(ctx, b, { fill: on ? hi : C("--surface-2"), stroke: on ? hi : C("--grid") });
+    text(ctx, p[0].toUpperCase() + p.slice(1), b.x + b.w / 2, b.y + b.h / 2, { weight: "600", fill: on ? C("--surface-1") : C("--ink-3"), align: "center", base: "middle" });
+  });
+  text(ctx, "Control unit", L.pc.x, L.pc.y - 8, { size: "--fs-xs", fill: C("--ink-3") });
+  const field = (b, label, val, lit) => {
+    box(ctx, b, { fill: C("--surface-2"), stroke: lit ? hi : C("--grid"), lw: lit ? 2 : 1 });
+    text(ctx, label, b.x + 8, b.y + b.h / 2, { size: "--fs-xs", fill: C("--ink-3"), base: "middle" });
+    text(ctx, val, b.x + b.w - 8, b.y + b.h / 2, { mono: true, weight: "600", align: "right", base: "middle" });
+  };
+  field(L.pc, "PC", String(s.pc), seg?.pulse === "pc");
+  field(L.ir, "IR", s.ir === null ? "—" : hex4(s.ir), phase === "fetch" && A?.done.has("ir"));
+  const meaning = phase === "start" ? "" : phase === "fetch" ? "not decoded yet" : s.d ? s.d.text : "";
+  text(ctx, meaning, L.meaning.x, L.meaning.y, { size: "--fs-md", mono: true, weight: phase === "decode" ? "600" : "", fill: phase === "decode" ? hi : phase === "fetch" ? C("--ink-3") : C("--ink-1") });
+  if (phase === "decode" && s.d) {
+    const w4 = hex4(s.ir);
+    text(ctx, `${w4[0]} = ${OPS[parseInt(w4[0], 16)] ?? "?"}, then ${w4.slice(1).split("").join(" ")}`, L.meaning.x, L.meaning.y + 20, { size: "--fs-xs", fill: C("--ink-2") });
+  }
+  text(ctx, "Registers", L.reg(1).x, L.reg(1).y - 8, { size: "--fs-xs", fill: C("--ink-3") });
+  [1, 2, 3].forEach((r) => field(L.reg(r), `R${r}`, String(s.reg[r]), false));
+  text(ctx, "ALU", L.alu.x, L.alu.y - 8, { size: "--fs-xs", fill: C("--ink-3") });
+  box(ctx, L.alu, { fill: C("--surface-2"), stroke: s.alu ? hi : C("--grid"), lw: s.alu ? 2 : 1 });
+  const busy = phase === "execute" && s.d && (s.d.op === 1 || s.d.op === 2);
+  text(ctx, s.alu ?? (busy ? "idle, waiting on the bus" : "idle"), L.alu.x + 10, L.alu.y + L.alu.h / 2,
+    { mono: !!s.alu, size: s.alu ? "--fs-md" : "--fs-xs", fill: s.alu ? C("--ink-1") : C("--ink-3"), base: "middle" });
+  text(ctx, `flags: ${s.flags ?? "none yet"}`, L.flags.x, L.flags.y, { size: "--fs-xs", fill: C("--ink-2") });
+
+  /* the sentence for this phase */
+  const T2 = A ? T[A.to] : T[V.at];
+  const said = T2.phase === "start" ? "Press Next phase, or Run. The program counter starts at 0."
+    : T2.phase === "fetch" ? `Fetch: the program counter's ${T2.bus.addr} goes out on the address bus, the word at address ${T2.bus.addr} comes back on the data bus into the instruction register, and the program counter moves on to ${T2.pc}.`
+      : T2.phase === "decode" ? `Decode: the control unit reads ${hex4(T2.ir)} as ${T2.d.text}.`
+        : T2.halted ? "Execute: HALT. The program is finished."
+          : T2.bus ? `Execute: a second trip over the bus, to ${T2.bus.dir === "in" ? "read" : "write"} the data at address ${T2.bus.addr}. The ALU waits.`
+            : T2.d.op === 7 || T2.d.op === 6 ? `Execute: ${T2.alu ?? `jump to ${T2.d.addr}`}. The program counter is now ${T2.pc}.`
+              : `Execute: the ALU computes ${T2.alu}, with no trip over the bus.`;
+  wrap(ctx, said, L.say.w).forEach((l, k) => text(ctx, l, L.say.x, L.say.y + k * 17, { size: "--fs-sm" }));
+
+  /* the travelling tokens, on top of everything */
+  if (seg) {
+    const f = ease(Math.min(1, A.t / seg.ms));
+    for (const m of seg.multi ?? [seg]) { const [x, y] = along(m.path, f); token(ctx, m.label, m.col, x, y); }
+  }
+
+  const secs = s.cycle / (V.ghz * 1e9);
+  document.getElementById("tiles").innerHTML = [
+    ["Clock cycles", s.cycle, `one per phase; ${(secs * 1e9).toFixed(1)} ns at ${V.ghz} GHz`],
+    ["Instructions finished", s.done, s.done ? `${(s.cycle / Math.max(1, s.done)).toFixed(1)} cycles each` : "none yet"],
+    ["Trips over the bus", s.trips, `${s.fetches} to fetch an instruction, ${s.trips - s.fetches} for data`],
+  ].map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  const end = V.at >= last() && !A;
+  document.getElementById("step").disabled = document.getElementById("instr").disabled = end;
+}
+/* the instruction being worked on is the one last fetched, not the one the
+   program counter points at: the PC has already moved on by Decode */
+function working(at) {
+  for (let j = at; j > 0; j--) if (T[j].phase === "fetch") return T[j].bus.addr;
+  return null;
+}
+function wrap(ctx, s, width) {
+  ctx.font = `${C("--fs-sm")} ${SANS()}`;
+  const out = []; let line = "";
+  for (const word of s.split(" ")) { const t = line ? `${line} ${word}` : word; if (ctx.measureText(t).width > width && line) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line); return out;
+}
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, get T() { return T; }, get A() { return A; }, paint, play };
+</script>
+</body>
+</html>
