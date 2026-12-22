@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · SIMD — lanes, and whether the answer changes</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .fld[hidden] { display: none; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; max-width: 46ch; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  input[type=range] { width: 160px; }
+  canvas { display: block; width: 100%; max-width: 760px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; max-width: 760px; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); }
+  .tile .n { font-size: var(--fs-xs); color: var(--ink-3); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>SIMD · lanes, and whether the answer changes</h1>
+  <p class="note">
+    For notebook 02-3 (CPU · Data Parallelism): vector registers, and summing an array one element at a time against
+    several at once. Two pages, one picture.
+  </p>
+  <p class="note">
+    <b>Lanes.</b> The misconception: SIMD is a fixed speed-up ("four at once"). How many values one instruction handles is
+    the register's width divided by the size of one value: a 256-bit register holds 8 floats, 4 doubles, or 32 one-byte
+    integers. And the instruction count only falls towards n ÷ lanes for a long array: at the end the lanes must be added
+    together, and whatever is left over that does not fill a row is done one at a time.
+    <b>Same answer?</b> The misconception: vectorising cannot change the result. Each lane keeps its own partial sum, so
+    the additions are grouped differently; with floats, which round after every add, the total can change. Often it is
+    closer to the true total, but it is different.
+  </p>
+  <p class="note">
+    <b>The picture.</b> The array is wrapped into rows as wide as the register, so each column is one lane. On the left it
+    is summed one element at a time, on the right with SIMD: a whole row per instruction into the lanes underneath, then
+    the lanes added into one sum, then the leftovers. Both run on one clock, one instruction a tick, and the line under
+    each title is the instruction just run, in the notebook's own terms.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Page</label><div class="seg" id="page"></div></div>
+    <div class="fld"><label>Register</label><div class="seg" id="width"></div></div>
+    <div class="fld" data-on="lanes"><label>Values</label><div class="seg" id="type1"></div></div>
+    <div class="fld" data-on="same"><label>Values</label><div class="seg" id="type2"></div></div>
+    <div class="fld" data-on="lanes"><label>Array length: <b id="nv"></b></label><input type="range" id="n" min="1" max="48" step="1"></div>
+    <div class="fld" data-on="same"><label>Array</label><div class="seg" id="arr"></div><div class="detail" id="arrDetail"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="step">Next instruction</button><button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>The picture</td><td>A · the array wrapped into rows as wide as the register, a column per lane, both methods side by side on one clock (this mock) &nbsp;·&nbsp; B · the array as one long strip, the SIMD window sliding along it</td>
+      <td>A. Wrapped, "a lane" is a column you can point at, the lanes' partial sums sit under their own columns, and the leftovers are visibly a short last row. It reuses the pipelining race: two ways, one clock</td></tr>
+    <tr><td>2</td><td>What is counted</td><td>A · instructions (this mock) &nbsp;·&nbsp; B · time, from a model of the CPU and memory</td>
+      <td>A. Counts are exact and need no claim about a particular CPU. Summing 100 million values is mostly limited by how fast memory delivers them, so a timing model would either overstate SIMD or have to model memory, which is the caching lesson's</td></tr>
+    <tr><td>3</td><td>One instruction</td><td>A · a vector add counts as one, its load folded in, and so does each scalar add (this mock) &nbsp;·&nbsp; B · loads counted separately</td>
+      <td>A. It matches the notebook's pseudocode line for line, and counting loads adds the same amount to both sides</td></tr>
+    <tr><td>4</td><td>Adding the lanes together</td><td>A · lane by lane, L − 1 adds, as the notebook's pseudocode writes it (this mock) &nbsp;·&nbsp; B · halving, log₂ L steps, how real code does it</td>
+      <td>A. It is the code the student has just read, and its cost (7 adds for 8 lanes) makes the point that SIMD does not pay off for short arrays. Halving can be a note</td></tr>
+    <tr><td>5</td><td>The leftovers</td><td>shown, done one at a time after the lanes are added</td>
+      <td>As stated. The notebook's pseudocode has no such loop and would read past the end of an array whose length is not a multiple of 4; the short last row makes that visible</td></tr>
+    <tr><td>6</td><td>Register widths and values</td><td>128, 256, 512 bits (the table's SSE and NEON, AVX, AVX-512); 8-, 16- and 32-bit integers, 32- and 64-bit floats</td>
+      <td>As stated: 2 to 64 lanes. At 64 the cells are too thin for numbers and show as colour only, which is itself the point</td></tr>
+    <tr><td>7</td><td>Page 2's arrays</td><td>A · one big value then 1s, and 0.1 repeated, in float32 or float64 (this mock) &nbsp;·&nbsp; B · random decimals</td>
+      <td>A. Both are explainable from the floats widget: 16,777,216 + 1 rounds back in float32, and 0.1 is not stored exactly. Random data only shows "the last digits differ" with no reason a student can follow</td></tr>
+    <tr><td>8</td><td>The true total</td><td>the exact sum of the values as stored</td>
+      <td>As stated, so the tenths' true total is 4.0000000596, not 4: the stored 0.1 is slightly more than 0.1, which the readout note says</td></tr>
+    <tr><td>9</td><td>Integer overflow in a lane</td><td>not shown; page 1's values are 1 to 9, so no lane overflows</td>
+      <td>Leave it out. An 8-bit lane holding a running sum overflows at 127, a real pitfall, but it is the integers widget's lesson and a third idea here</td></tr>
+    <tr><td>10</td><td>Colours</td><td>no new roles: the instruction just run wears <code>--c-highlight</code>, values already added <code>--c-data</code></td>
+      <td>As stated. Nothing here is a new kind of thing: a lane is a position, not a group</td></tr>
+    <tr><td>11</td><td>Title</td><td>A · SIMD: One Instruction, Many Values &nbsp;·&nbsp; B · Data Parallelism: SIMD Lanes and Sums &nbsp;·&nbsp; C · Vector Registers: Lanes and Rounding</td>
+      <td>A. It names the technique and says what it is in five words</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { WIDTHS, TYPES, lanes, digits, SAME, scalarSteps, simdSteps, exactSum, simdCount, store } from "../simd/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C = (n) => css.getPropertyValue(n).trim();
+
+const V = { page: "lanes", width: "256", type1: "i32", type2: "f32", n: 20, arr: "big", c: 0, timer: null };
+
+/* --- controls --------------------------------------------------------------- */
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { stop(); V.c = 0; layoutRail(); paint(); };
+seg("page", [["lanes", "Lanes"], ["same", "Same answer?"]], "page", restart);
+seg("width", WIDTHS.map((w) => [String(w), `${w} bits`]), "width", restart);
+seg("type1", Object.entries(TYPES).map(([k, t]) => [k, t.label]), "type1", restart);
+seg("type2", [["f32", TYPES.f32.label], ["f64", TYPES.f64.label]], "type2", restart);
+seg("arr", Object.entries(SAME).map(([k, a]) => [k, a.label]), "arr", restart);
+const nEl = document.getElementById("n");
+nEl.value = V.n; nEl.oninput = () => { V.n = Number(nEl.value); restart(); };
+function layoutRail() {
+  document.querySelectorAll("[data-on]").forEach((f) => (f.hidden = f.dataset.on !== V.page));
+  document.getElementById("nv").textContent = V.n;
+  document.getElementById("arrDetail").textContent = SAME[V.arr].detail;
+}
+layoutRail();
+
+/* everything the figure shows, from the controls */
+function model() {
+  const type = V.page === "lanes" ? V.type1 : V.type2, width = Number(V.width), L = lanes(width, type);
+  const values = (V.page === "lanes" ? digits(V.n) : SAME[V.arr].make(SAME[V.arr].n)).map((x) => store(type, x));
+  const sc = scalarSteps(values, type), sd = simdSteps(values, L, type);
+  return { type, width, L, values, n: values.length, sc, sd, end: Math.max(sc.length, sd.length) };
+}
+
+const stop = () => { clearInterval(V.timer); V.timer = null; document.getElementById("run").textContent = "Run"; };
+function tick() { if (V.c >= model().end) return stop(); V.c += 1; paint(); }
+document.getElementById("step").onclick = () => { stop(); tick(); };
+document.getElementById("reset").onclick = () => { stop(); V.c = 0; paint(); };
+document.getElementById("run").onclick = (e) => {
+  if (V.timer) return stop();
+  if (V.c >= model().end) V.c = 0;
+  e.target.textContent = "Pause"; tick();
+  V.timer = setInterval(tick, 600);
+};
+
+/* --- drawing helpers ----------------------------------------------------------- */
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+const font = (ctx, size, mono, weight = "") => (ctx.font = `${weight} ${C(size)} ${mono ? C("--font-mono") : C("--font")}`.trim());
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = C("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  font(ctx, size, mono, weight); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+/* a number as the type holds it: float32 to 9 significant digits, float64 to 17 */
+function fmt(type, x) {
+  if (!TYPES[type].float) return String(x);
+  return String(Number(x.toPrecision(type === "f32" ? 9 : 17)));
+}
+/* the same, squeezed into `room` px: shorter forms in turn, or nothing */
+function fit(ctx, type, x, room) {
+  font(ctx, "--fs-xs", true, "600");
+  const tries = [fmt(type, x), String(Number(x.toPrecision(5))), x.toExponential(1).replace("e+", "e")];
+  return tries.find((s) => ctx.measureText(s).width <= room - 4) ?? "";
+}
+function cell(ctx, x, y, w, h, { fill, stroke, lw = 1 }) {
+  ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + 1 + lw / 2, y + 1 + lw / 2, w - 2 - lw, h - 2 - lw);
+}
+function wash(ctx, x, y, w, h, col, a) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.restore(); }
+
+/* --- painting --------------------------------------------------------------- */
+const GH = 150;   // the grid's height, whatever the number of rows
+function paint() {
+  const M = model(), { type, width, L, values, n, sc, sd } = M;
+  /* rows up to 26 px tall, squeezed to fit GH when there are many */
+  const R = Math.ceil(n / L), rowH = Math.min(26, GH / R), gridH = R * rowH;
+  const { ctx, w } = setup(92 + 40 + gridH + 18 + 46 + 30 + 14);
+  const hi = C("--c-highlight"), data = C("--c-data");
+
+  /* the register */
+  text(ctx, `One ${width}-bit register: ${L} lane${L > 1 ? "s" : ""} of ${TYPES[type].bits} bits`, 12, 18, { weight: "600" });
+  const rx = 12, rw = w - 24, lw = rw / L;
+  for (let k = 0; k < L; k++) {
+    cell(ctx, rx + k * lw, 28, lw, 30, { fill: k % 2 ? C("--surface-3") : C("--surface-2"), stroke: C("--axis") });
+    if (lw > 26) text(ctx, `lane ${k}`, rx + k * lw + lw / 2, 43, { size: "--fs-xs", fill: C("--ink-3"), align: "center", base: "middle" });
+  }
+  text(ctx, `${TYPES[type].bits} bits`, rx + lw / 2, 72, { size: "--fs-xs", fill: C("--ink-3"), align: L > 4 ? "left" : "center" });
+
+  /* two panels, one clock */
+  const gap = 24, pw = (w - 24 - gap) / 2, cw = pw / L;
+  const top = 92;
+  const panels = [{ x: 12, steps: sc, name: "One at a time" }, { x: 12 + pw + gap, steps: sd, name: "SIMD" }];
+  panels.forEach((P, side) => {
+    const k = Math.min(V.c, P.steps.length), cur = V.c >= 1 && V.c <= P.steps.length ? P.steps[V.c - 1] : null;
+    const last = k ? P.steps[k - 1] : null, done = V.c >= P.steps.length;
+    text(ctx, P.name, P.x, top + 12, { weight: "600" });
+    text(ctx, done ? `done in ${P.steps.length} instructions` : `${k} of ${P.steps.length} instructions`, P.x + pw, top + 12,
+      { size: "--fs-xs", weight: done ? "600" : "", fill: done ? C("--ink-1") : C("--ink-3"), align: "right" });
+    /* the instruction just run, in the pseudocode's words */
+    const say = !cur ? (V.c === 0 ? "sum = 0" : "return sum")
+      : cur.kind === "scalar" ? `sum = sum + array[${cur.i}]`
+      : cur.kind === "vector" ? `vectorSum = vectorSum + array[${cur.row * L}..${cur.row * L + L - 1}]`
+      : cur.kind === "reduce" ? `sum = sum + vectorSum[${cur.lane}]`
+      : `sum = sum + array[${cur.i}]${P.steps.some((t) => t.kind === "vector") ? "   (left over)" : "   (no full row)"}`;
+    text(ctx, say, P.x, top + 30, { size: "--fs-xs", mono: true, fill: cur ? hi : C("--ink-3"), weight: "600" });
+
+    /* the array, wrapped so a column is a lane */
+    const gy = top + 40;
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / L), col = i % L, x = P.x + col * cw, y = gy + r * rowH;
+      const added = side === 0 ? i < k : addedSIMD(P.steps, k, i, L);
+      const active = cur && (side === 0 ? cur.i === i : cur.kind === "vector" ? r === cur.row : cur.kind === "tail" && cur.i === i);
+      cell(ctx, x, y, cw, rowH, { fill: C("--surface-2"), stroke: active ? hi : C("--grid"), lw: active ? 2 : 1 });
+      if (added) wash(ctx, x, y, cw, rowH, data, 0.28);
+      const s = rowH >= 13 ? fit(ctx, type, values[i], cw) : "";
+      if (s) text(ctx, s, x + cw / 2, y + rowH / 2 + 0.5, { size: "--fs-xs", mono: true, fill: added ? C("--ink-1") : C("--ink-2"), align: "center", base: "middle" });
+    }
+
+    /* the accumulators */
+    let ay = gy + gridH + 18;
+    if (side === 1) {
+      const acc = last ? last.acc : Array(L).fill(0), used = last?.kind === "reduce" ? last.lane : last?.kind === "tail" ? L - 1 : -1;
+      text(ctx, "vectorSum", P.x, ay - 4, { size: "--fs-xs", fill: C("--ink-3") });
+      for (let j = 0; j < L; j++) {
+        const x = P.x + j * cw, act = cur?.kind === "reduce" && (cur.lane === j || (cur.lane === 1 && j === 0));
+        const gone = j <= used && !act;
+        cell(ctx, x, ay, cw, 26, { fill: gone ? C("--surface-1") : C("--surface-3"), stroke: act ? hi : C("--axis"), lw: act ? 2 : 1 });
+        const s = fit(ctx, type, acc[j], cw);
+        if (s) text(ctx, s, x + cw / 2, ay + 13.5, { size: "--fs-xs", mono: true, weight: "600", fill: gone ? C("--ink-3") : C("--ink-1"), align: "center", base: "middle" });
+      }
+      ay += 26 + 20;
+    } else ay += 46;
+    const sumShown = side === 0 ? (last ? last.sum : 0) : last && last.kind !== "vector" ? last.sum : null;
+    text(ctx, "sum", P.x, ay + 15, { size: "--fs-xs", fill: C("--ink-3"), base: "middle" });
+    const bx = P.x + 34, bw = Math.min(pw - 34, 190);
+    const lit = cur && cur.kind !== "vector";
+    cell(ctx, bx, ay, bw, 30, { fill: C("--surface-3"), stroke: lit ? hi : C("--axis"), lw: lit ? 2 : 1 });
+    text(ctx, sumShown === null ? "not started" : fmt(type, sumShown), bx + 10, ay + 15.5, { mono: sumShown !== null, weight: "600", fill: sumShown === null ? C("--ink-3") : C("--ink-1"), base: "middle" });
+  });
+  tiles(M);
+}
+
+/* which array cells the SIMD sum has taken in after k instructions */
+function addedSIMD(steps, k, i, L) {
+  return steps.slice(0, k).some((s) => (s.kind === "vector" && Math.floor(i / L) === s.row) || (s.kind === "tail" && s.i === i));
+}
+
+function tiles(M) {
+  const { type, width, L, values, n, sc, sd } = M;
+  const rows = Math.floor(n / L), vec = n < L ? 0 : rows, red = n < L ? 0 : L - 1, left = n < L ? n : n % L;
+  let out;
+  if (V.page === "lanes") {
+    out = [
+      ["Lanes", String(L), `${width} bits ÷ ${TYPES[type].bits} bits a value`],
+      ["One at a time", `${sc.length} adds`, "one for each value"],
+      ["SIMD", `${sd.length} instructions`, n < L ? `the array does not fill one row of ${L}, so all one at a time` : `${vec} vector add${vec > 1 ? "s" : ""}, ${red} to add the lanes, ${left} left over`],
+      ["Fewer instructions", `${(sc.length / sd.length).toFixed(2)}×`, `heads for ${L}× as the array grows: at 1,000 values, ${(1000 / simdCount(1000, L)).toFixed(1)}×`],
+    ];
+  } else {
+    const a = sc.at(-1).sum, b = sd.at(-1).sum, ex = exactSum(values, type), done = V.c >= M.end;
+    /* two significant figures, written out in full: a student reads 0.00000006, not 5.96e-8 */
+    const small = (d) => (d >= 1 ? String(Number(d.toPrecision(2))) : d.toFixed(Math.ceil(-Math.log10(d)) + 1));
+    const err = (x) => (x === ex ? "exactly right" : `off by ${small(Math.abs(x - ex))}`);
+    out = [
+      ["One at a time", done ? fmt(type, a) : "…", done ? err(a) : "run it to the end"],
+      ["SIMD", done ? fmt(type, b) : "…", done ? err(b) : "run it to the end"],
+      ["True total", fmt("f64", ex), V.arr === "tenths" ? "of the values as stored: a stored 0.1 is slightly more than 0.1" : "of the values as stored"],
+      ["Same answer?", done ? (a === b ? "yes" : "no") : "…", done ? (a === b ? `${TYPES[type].label} hold every partial sum here exactly` : "the lanes grouped the additions differently, and each add rounds") : ""],
+    ];
+  }
+  document.getElementById("tiles").innerHTML = out.map(([k, v, note]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${note}</div></div>`).join("");
+  document.getElementById("step").disabled = V.c >= M.end;
+}
+
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, paint, model };
+</script>
+</body>
+</html>

@@ -33,6 +33,7 @@ const SCRIPTS = [
   "widgets/_lab/floats-verify.mjs",   // float32 against Math.fround, exact decimals, gaps (widget 2)
   "widgets/_lab/cpu-verify.mjs", // the machine's results and counts, and every changed field carried by a token (widget 3)
   "widgets/_lab/pipelining-verify.mjs", // cycle counts against closed forms, and every schedule against the stage, order and hazard rules (widget 4)
+  "widgets/_lab/simd-verify.mjs", // lane counts, both sums for every setting, each value added once, the float totals by hand (widget 5)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

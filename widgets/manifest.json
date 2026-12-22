@@ -52,6 +52,20 @@
       ],
       "arc": 4,
       "status": "draft"
+    },
+    {
+      "slug": "simd",
+      "title": "SIMD: One Instruction, Many Values",
+      "blurb": "One SIMD instruction adds a whole register of values at once, and with floats the reordered sum can differ.",
+      "course": "HPC",
+      "topics": [
+        "computer architecture",
+        "SIMD",
+        "data parallelism",
+        "floating point"
+      ],
+      "arc": 5,
+      "status": "draft"
     }
   ]
 }

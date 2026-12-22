@@ -19,6 +19,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
 | 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | draft 2026-12-22 |
+| 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -230,3 +231,66 @@ second widget). Its timed loops: example 1 never uses `sum`, so a compiler
 may delete the loop; example 2's alternating `i % 2` is learned by modern
 predictors and may be compiled branchless, where sorted against unsorted
 random data shows the gap reliably; and 500000000 against 50000000 is a typo.
+
+---
+
+## Slot 5 · `simd` · SIMD: One Instruction, Many Values
+
+**Notebook.** 02-3 CPU · Data Parallelism: SIMD and vector registers (256
+bits holding eight 32-bit integers), a table of extensions by register width
+(MMX to AVX-512, NEON), and summing an array one element at a time against
+four at once, in pseudocode, with two timed programs.
+
+**Misconception.** Two, a page each. *Lanes*: SIMD is a fixed speed-up ("four
+at once"). The lanes are the register's width over the size of a value (a
+256-bit register: 8 floats, 4 doubles, 32 bytes), and the instruction count
+only heads for n ÷ lanes on a long array: the lanes are added together at the
+end and a short last row is done one at a time, so 20 values in 8 lanes take
+13 instructions, not 3. *Same answer?*: vectorising cannot change the result.
+Each lane keeps its own partial sum, so float additions group differently and
+round differently: 16,777,216 then thirty-two 1s sums to 16,777,216 one at a
+time and 16,777,244 in 8 float32 lanes (true total 16,777,248).
+
+**What the student does.** Picks a register width and a value type and
+watches the array, wrapped into rows as wide as the register, summed both
+ways on one clock: one element per instruction on the left, a row per
+instruction into the lanes on the right, then the lanes added together, then
+the leftovers, the instruction just run written under each title in the
+pseudocode's terms. On the second page, runs a float array both ways and
+compares the two totals with the true one.
+
+**Source.** The machine in `model.js`, asserted in
+`widgets/_lab/simd-verify.mjs`: lane counts, both sums for every length,
+width and type the controls offer, every value added once, and page 2's
+totals against `Math.fround` worked by hand.
+
+**Design**, from `_lab/simd-mock.html`, every call the recommendation
+(2026-12-22, "Build with those"):
+1. the array wrapped into rows as wide as the register, a column per lane,
+   both methods side by side on one clock;
+2. instructions counted, not time;
+3. a vector add counts as one instruction, its load folded in;
+4. the lanes added lane by lane (L − 1 adds), as the pseudocode does, not
+   by halving (log₂ L, as real code does);
+5. the leftovers shown;
+6. 128, 256 and 512 bits; 8-, 16- and 32-bit integers, 32- and 64-bit floats;
+7. page 2's arrays: one big value then 1s, and 0.1 forty times;
+8. the true total is that of the values as stored;
+9. integer overflow in a lane left out;
+10. no new colour roles;
+11. the title above.
+The mock's weakness, a 44 px lane unable to show 16,777,216, is met by
+writing vectorSum out in full under its boxes where the line fits.
+
+**Notes on the notebook**, for its author:
+- the non-vectorised program must be compiled with auto-vectorisation off
+  (`-fno-tree-vectorize`); at `-O3` gcc and clang vectorise the plain loop,
+  and the two programs run alike;
+- summing 100 million elements is mostly limited by memory bandwidth, so the
+  measured speed-up sits well below the lane count (a lead-in to caching);
+- 100 million 32-bit integers summed into a 32-bit total can overflow;
+- the pseudocode's SIMD loop reads past the end unless the length is a
+  multiple of 4;
+- in the table, AMD also implements SSE, AVX and AVX2 (and AVX-512 from Zen
+  4), and FMA is a set of instructions on the AVX registers, not a register
+  width.

@@ -62,7 +62,14 @@ session; move the old one to `docs/archive/` when it stops being current.
    fingerprint states. A driven state needs `drive: { click: "step" }` with
    frames covering one glide (420 ms at Normal). Next from 02-2: branch
    prediction, if wanted.
-5. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+5. **`simd` DRAFT 2026-12-22**, from notebook 02-3, designed in
+   `_lab/simd-mock.html` (all eleven calls the recommendation). Machine in
+   `model.js`, checks in `_lab/simd-verify.mjs`. No core change. `shown=N`
+   counts instructions. The height is a function of the parameters and the
+   width (the panels stack under 600 px). Awaiting Kenneth's review; no
+   fingerprint states. A driven state needs `drive: { click: "step" }`; one
+   step is one instruction with no glide.
+6. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.
 
