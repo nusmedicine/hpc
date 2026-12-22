@@ -38,11 +38,12 @@ session; move the old one to `docs/archive/` when it stops being current.
    glide has no driven state: the harness's `set` cannot work a bits control,
    so its mid-glide frame is untested. The register-width parameter is
    `nbits`, not `reg` (`&reg` is an HTML entity).
-2. Kenneth reviews `floats` at `/widget/floats/`. Round 1 (2026-12-22):
-   pages renamed *Bits* / *Gaps*, float64 added as a width on the Bits page,
-   a close-up under the staircase, blurb shortened.
-3. The two gallery blurbs and the home page's one-line intro wait for
-   Kenneth's read before anything ships.
+2. **`floats` SHIPPED 2026-12-22** after review round 1 (pages *Bits* /
+   *Gaps*, float64 width, close-up, shorter blurb) and a retitle to "Floating
+   Point in Binary: Representation and Rounding". Nine fingerprint states:
+   seven settled, two hit-driven (the sign bit of 3.14 in float32, the last
+   fraction bit in float64), identical across three runs.
+3. Next: notebook 02-1 (CPU · Overview or Architecture).
 4. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.

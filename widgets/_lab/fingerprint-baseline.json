@@ -58,6 +58,85 @@
       },
       "px": "557df662",
       "tx": "31afcb04"
+    },
+    {
+      "$note": "opens on the notebook's 3.14 in float32: 0x4048F5C3, stored 3.1400001049041748046875",
+      "slug": "floats",
+      "state": "?theme=light",
+      "px": "0b2cdb5c",
+      "tx": "d095f403"
+    },
+    {
+      "$note": "float64, two rows of 32 cells: 3.14 as 0x40091EB851EB851F",
+      "slug": "floats",
+      "state": "?theme=light&width=64",
+      "px": "439ed13c",
+      "tx": "cd0f671e"
+    },
+    {
+      "$note": "16,777,217 has no float32: stored 16,777,216, rounding error −1",
+      "slug": "floats",
+      "state": "?theme=light&number=16777217",
+      "px": "6daee131",
+      "tx": "8c674f07"
+    },
+    {
+      "$note": "past the largest float32: 1e39 stores infinity, the exponent all ones",
+      "slug": "floats",
+      "state": "?theme=light&number=1e39",
+      "px": "b2bb057b",
+      "tx": "0fe44250"
+    },
+    {
+      "$note": "Gaps at the default 250,459,137: gap 16, close-up dots every 16",
+      "slug": "floats",
+      "state": "?theme=light&page=gaps",
+      "px": "a1573dc4",
+      "tx": "0dcf071d"
+    },
+    {
+      "$note": "Gaps with float64 too, at 5,043: the close-up a band, every whole number stored",
+      "slug": "floats",
+      "state": "?theme=light&page=gaps&f64=yes&size=12.3",
+      "px": "49027143",
+      "tx": "f0bf81d8"
+    },
+    {
+      "$note": "dark theme: Gaps near 2 billion, dots every 128",
+      "slug": "floats",
+      "state": "?theme=dark&page=gaps&size=30.7",
+      "px": "cb7ece14",
+      "tx": "1118f7da"
+    },
+    {
+      "$note": "HIT: click the sign bit of 3.14, which becomes -3.14",
+      "slug": "floats",
+      "state": "?theme=light",
+      "drive": {
+        "hit": [
+          30,
+          68
+        ],
+        "frames": 1,
+        "dt": 16
+      },
+      "px": "63a2e6de",
+      "tx": "61cf6cfa"
+    },
+    {
+      "$note": "HIT: float64, click the last fraction bit of 3.14, one gap down",
+      "slug": "floats",
+      "state": "?theme=light&width=64",
+      "drive": {
+        "hit": [
+          507,
+          122
+        ],
+        "frames": 1,
+        "dt": 16
+      },
+      "px": "0ef2a64a",
+      "tx": "d565c7aa"
     }
   ]
 }

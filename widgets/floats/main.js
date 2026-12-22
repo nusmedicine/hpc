@@ -1,5 +1,5 @@
 /* floats — slot 2, "Floating Point in Binary: Representation and Rounding".
- * DRAFT 2026-12-22, for notebook 01 (Foundations · Digital Data), its section
+ * SHIPPED 2026-12-22 (drafted the same day), for notebook 01 (Foundations · Digital Data), its section
  * on floating point: sign, exponent and mantissa; the 32- and 64-bit layouts;
  * 3.14, which the notebook converts by linking out to baseconvert.com.
  *
@@ -96,7 +96,7 @@ defineWidget({
     + "between them doubles from one power of two to the next. A number that falls between two "
     + "values is rounded to the nearer one.",
   layout: "side",
-  status: "draft",
+  status: "shipped",
   height: (values) => (values.page === "gaps" ? H_GAPS : values.width === "64" ? H_BITS_64 : H_BITS),
 
   params: {
