@@ -20,6 +20,8 @@ widget teaches the real system rather than an invented one (prd §5).
 | 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
 | 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-22 |
 | 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
+| 6 | *the hierarchy* | not yet designed | 03 Memory · Hierarchy and Caching | not built |
+| 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -294,3 +296,97 @@ writing vectorSum out in full under its boxes where the line fits.
 - in the table, AMD also implements SSE, AVX and AVX2 (and AVX-512 from Zen
   4), and FMA is a set of instructions on the AVX registers, not a register
   width.
+
+---
+
+## Slot 7 · `cache` · CPU Caches: Hits, Misses and Access Order
+
+**Notebook.** 03 Memory · Hierarchy and Caching: the memory hierarchy and
+its latencies, cache hits and misses, temporal and spatial locality,
+row-major and column-major storage, and summing a matrix by rows against by
+columns, timed and profiled with cachegrind.
+
+**Misconception.** A cache keeps the values you used, so the order you read
+them in hardly matters. It loads whole lines (64 bytes: 16 four-byte ints).
+Read along the storage order and every value of each line loaded is used;
+read across it and each line gives up one value, and once the reads touch
+more lines than the cache holds, every read misses. The notebook's own
+cachegrind output is this exactly: the column-major run misses 144 million
+times in L1 (about 512 lines, far fewer than 10,000 rows) and only 7,530
+times on reads in the last level, which holds a line for every row.
+
+**What the student does.** Chooses how an 8 × 8 matrix is stored and in
+which order it is read, and a cache size, then reads it one value at a
+time. The matrix is drawn as a grid (outlines mark the values sharing a
+line), as the strip of memory it really is, and beside it the cache, most
+recently used line on top. Each read lights as a hit or a miss. A hit
+moves its line to the top at once; a miss waits ten times as long while
+its line travels up from memory, and the oldest line drops out. A time bar
+adds each read's cost, so the two reading orders compare by length: 208
+units in storage order against 640 across it.
+
+**Source.** The machine in `model.js`, asserted in
+`widgets/_lab/cache-verify.mjs`: addresses one-to-one, lines against their
+addresses, every read made once, the cache replayed read by read against an
+independently written least-recently-used cache for all 60 settings, and
+the miss counts taught (16 reading along the storage order at any size; 64
+reading across it up to 7 lines, 16 from 8), and the time they cost (208
+units against 640).
+
+**Design**, from `_lab/cache-mock.html`, every call the recommendation
+(2026-12-22, "Build with those"):
+1. scaled down: an 8 × 8 matrix, lines of 4 values, a cache of 2 to 16
+   lines, the real sizes said on the figure;
+2. one fully associative cache, the least recently used line pushed out;
+   set-associativity (conflict misses) left out;
+3. cache size a control, for the cliff at one line per row;
+4. storage order and reading order both choosable;
+5. three views: the grid, the memory strip, the cache;
+6. hits and misses counted (time added by 11 to 13);
+7. two new colour roles, `--c-hit` and `--c-miss`;
+8. one read per step, Run, and a speed;
+9. the title above.
+
+and from `_lab/cache-motion-mock.html`, again every call the
+recommendation (2026-12-22, "Build with those"), after the subtitle was
+rewritten to say what a hit and a miss are and what a miss costs:
+
+10. retrieval and eviction drawn: on a miss the line travels up from the
+    memory strip into the top of the cache, the others move down and the
+    oldest drops out and fades; on a hit the line moves to the top;
+11. a miss lasts ten times a hit on screen (60 ms and 600 ms at Normal), so
+    a run of misses is sat through;
+12. a time bar, a hit 1 unit and a miss 10 on a fixed scale (the full bar
+    is 64 misses), with the real ratio, 50 to 100, said on the figure;
+13. a readout tile for the time, compared at the end with reading in
+    storage order.
+
+Subtitle and blurb chosen then too: neither names a matrix, which is only
+the example. The final tile ("each line loaded once / 4 times") stays blank until the
+whole matrix is read, so the widget does not open on its answer.
+Read across the storage order with 8 lines or more, the two orders cost
+the same; the Time and Each line notes then say why (the cache holds the 8
+lines each column touches), or a reader with a large cache concludes order
+never mattered (2026-12-22). The default, 4 lines, shows the difference.
+
+**Notes on the notebook**, for its author:
+- the latency tables are optimistic for current CPUs (L1 about 4 to 5
+  cycles, L2 about 12 to 15, L3 about 30 to 70);
+- the row-major cachegrind run has no saved output, so the comparison
+  cannot be read off the page;
+- the timings shown were measured under valgrind, many times slower than
+  the program alone;
+- "50-150 µs" is mangled in the first table;
+- "moves from L1 to L2 to L3" reads as data migrating downward as it ages;
+  a line is copied up on a miss and pushed out when room is needed;
+- "column-major" is shown by writing the matrix out transposed; storage
+  order is where values sit in memory, which a one-dimensional picture
+  shows directly.
+
+Slot 6, from notebook 03, not yet designed: **the hierarchy**. The
+notebook teaches it, and what a cache, a hit and a miss are, before the
+matrix demo, so it comes first and `cache` builds on it (moved from slot 6
+to 7, 2026-12-22). Its subject: how much a few
+misses cost (a 95% hit rate at 1 ns with an 80 ns trip to RAM averages
+5 ns), stepping the notebook's `0x100` example through L1, L2, L3 and RAM.
+

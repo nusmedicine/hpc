@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · cache — lines, hits and the order you read in</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  input[type=range] { width: 160px; }
+  canvas { display: block; width: 100%; max-width: 760px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; max-width: 760px; }
+  .tile { background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); }
+  .tile .k { font-size: var(--fs-xs); color: var(--ink-3); }
+  .tile .v { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-1); }
+  .tile .n { font-size: var(--fs-xs); color: var(--ink-3); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>cache · lines, hits and the order you read in</h1>
+  <p class="note">
+    For notebook 03 (Memory · Hierarchy and Caching): cache hits and misses, spatial and temporal locality, row-major
+    and column-major storage, and summing a matrix by rows against by columns. <b>The misconception:</b> a cache keeps the
+    values you used, so the order you read them in hardly matters. It loads whole lines. Read along the storage order and
+    every value of each line loaded gets used; read across it and each line gives up one value, and once the reads
+    touch more lines than the cache holds, every one of them misses.
+  </p>
+  <p class="note">
+    <b>The picture.</b> One matrix, drawn twice: as the grid you think of (thick outlines mark which values share a line)
+    and, along the bottom, as the single strip of memory it really is. On the right, the cache, most recently used line
+    on top. Each read lights its value as a hit or a miss; a miss copies the whole line in, pushing the least recently
+    used line out. <b>Try:</b> row-major read by columns at 4 lines (every read misses), then slide the cache to 8.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Stored</label><div class="seg" id="layout"></div></div>
+    <div class="fld"><label>Read</label><div class="seg" id="order"></div></div>
+    <div class="fld"><label>Cache: <b id="cv"></b> lines</label><input type="range" id="C" min="2" max="16" step="1"></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="step">Next read</button><button class="act" id="run">Run</button><button class="act" id="fin">Finish</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Scale</td><td>an 8 × 8 matrix, lines of 4 values, a cache of 2 to 16 lines</td>
+      <td>As stated, said on the figure. A real line is 64 bytes, 16 four-byte ints, and a real L1 holds about 512 lines; what matters survives the scaling: a row spans 2 lines, a column touches 8</td></tr>
+    <tr><td>2</td><td>The cache</td><td>A · one cache, any line in any slot, the least recently used line evicted (this mock) &nbsp;·&nbsp; B · set-associative, as real caches are</td>
+      <td>A. Set-associativity adds a second kind of miss (two lines fighting for one set) that is a lesson of its own and would muddy this one</td></tr>
+    <tr><td>3</td><td>Cache size as a control</td><td>2 to 16 lines, default 4</td>
+      <td>As stated. Read across the storage order, every read misses until the cache holds one line per row (8), then only 16 do, as many as reading along it. That is the notebook's own cachegrind output: the column-major run misses in L1 (about 512 lines, far fewer than 10,000 rows) and almost never in the last level, which holds a line for every row</td></tr>
+    <tr><td>4</td><td>Storage and reading order both choosable</td><td>Stored: row-major / column-major; Read: by rows / by columns</td>
+      <td>As stated. What matters is whether the two agree, and a column-major matrix read by rows thrashes just the same; the notebook defines both orders</td></tr>
+    <tr><td>5</td><td>Three views</td><td>the grid, the memory strip, the cache</td>
+      <td>As stated. The strip is what the notebook's second matrix (written transposed) is trying to say: storage order is where values sit in memory, which only a one-dimensional picture shows</td></tr>
+    <tr><td>6</td><td>What is counted</td><td>A · hits and misses (this mock) &nbsp;·&nbsp; B · time, with a cost per hit and per miss</td>
+      <td>A. Counts are exact; what a miss costs is the hierarchy widget's subject, next</td></tr>
+    <tr><td>7</td><td>Colours</td><td>two new roles, <code>--c-hit</code> and <code>--c-miss</code> (this mock borrows series slots)</td>
+      <td>New roles. A hit and a miss are the two outcomes of one test, not arms anybody chose or events in the statistical sense</td></tr>
+    <tr><td>8</td><td>Pace</td><td>one read per step, Run, and Finish</td>
+      <td>As stated, with a speed control in place of Finish in the widget. 64 reads at Normal is about 16 seconds</td></tr>
+    <tr><td>9</td><td>Title</td><td>A · CPU Caches: Hits, Misses and Access Order &nbsp;·&nbsp; B · Cache Lines: Why Access Order Matters &nbsp;·&nbsp; C · Memory Caching: Locality and Cache Lines</td>
+      <td>A. It names the subject and the two things the reader watches, in the form of the others</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { N, LINE, address, lineOf, trace, lineCells } from "../cache/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const C_ = (n) => css.getPropertyValue(n).trim();
+/* mock only: the widget would declare --c-hit / --c-miss (call 7) */
+const HIT = () => C_("--series-3"), MISS = () => C_("--series-2");
+
+const V = { layout: "row", order: "col", C: 4, k: 0, timer: null };
+
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { stop(); V.k = 0; paint(); };
+seg("layout", [["row", "Row-major"], ["col", "Column-major"]], "layout", restart);
+seg("order", [["row", "By rows"], ["col", "By columns"]], "order", restart);
+const cEl = document.getElementById("C");
+cEl.value = V.C; cEl.oninput = () => { V.C = Number(cEl.value); restart(); };
+
+const T = () => trace(V.layout, V.order, V.C);
+const stop = () => { clearInterval(V.timer); V.timer = null; document.getElementById("run").textContent = "Run"; };
+function tick() { if (V.k >= N * N) return stop(); V.k += 1; paint(); }
+document.getElementById("step").onclick = () => { stop(); tick(); };
+document.getElementById("fin").onclick = () => { stop(); V.k = N * N; paint(); };
+document.getElementById("reset").onclick = () => { stop(); V.k = 0; paint(); };
+document.getElementById("run").onclick = (e) => {
+  if (V.timer) return stop();
+  if (V.k >= N * N) V.k = 0;
+  e.target.textContent = "Pause"; tick();
+  V.timer = setInterval(tick, 250);
+};
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = C_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${C_(size)} ${mono ? C_("--font-mono") : C_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+
+function paint() {
+  const tr = T(), cur = V.k ? tr[V.k - 1] : null, cache = cur ? cur.cache : [];
+  /* what each value looked like when last read: its outcome the first time it was read in this pass */
+  const seen = new Map();
+  tr.slice(0, V.k).forEach((s) => seen.set(`${s.r},${s.c}`, s.hit));
+  const cached = new Set(cache.flatMap((l) => lineCells(l, V.layout).map(([r, c]) => `${r},${c}`)));
+
+  const slotH = Math.min(26, 330 / V.C), cacheH = V.C * slotH, cs = 26, gridH = N * cs;
+  const stripY = 44 + Math.max(gridH + 18, cacheH) + 36;
+  const { ctx, w } = setup(stripY + 64);
+  const hi = C_("--c-highlight");
+
+  /* the read just made, in the notebook's words */
+  const say = cur ? `sum = sum + matrix[${cur.r}][${cur.c}]   address ${cur.addr}, line ${cur.line}: ${cur.hit ? "hit" : `miss, line ${cur.line} copied in${cur.evicted !== null ? `, line ${cur.evicted} pushed out` : ""}`}` : "sum = 0";
+  text(ctx, say, 12, 16, { size: "--fs-xs", mono: true, weight: "600", fill: cur ? (cur.hit ? HIT() : MISS()) : C_("--ink-3") });
+
+  /* the grid */
+  const gx = 30, gy = 44;
+  text(ctx, "The matrix, as you picture it", gx - 18, gy - 10, { weight: "600", fill: C_("--ink-2") });
+  for (let r = 0; r < N; r++) {
+    text(ctx, String(r), gx - 8, gy + r * cs + cs / 2, { size: "--fs-xs", fill: C_("--ink-3"), align: "right", base: "middle" });
+    for (let c = 0; c < N; c++) {
+      if (r === 0) text(ctx, String(c), gx + c * cs + cs / 2, gy + gridH + 11, { size: "--fs-xs", fill: C_("--ink-3"), align: "center", base: "middle" });
+      const key = `${r},${c}`, x = gx + c * cs, y = gy + r * cs;
+      const st = seen.has(key) ? (seen.get(key) ? HIT() : MISS()) : cached.has(key) ? C_("--surface-3") : C_("--surface-2");
+      box(ctx, x + 1, y + 1, cs - 2, cs - 2, st, null);
+      text(ctx, String(address(r, c, V.layout)), x + cs / 2, y + cs / 2 + 0.5, { size: "--fs-xs", mono: true, fill: seen.has(key) ? C_("--surface-1") : C_("--ink-3"), align: "center", base: "middle" });
+    }
+  }
+  /* which values share a line: thick outlines */
+  ctx.strokeStyle = C_("--ink-2"); ctx.lineWidth = 1.5;
+  for (let l = 0; l < (N * N) / LINE; l++) {
+    const cells = lineCells(l, V.layout), rs = cells.map((p) => p[0]), csx = cells.map((p) => p[1]);
+    const x0 = gx + Math.min(...csx) * cs, y0 = gy + Math.min(...rs) * cs;
+    ctx.strokeRect(x0 + 0.75, y0 + 0.75, (Math.max(...csx) - Math.min(...csx) + 1) * cs - 1.5, (Math.max(...rs) - Math.min(...rs) + 1) * cs - 1.5);
+  }
+  if (cur) box(ctx, gx + cur.c * cs, gy + cur.r * cs, cs, cs, null, hi, 2.5);
+
+  /* the cache */
+  const cx = gx + gridH + 40, cw = w - 12 - cx;
+  text(ctx, `The cache: ${V.C} lines`, cx, gy - 10, { weight: "600", fill: C_("--ink-2") });
+  text(ctx, "most recently used on top", cx + cw, gy - 10, { size: "--fs-xs", fill: C_("--ink-3"), align: "right" });
+  for (let i = 0; i < V.C; i++) {
+    const y = gy + i * slotH, line = cache[i];
+    const lit = cur && i === 0;
+    box(ctx, cx, y + 1, cw, slotH - 2, line === undefined ? C_("--surface-1") : C_("--surface-2"), lit ? (cur.hit ? HIT() : MISS()) : C_("--grid"), lit ? 2 : 1);
+    if (line === undefined) { if (slotH >= 14) text(ctx, "empty", cx + 10, y + slotH / 2, { size: "--fs-xs", fill: C_("--ink-3"), base: "middle" }); continue; }
+    if (slotH >= 14) {
+      text(ctx, `line ${line}`, cx + 10, y + slotH / 2, { size: "--fs-xs", weight: "600", base: "middle" });
+      const cells = lineCells(line, V.layout);
+      cells.forEach(([r, c], j) => {
+        const bx = cx + 70 + j * Math.min(64, (cw - 80) / LINE);
+        const used = cur && cur.r === r && cur.c === c;
+        text(ctx, `[${r}][${c}]`, bx, y + slotH / 2, { size: "--fs-xs", mono: true, weight: used ? "600" : "", fill: used ? hi : C_("--ink-2"), base: "middle" });
+      });
+    }
+  }
+  if (cur && cur.evicted !== null) text(ctx, `line ${cur.evicted} pushed out`, cx, gy + cacheH + 14, { size: "--fs-xs", fill: MISS() });
+
+  /* memory, in address order */
+  text(ctx, `Memory, in address order: ${N * N} values in lines of ${LINE}`, 12, stripY - 10, { weight: "600", fill: C_("--ink-2") });
+  const gap = 3, lines = (N * N) / LINE, mw = (w - 24 - gap * (lines - 1)) / (N * N);
+  for (let a = 0; a < N * N; a++) {
+    const l = Math.floor(a / LINE), x = 12 + a * mw + l * gap;
+    const [r, c] = V.layout === "row" ? [Math.floor(a / N), a % N] : [a % N, Math.floor(a / N)];
+    const key = `${r},${c}`;
+    const st = seen.has(key) ? (seen.get(key) ? HIT() : MISS()) : cached.has(key) ? C_("--surface-3") : C_("--surface-2");
+    box(ctx, x, stripY, mw - 1, 24, st, null);
+    if (a % LINE === 0) text(ctx, String(l), x + (LINE * mw) / 2, stripY + 38, { size: "--fs-xs", fill: C_("--ink-3"), align: "center", base: "middle" });
+    if (cur && cur.addr === a) box(ctx, x - 1, stripY - 2, mw + 1, 28, null, hi, 2);
+  }
+  text(ctx, "line", 12, stripY + 52, { size: "--fs-xs", fill: C_("--ink-3"), base: "middle" });
+  tiles(tr);
+}
+
+function tiles(tr) {
+  const s = V.k ? tr[V.k - 1] : { hits: 0, misses: 0 }, end = tr.at(-1);
+  const rate = V.k ? `${Math.round((100 * s.hits) / V.k)}%` : "–";
+  const out = [
+    ["Reads", `${V.k} of ${N * N}`, `a ${N} × ${N} matrix, ${(N * N) / LINE} lines`],
+    ["Hits", String(s.hits), `hit rate ${rate}`],
+    ["Misses", String(s.misses), "each one copies a whole line in from memory"],
+    ["When finished", `${end.misses} misses`, end.misses === (N * N) / LINE ? `one per line: each line loaded once, all ${LINE} of its values used` : `every read: each line loaded ${N * N / ((N * N) / LINE)} times, one value used each time`],
+  ];
+  document.getElementById("tiles").innerHTML = out.map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  document.getElementById("cv").textContent = V.C;
+  document.getElementById("step").disabled = V.k >= N * N;
+}
+
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, paint };
+</script>
+</body>
+</html>

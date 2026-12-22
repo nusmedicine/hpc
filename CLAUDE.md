@@ -76,6 +76,8 @@ change.
      stored-program memory is being used as (cpu widget).
    - 2026-12-22: `--c-fetch`, `--c-decode`, `--c-execute`, the three stages of
      an instruction in a CPU (pipelining widget).
+   - 2026-12-22: `--c-hit`, `--c-miss`, whether the line a read needs was in
+     the cache (cache widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

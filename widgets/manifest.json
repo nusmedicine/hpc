@@ -66,6 +66,20 @@
       ],
       "arc": 5,
       "status": "draft"
+    },
+    {
+      "slug": "cache",
+      "title": "CPU Caches: Hits, Misses and Access Order",
+      "blurb": "A cache miss waits on memory and brings in a line of neighbours, so the order data is read in sets how long it takes.",
+      "course": "HPC",
+      "topics": [
+        "memory hierarchy",
+        "CPU caches",
+        "locality",
+        "row-major order"
+      ],
+      "arc": 7,
+      "status": "draft"
     }
   ]
 }

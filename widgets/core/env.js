@@ -178,6 +178,9 @@ export function readTokens() {
     fetch: v("--c-fetch"),
     decode: v("--c-decode"),
     execute: v("--c-execute"),
+    /* whether the line a read needs was in the cache */
+    hit: v("--c-hit"),
+    miss: v("--c-miss"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · cache, round 2 — retrieval, eviction and time</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  input[type=range] { width: 140px; }
+  canvas { display: block; width: 100%; max-width: 780px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>cache, round 2 · retrieval, eviction and time</h1>
+  <p class="note">
+    The built draft shows <b>which</b> reads hit and miss, but not <b>what a miss costs</b>: every read takes the same
+    quarter second and the cache reshuffles in a blink. This round tries two additions. <b>Motion</b>: on a miss the
+    line visibly travels up from memory into the cache while the other lines shuffle down and the oldest slides out;
+    on a hit the line just moves to the top. A miss is drawn ten times as long as a hit, so a run of misses crawls.
+    <b>Time</b>: a bar under memory where each read adds a segment as long as it took, coloured hit or miss, on a
+    fixed scale (the full bar is 64 misses), so the two reading orders can be compared by length.
+  </p>
+  <p class="note">
+    <b>Try:</b> Run row-major by columns at 4 lines, then By rows. Same 64 values added; one bar ends at a third.
+  </p>
+
+  <div class="rail">
+    <div class="fld"><label>Stored</label><div class="seg" id="stored"></div></div>
+    <div class="fld"><label>Read</label><div class="seg" id="read"></div></div>
+    <div class="fld"><label>Cache: <b id="cv"></b> lines</label><input type="range" id="C" min="2" max="16" step="1"></div>
+    <div class="fld"><label>Motion</label><div class="seg" id="motion"></div></div>
+    <div class="fld"><label>Time bar</label><div class="seg" id="timebar"></div></div>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="step">Next read</button><button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>10</td><td>Motion</td><td>A · instant, every read a quarter second (as built) &nbsp;·&nbsp; B · retrieval and eviction drawn: the line flies up from memory, the rest shuffle down, the oldest slides out</td>
+      <td>B. The cost of a miss is the thing the subtitle says, and A shows a miss and a hit as the same event in a different colour</td></tr>
+    <tr><td>11</td><td>How long each read takes on screen</td><td>A · the same for both &nbsp;·&nbsp; B · a miss ten times a hit (this mock: 60 ms and 600 ms at Normal)</td>
+      <td>B. Waiting is the consequence; the reader should sit through it. 64 misses take about 40 s at Normal, by rows about 13 s</td></tr>
+    <tr><td>12</td><td>Time bar</td><td>A · none &nbsp;·&nbsp; B · a bar of read costs, a hit 1 and a miss 10, on a fixed scale</td>
+      <td>B, labelled with the honest ratio: drawn at 1 : 10 so a hit stays visible; on a real CPU a miss to memory costs 50 to 100 hits. It replaces a seconds readout, which the widget cannot measure</td></tr>
+    <tr><td>13</td><td>Readout</td><td>adds a tile "Time" in units (hits × 1 + misses × 10), its note comparing with reading in storage order</td>
+      <td>As stated, so the bar has a number</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { N, LINE, address, trace, lineCells } from "../cache/model.js";
+
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+const HIT_MS = 60, MISS_MS = 600, HIT_COST = 1, MISS_COST = 10, LINES = (N * N) / LINE;
+const SPEED = { slow: 0.5, normal: 1, fast: 3 };
+
+const V = { stored: "row", read: "col", C: 4, motion: "glide", timebar: "on", speed: "normal", k: 0, t: 0, playing: false, stepping: false };
+let steps = trace(V.stored, V.read, V.C);
+
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { V.playing = V.stepping = false; V.k = 0; V.t = 0; steps = trace(V.stored, V.read, V.C); paint(); };
+seg("stored", [["row", "Row-major"], ["col", "Column-major"]], "stored", restart);
+seg("read", [["row", "By rows"], ["col", "By columns"]], "read", restart);
+seg("motion", [["instant", "A · instant"], ["glide", "B · retrieval"]], "motion", () => paint());
+seg("timebar", [["off", "A · off"], ["on", "B · on"]], "timebar", () => paint());
+seg("speed", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "speed");
+const cEl = document.getElementById("C");
+cEl.value = V.C; cEl.oninput = () => { V.C = Number(cEl.value); restart(); };
+
+const dur = (s) => (V.motion === "instant" ? 250 : s.hit ? HIT_MS : MISS_MS);
+document.getElementById("step").onclick = () => { if (V.k >= N * N) return; V.playing = false; V.stepping = true; };
+document.getElementById("run").onclick = () => { if (V.k >= N * N) restart(); V.playing = !V.playing; V.stepping = false; };
+document.getElementById("reset").onclick = restart;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if ((V.playing || V.stepping) && V.k < N * N) {
+    V.t += (dt * SPEED[V.speed]) / dur(steps[V.k]);
+    if (V.t >= 1) { V.t = 0; V.k += 1; if (V.stepping) V.stepping = false; if (V.k >= N * N) V.playing = false; }
+    paint();
+  }
+  document.getElementById("run").textContent = V.playing ? "Pause" : V.k >= N * N ? "Replay" : "Run";
+  document.getElementById("step").disabled = V.k >= N * N;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const cellAt = (a) => (V.stored === "row" ? [Math.floor(a / N), a % N] : [a % N, Math.floor(a / N)]);
+
+function paint() {
+  const HIT = T_("--c-hit"), MISS = T_("--c-miss"), hi = T_("--c-highlight");
+  const glide = V.motion === "glide";
+  const done = steps.slice(0, V.k), prev = V.k ? steps[V.k - 1].cache : [];
+  const now = V.k < N * N && (V.t > 0 || V.stepping || V.playing) ? steps[V.k] : null;   // the read in flight
+  const e = now ? (glide ? ease(Math.min(1, V.t)) : 0) : 0;
+  const seen = new Map(done.map((s) => [`${s.r},${s.c}`, s.hit]));
+  const shownCache = now && glide ? now.cache : prev;
+  const held = new Set(shownCache.flatMap((l) => lineCells(l, V.stored).map(([r, c]) => `${r},${c}`)));
+  const fillOf = (key) => (seen.has(key) ? (seen.get(key) ? HIT : MISS) : held.has(key) ? T_("--surface-3") : T_("--surface-2"));
+
+  const cs = 32, gx = 30, gy = 66, slotH = V.C <= 8 ? 28 : 20, gridW = N * cs;
+  const stripY = gy + Math.max(gridW + 18, V.C * slotH + 18) + 32, timeY = stripY + 74;
+  const { ctx, w } = setup(timeY + (V.timebar === "on" ? 64 : 0) + 22);
+  const cx = gx + gridW + 40, cw = w - 12 - cx, cy = gy;
+
+  /* the read: in flight, or the last one made */
+  const lastRead = now ?? (V.k ? steps[V.k - 1] : null);
+  text(ctx, lastRead ? `sum = sum + matrix[${lastRead.r}][${lastRead.c}]` : "sum = 0", 12, 16, { mono: true, weight: "600", fill: lastRead ? T_("--ink-1") : T_("--ink-3") });
+  let said = "nothing read yet, and the cache is empty", sc = T_("--ink-3");
+  if (lastRead) {
+    const fin = !now || V.t >= 0.999;
+    sc = lastRead.hit ? HIT : MISS;
+    said = lastRead.hit ? `address ${lastRead.addr}, line ${lastRead.line}: hit, read straight from the cache`
+      : now && glide ? `address ${lastRead.addr}, line ${lastRead.line}: miss, waiting while line ${lastRead.line} comes from memory…`
+      : `address ${lastRead.addr}, line ${lastRead.line}: miss, line ${lastRead.line} copied in${lastRead.evicted !== null ? `, line ${lastRead.evicted} pushed out` : ""}`;
+    if (!fin && !glide) said = "…";
+  }
+  text(ctx, said, 12, 34, { size: "--fs-xs", mono: true, weight: "600", fill: sc });
+
+  /* grid */
+  text(ctx, "The matrix, as you picture it", 12, gy - 12, { weight: "600", fill: T_("--ink-2") });
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const key = `${r},${c}`, x = gx + c * cs, y = gy + r * cs;
+    box(ctx, x + 1, y + 1, cs - 2, cs - 2, fillOf(key));
+    text(ctx, String(address(r, c, V.stored)), x + cs / 2, y + cs / 2 + 0.5, { size: "--fs-xs", mono: true, fill: seen.has(key) ? T_("--surface-1") : T_("--ink-3"), align: "center", base: "middle" });
+  }
+  ctx.strokeStyle = T_("--ink-2"); ctx.lineWidth = 1.5;
+  for (let l = 0; l < LINES; l++) {
+    const cl = lineCells(l, V.stored), rs = cl.map((p) => p[0]), cc = cl.map((p) => p[1]);
+    ctx.strokeRect(gx + Math.min(...cc) * cs + 0.75, gy + Math.min(...rs) * cs + 0.75, (Math.max(...cc) - Math.min(...cc) + 1) * cs - 1.5, (Math.max(...rs) - Math.min(...rs) + 1) * cs - 1.5);
+  }
+  if (lastRead) box(ctx, gx + lastRead.c * cs, gy + lastRead.r * cs, cs, cs, null, hi, 2.5);
+
+  /* cache: each line drawn where it is between its old slot and its new one */
+  text(ctx, `The cache: ${V.C} lines`, cx, cy - 12, { weight: "600", fill: T_("--ink-2") });
+  text(ctx, "most recently used on top", cx + cw, cy - 12, { size: "--fs-xs", fill: T_("--ink-3"), align: "right" });
+  for (let i = 0; i < V.C; i++) box(ctx, cx, cy + i * slotH + 1, cw, slotH - 2, T_("--surface-1"), T_("--grid"));
+  const step = Math.min(64, (cw - 80) / LINE);
+  const slot = (line, x, y, alpha, stroke) => {
+    ctx.save(); ctx.globalAlpha = alpha;
+    box(ctx, x, y + 1, cw, slotH - 2, T_("--surface-2"), stroke ?? T_("--grid"), stroke ? 2 : 1);
+    text(ctx, `line ${line}`, x + 10, y + slotH / 2, { size: "--fs-xs", weight: "600", base: "middle" });
+    lineCells(line, V.stored).forEach(([r, c], j) => {
+      const used = lastRead && lastRead.r === r && lastRead.c === c;
+      text(ctx, `[${r}][${c}]`, x + 70 + j * step, y + slotH / 2, { size: "--fs-xs", mono: true, weight: used ? "600" : "", fill: used ? hi : seen.has(`${r},${c}`) ? T_("--ink-1") : T_("--ink-3"), base: "middle" });
+    });
+    ctx.restore();
+  };
+  const sw = (w - 24 - 3 * (LINES - 1)) / (N * N);
+  if (now && glide) {
+    now.cache.forEach((line, i) => {
+      const from = prev.indexOf(line), toY = cy + i * slotH;
+      if (from >= 0) slot(line, cx, cy + from * slotH + (toY - cy - from * slotH) * e, 1, i === 0 ? (now.hit ? HIT : MISS) : null);
+    });
+    if (!now.hit) {
+      /* the line coming up from memory: from its place in the strip to the top slot */
+      const lx = 12 + now.line * (LINE * sw + 3), fx = lx + (cx - lx) * e, fy = stripY + (cy - stripY) * e;
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * e;
+      box(ctx, fx, fy + 1, LINE * sw + (cw - LINE * sw) * e, slotH - 2, T_("--surface-2"), MISS, 2);
+      text(ctx, `line ${now.line}`, fx + 6, fy + slotH / 2, { size: "--fs-xs", weight: "600", base: "middle" });
+      ctx.restore();
+      /* the oldest line drops out of the bottom of the cache and fades */
+      if (now.evicted !== null) {
+        slot(now.evicted, cx, cy + (V.C - 1 + e) * slotH, 1 - e, MISS);
+        text(ctx, `line ${now.evicted} pushed out`, cx + cw, cy + (V.C + e) * slotH + 12, { size: "--fs-xs", weight: "600", fill: MISS, align: "right" });
+      }
+    }
+  } else {
+    prev.forEach((line, i) => slot(line, cx, cy + i * slotH, 1, i === 0 && lastRead ? (lastRead.hit ? HIT : MISS) : null));
+    if (lastRead && lastRead.evicted !== null && !now) text(ctx, `line ${lastRead.evicted} pushed out`, cx, cy + V.C * slotH + 13, { size: "--fs-xs", weight: "600", fill: MISS });
+  }
+
+  /* memory */
+  text(ctx, `Memory, in address order: ${N * N} values in lines of ${LINE}`, 12, stripY - 10, { weight: "600", fill: T_("--ink-2") });
+  for (let a = 0; a < N * N; a++) {
+    const l = Math.floor(a / LINE), x = 12 + a * sw + l * 3, [r, c] = cellAt(a);
+    box(ctx, x, stripY, sw - 1, 24, fillOf(`${r},${c}`));
+    if (a % LINE === 0) text(ctx, String(l), x + (LINE * sw) / 2, stripY + 36, { size: "--fs-xs", fill: T_("--ink-3"), align: "center", base: "middle" });
+  }
+  if (now && !now.hit && glide) box(ctx, 12 + now.line * (LINE * sw + 3) - 2, stripY - 2, LINE * sw + 3, 28, null, MISS, 2);
+
+  /* time */
+  if (V.timebar === "on") {
+    const full = N * N * MISS_COST, bw = w - 24, u = bw / full;
+    const spent = done.reduce((t, s) => t + (s.hit ? HIT_COST : MISS_COST), 0);
+    const part = now ? (now.hit ? HIT_COST : MISS_COST) * Math.min(1, V.t) : 0;
+    text(ctx, "Time", 12, timeY - 8, { weight: "600", fill: T_("--ink-2") });
+    text(ctx, `${Math.round(spent + part)} units`, 12 + bw, timeY - 8, { size: "--fs-xs", mono: true, weight: "600", align: "right" });
+    box(ctx, 12, timeY, bw, 20, T_("--surface-2"));
+    let x = 12;
+    for (const s of done) { const ww = (s.hit ? HIT_COST : MISS_COST) * u; box(ctx, x, timeY, Math.max(0.5, ww - (s.hit ? 0 : 0.6)), 20, s.hit ? HIT : MISS); x += ww; }
+    if (now) box(ctx, x, timeY, part * u, 20, now.hit ? HIT : MISS);
+    text(ctx, `a hit 1 unit, a miss 10 (drawn so a hit stays visible; on a real CPU a miss to memory costs 50 to 100 hits). The full bar is ${N * N} misses.`,
+      12, timeY + 36, { size: "--fs-xs", fill: T_("--ink-3") });
+  }
+  const end = steps.at(-1);
+  text(ctx, `Reads ${V.k} of ${N * N} · hits ${V.k ? steps[V.k - 1].hits : 0} · misses ${V.k ? steps[V.k - 1].misses : 0}` + (V.k >= N * N ? ` · finished in ${end.hits * HIT_COST + end.misses * MISS_COST} units` : ""),
+    12, timeY + (V.timebar === "on" ? 58 : 4), { size: "--fs-xs", mono: true, fill: T_("--ink-2") });
+  document.getElementById("cv").textContent = V.C;
+}
+
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, paint, steps: () => steps };
+</script>
+</body>
+</html>

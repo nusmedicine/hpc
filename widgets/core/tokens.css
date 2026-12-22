@@ -350,6 +350,14 @@
   --c-decode:      var(--series-3);  /* the decode stage                        */
   --c-execute:     var(--series-2);  /* the execute stage                       */
 
+  /* The two outcomes of one test, is the line a read needs in the cache:
+     not arms anybody chose (--c-group-a/b) and not events in the
+     statistical sense (--c-event). Added 2026-12-22 for cache (hpc slot 6),
+     on the mock's call 7. Aqua and orange: far apart on the wheel, and
+     neither is the violet --c-highlight that marks the read just made. */
+  --c-hit:         var(--series-3);  /* the line was in the cache             */
+  --c-miss:        var(--series-2);  /* it was not, and was copied in         */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */
