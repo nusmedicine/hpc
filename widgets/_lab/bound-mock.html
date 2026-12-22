@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · bound — compute-bound and I/O-bound tasks</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; max-width: 780px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>bound · compute-bound and I/O-bound tasks</h1>
+  <p class="note">
+    <b>The misconception.</b> A faster drive makes a program faster. It shortens only the time the program spends
+    waiting for data. A program that spends most of its time computing barely changes when its file moves from a hard
+    disk to RAM; one that spends most of its time reading gets many times faster. The way to tell which you have is the
+    test the notebook runs: time it with the file on each.
+  </p>
+  <p class="note">
+    <b>The figure.</b> A program reads a 1 GB file in eight 128 MB chunks and works on each chunk after reading it. The
+    same program runs three times at once, the file on a hard disk, an SSD and in RAM (<code>/dev/shm</code>), on one
+    clock. Each run has two rows: what the drive is doing and what the CPU is doing, so the time the CPU sits idle
+    waiting is visible as a gap. The canvas is drawn at the 770 px the widget's stage gives.
+  </p>
+  <p class="note"><b>Teach it like this.</b> Work per chunk 0.1 s, Run: the RAM run finishes long before the hard disk
+    one, and the hard disk run's CPU row is mostly gaps. That is I/O-bound. Set the work to 2 s and Run: the three runs
+    nearly tie, because each CPU row is nearly solid. That is compute-bound, and a faster drive would not help. Then Read ahead on: the drive fetches the next chunk while the CPU works on this one, and at 2 s even the hard
+    disk run keeps up, because the reading now hides behind the computing.</p>
+
+  <div class="rail">
+    <div class="fld"><label>Work per chunk (CPU seconds)</label><div class="seg" id="work"></div></div>
+    <div class="fld"><label>Read ahead</label><div class="seg" id="ahead"></div></div>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>The comparison</td><td>A · one run at a time, a Drive control to switch (the notebook's two runs) &nbsp;·&nbsp; B · all three drives in lanes on one clock</td>
+      <td>B. The question is always "how much faster", and a race answers it without remembering the last run. The lanes finish together or far apart, which is the verdict</td></tr>
+    <tr><td>2</td><td>Drives</td><td>hard disk 150 MB/s and 8 ms a read; SSD 2 GB/s and 0.1 ms; RAM (<code>/dev/shm</code>) 10 GB/s</td>
+      <td>As stated: inside the notebook's table, an NVMe SSD (a SATA one is about 500 MB/s, said on the figure), and RAM as a program reading a file from <code>/dev/shm</code> sees it, not the memory bus's peak</td></tr>
+    <tr><td>3</td><td>The file</td><td>1 GB in eight 128 MB chunks</td>
+      <td>As stated. Eight is few enough to see each chunk, and 1 GB is the notebook's <code>dd</code> size</td></tr>
+    <tr><td>4</td><td>Work per chunk</td><td>five settings, 0.01, 0.1, 0.5, 2 and 10 CPU seconds</td>
+      <td>As stated, default 0.1. Plain times, not examples like "count letters", which would tie the widget to one program. A chunk takes 0.86 s to read from the hard disk, so the settings run from far below that to far above</td></tr>
+    <tr><td>5</td><td>Read ahead</td><td>off / on: the drive reads the next chunk while the CPU works on this one (one chunk ahead)</td>
+      <td>Yes, off by default. It makes "bound" exact: with it on, the run takes about as long as the slower of reading and computing, so the slower one is what the task is bound by. It is what buffered and asynchronous reads do</td></tr>
+    <tr><td>6</td><td>Two rows per run</td><td>the drive's row and the CPU's row, an idle CPU left empty</td>
+      <td>Yes. The empty stretches in the CPU row are the waiting the notebook talks about, and they are the thing a faster drive removes</td></tr>
+    <tr><td>7</td><td>The verdict</td><td>a sentence when the runs end: the speed-up from hard disk to RAM, and the share of the hard disk run the CPU spent waiting, named I/O-bound when that is over half, compute-bound otherwise</td>
+      <td>As stated; and the same in readout tiles in the widget (each run's time, the speed-up, the CPU's busy share)</td></tr>
+    <tr><td>8</td><td>Motion</td><td>the three runs revealed on one clock, the slowest taking about 8 s at Normal whatever its real length, with Slow and Fast</td>
+      <td>As stated. Real time would make 10 s chunks take 80 s to watch. The clock is a scale, said on the figure (the time axis is in seconds of the run)</td></tr>
+    <tr><td>9</td><td>Colours</td><td>two new roles: <code>--c-io</code> (the drive reading) and <code>--c-compute</code> (the CPU working)</td>
+      <td>As stated. Neither is a hit or a miss, and the drives are told apart by their lane label, not colour</td></tr>
+    <tr><td>10</td><td>Title</td><td>A · "Compute-Bound and I/O-Bound Tasks: When Faster Storage Helps" &nbsp;·&nbsp; B · "Storage Speed and Run Time: Compute-Bound and I/O-Bound Tasks" &nbsp;·&nbsp; C · "I/O-Bound and Compute-Bound Programs"</td>
+      <td>A: the two terms the notebook defines, then the question the widget answers</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+
+/* the drives: bandwidth in MB/s and the wait before each read starts, in s */
+const DRIVES = [
+  { name: "Hard disk", bw: 150, lat: 0.008, spec: "150 MB/s, 8 ms a read" },
+  { name: "SSD", bw: 2000, lat: 0.0001, spec: "2 GB/s, 0.1 ms a read" },
+  { name: "RAM (/dev/shm)", bw: 10000, lat: 0, spec: "10 GB/s" },
+];
+const CHUNKS = 8, CHUNK_MB = 128;
+const readTime = (d) => d.lat + CHUNK_MB / d.bw;
+const WORK = [0.01, 0.1, 0.5, 2, 10];
+const IO = "--series-2", CPU = "--series-1";
+
+/* when each chunk is read and worked on. Without read ahead the two alternate;
+   with it the drive may read chunk i+1 once the CPU has started on chunk i. */
+function schedule(d, work, ahead) {
+  const r = readTime(d), out = [];
+  let driveFree = 0, cpuFree = 0;
+  for (let i = 0; i < CHUNKS; i++) {
+    const rs = ahead ? Math.max(driveFree, i ? out[i - 1].cs : 0) : cpuFree;
+    const re = rs + r, cs = Math.max(re, cpuFree), ce = cs + work;
+    out.push({ rs, re, cs, ce }); driveFree = re; cpuFree = ce;
+  }
+  return out;
+}
+
+const V = { work: "0.1", ahead: "off", speed: "normal", t: 0, playing: false };
+const SPEED = { slow: 0.5, normal: 1, fast: 2.5 }, WATCH_S = 8;
+let runs = [];
+function rebuild() {
+  runs = DRIVES.map((d) => { const s = schedule(d, Number(V.work), V.ahead === "on"); return { d, s, T: s.at(-1).ce }; });
+}
+const Tmax = () => Math.max(...runs.map((r) => r.T));
+
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => { V.t = 0; V.playing = false; rebuild(); paint(); };
+seg("work", WORK.map((w) => [String(w), String(w)]), "work", restart);
+seg("ahead", [["off", "Off"], ["on", "On"]], "ahead", restart);
+seg("speed", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "speed");
+document.getElementById("run").onclick = () => { if (V.t >= Tmax()) V.t = 0; V.playing = !V.playing; };
+document.getElementById("reset").onclick = restart;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (V.playing) {
+    V.t = Math.min(Tmax(), V.t + (dt / 1000) * SPEED[V.speed] * (Tmax() / WATCH_S));
+    if (V.t >= Tmax()) V.playing = false;
+    paint();
+  }
+  document.getElementById("run").textContent = V.playing ? "Pause" : V.t >= Tmax() ? "Replay" : V.t > 0 ? "Resume" : "Run";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+const secs = (s) => (s < 1 ? `${s.toFixed(2)} s` : s < 100 ? `${s.toFixed(1)} s` : `${Math.round(s)} s`);
+function ticks(max) {
+  const raw = max / 6, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw);
+  const out = []; for (let v = 0; v <= max + 1e-9; v += step) out.push(+v.toFixed(6)); return out;
+}
+
+function paint() {
+  const { ctx, w } = setup(480);
+  const T = Tmax(), t = V.t, ended = t >= T - 1e-9, started = t > 0;
+  const lx = 12, ax = 176, aw = w - ax - 96, X = (s) => ax + (s / T) * aw;
+  /* the sentence */
+  const work = Number(V.work);
+  if (!started) {
+    text(ctx, `Read a 1 GB file in ${CHUNKS} chunks of ${CHUNK_MB} MB, working ${secs(work)} on each, with the file on three drives.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, V.ahead === "on" ? "Read ahead is on: the drive reads the next chunk while the CPU works on this one." : "Each chunk is read, then worked on, then the next is read.", lx, 46, { fill: T_("--ink-2") });
+  } else if (!ended) {
+    text(ctx, `${secs(t)} into the runs`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, "An empty stretch in a CPU row is the CPU waiting for the drive.", lx, 46, { fill: T_("--ink-2") });
+  } else {
+    const hdd = runs[0], ram = runs[2], busy = (CHUNKS * work) / hdd.T, x = hdd.T / ram.T;
+    text(ctx, `Hard disk ${secs(hdd.T)}, RAM ${secs(ram.T)}: moving the file to RAM made it ${x.toFixed(x < 2 ? 2 : 1)}× faster.`, lx, 24, { size: "--fs-md", weight: "600" });
+    text(ctx, busy < 0.5 ? `On the hard disk the CPU waited ${Math.round(100 * (1 - busy))}% of the time: this task is I/O-bound.`
+      : `On the hard disk the CPU was busy ${Math.round(100 * busy)}% of the time: this task is compute-bound.`, lx, 46, { fill: T_("--ink-2") });
+  }
+  /* time axis */
+  const top = 86;
+  ticks(T).forEach((v) => {
+    const x = X(v); ctx.strokeStyle = T_("--grid"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + 3 * 104 - 14); ctx.stroke();
+    text(ctx, `${v} s`, x, top - 8, { size: "--fs-xs", fill: T_("--ink-3"), align: "center" });
+  });
+  /* the three runs */
+  runs.forEach((run, k) => {
+    const y = top + 8 + k * 104;
+    text(ctx, run.d.name, lx, y + 14, { weight: "600" });
+    text(ctx, run.d.spec, lx, y + 30, { size: "--fs-xs", fill: T_("--ink-3") });
+    text(ctx, `${secs(readTime(run.d))} to read a chunk`, lx, y + 44, { size: "--fs-xs", fill: T_("--ink-3") });
+    [["drive", y + 4], ["CPU", y + 40]].forEach(([nm, ry]) => {
+      box(ctx, ax, ry, aw, 28, T_("--surface-2"));
+      text(ctx, nm, ax - 8, ry + 14, { size: "--fs-xs", fill: T_("--ink-3"), align: "right", base: "middle" });
+    });
+    run.s.forEach((c, i) => {
+      const seg2 = (s, e, ry, tone, lab) => {
+        if (t <= s) return; const e2 = Math.min(e, t), x0 = X(s), x1 = X(e2);
+        box(ctx, x0, ry, Math.max(0.8, x1 - x0 - (x1 - x0 > 3 ? 1 : 0)), 28, T_(tone));
+        if (x1 - x0 > 16) text(ctx, lab, (x0 + x1) / 2, ry + 14, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), align: "center", base: "middle" });
+      };
+      seg2(c.rs, c.re, y + 4, IO, String(i + 1));
+      seg2(c.cs, c.ce, y + 40, CPU, String(i + 1));
+    });
+    const done = t >= run.T - 1e-9, busyNow = run.s.reduce((a, c) => a + Math.max(0, Math.min(c.ce, t) - c.cs), 0);
+    text(ctx, done ? secs(run.T) : started ? "…" : "", ax + aw + 10, y + 26, { size: "--fs-md", weight: "700", mono: true });
+    if (started) text(ctx, `CPU busy ${Math.round((100 * busyNow) / Math.max(1e-9, Math.min(t, run.T)))}%`, ax + aw + 10, y + 46, { size: "--fs-xs", fill: T_("--ink-2") });
+  });
+  /* now */
+  if (started && !ended) { const x = X(t); ctx.strokeStyle = T_("--c-highlight"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top - 2); ctx.lineTo(x, top + 3 * 104 - 12); ctx.stroke(); }
+  /* key and notes */
+  const ky = top + 3 * 104 + 10;
+  box(ctx, lx, ky, 12, 12, T_(IO)); text(ctx, "the drive reading a chunk", lx + 18, ky + 6, { size: "--fs-xs", base: "middle" });
+  box(ctx, lx + 190, ky, 12, 12, T_(CPU)); text(ctx, "the CPU working on it", lx + 208, ky + 6, { size: "--fs-xs", base: "middle" });
+  text(ctx, "empty: the CPU waiting", lx + 370, ky + 6, { size: "--fs-xs", fill: T_("--ink-3"), base: "middle" });
+  text(ctx, "Played faster than real time: the axis is seconds of the run.", lx, ky + 32, { size: "--fs-xs", fill: T_("--ink-3") });
+  text(ctx, "The SSD is an NVMe one; a SATA SSD reads about 500 MB/s. RAM is as a program reading a file from /dev/shm sees it.", lx, ky + 47, { size: "--fs-xs", fill: T_("--ink-3") });
+}
+
+rebuild();
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, runs: () => runs, paint };
+</script>
+</body>
+</html>

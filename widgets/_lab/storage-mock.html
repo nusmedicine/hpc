@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · storage — bandwidth, latency and IOPS</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; max-width: 780px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>storage · bandwidth, latency and IOPS</h1>
+  <p class="note">
+    <b>The misconception.</b> A drive's MB/s tells you how fast your data will load. Every read first waits for the
+    drive's latency before any data moves, so a task made of many small reads is limited by how many reads the drive
+    can start each second (its IOPS), not by its MB/s. A hard disk reading 1 GB in random 4 KB blocks manages about
+    0.5 MB/s, against 140 MB/s reading the same 1 GB in order. For precision medicine this is the cost of a cohort kept
+    as millions of small files, or of random lookups into a large one.
+  </p>
+  <p class="note">
+    <b>The figure.</b> No animation: it is a function of the two controls. Each drive gets a bar split into time spent
+    waiting (latency, once per read) and time spent moving data (size ÷ speed), the sum written under it, and the
+    speed actually achieved. Under the three, a chart of achieved speed against block size for every drive, in order
+    and at random, the current block size marked. The drives are the same three, with the same figures, as in
+    <code>bound-mock.html</code>. Drawn at the widget stage's 770 px.
+  </p>
+  <p class="note"><b>Teach it like this.</b> Random, 4 KB: the hard disk spends 99.7% of 35 minutes waiting and reaches
+    0.5 MB/s, about 125 reads a second, the IOPS in the notebook's table. The SSD reaches 40 MB/s, still far below its
+    2 GB/s. Switch to In order: the hard disk is back near its 150 MB/s, because it waits once and then streams. Back to
+    Random and raise the block size: each step multiplies the data moved per wait, and the chart shows each drive's
+    curve bending up to its rated speed at the block size where waiting and moving take equal time (latency × speed:
+    1.2 MB for the hard disk, 200 KB for the SSD). That is why <code>dd</code> is run with <code>bs=1G</code>.</p>
+
+  <div class="rail">
+    <div class="fld"><label>Block size (bytes per read)</label><div class="seg" id="bs"></div></div>
+    <div class="fld"><label>Order</label><div class="seg" id="order"></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>The model</td><td>time = reads × (latency + 2 µs) + size ÷ speed at random; in order the latency is paid once and the drive streams the rest, so time = latency + reads × 2 µs + size ÷ speed. The 2 µs is the system call every read makes, on any drive</td>
+      <td>As stated. It is the textbook access-time model, and it gives the notebook's table back: about 125 random reads a second for the hard disk, 10,000 for the SSD</td></tr>
+    <tr><td>2</td><td>Drives</td><td>hard disk 150 MB/s, 8 ms; SSD (NVMe) 2 GB/s, 0.1 ms; RAM (<code>/dev/shm</code>) 10 GB/s, 0.1 µs</td>
+      <td>As stated, the same as the bound widget, so the two agree</td></tr>
+    <tr><td>3</td><td>Amount read</td><td>1 GB</td>
+      <td>As stated: the notebook's <code>dd</code> size</td></tr>
+    <tr><td>4</td><td>Block size</td><td>4 KB, 64 KB, 1 MB, 16 MB, 256 MB, 1 GB</td>
+      <td>As stated, default 4 KB, a common file-system block and the size IOPS figures are quoted at</td></tr>
+    <tr><td>5</td><td>Order</td><td>In order / Random</td>
+      <td>As stated, default Random, so the widget opens on the case the MB/s figure gets wrong</td></tr>
+    <tr><td>6</td><td>The bars</td><td>A · each drive's bar its own 100%, split waiting / moving, the times written &nbsp;·&nbsp; B · one shared time scale &nbsp;·&nbsp; C · a shared log scale</td>
+      <td>A. The times run from 0.1 s to 35 minutes, so on a shared linear scale the SSD and RAM vanish, and a log scale hides the split. What matters per drive is which part dominates, and the written sum gives the size</td></tr>
+    <tr><td>7</td><td>The chart</td><td>achieved speed against block size, both log scales, a solid line at random and a dashed one in order for each drive, the current block size a vertical line, each drive's bend (latency × speed) marked</td>
+      <td>Yes. It is the whole widget at once: the gap between the lines is the cost of random access, and it closes past the bend</td></tr>
+    <tr><td>8</td><td>IOPS</td><td>reads a second, written for each drive</td>
+      <td>Yes: it is a column of the notebook's table, and here it is something the student computes, not a spec</td></tr>
+    <tr><td>9</td><td>Reads in flight</td><td>A · left out, said on the figure &nbsp;·&nbsp; B · a control (1, 4, 32 at once)</td>
+      <td>A. An SSD's rated hundreds of thousands of IOPS needs many reads in flight at once; one at a time it manages about 10,000. Worth one sentence, not a third control</td></tr>
+    <tr><td>10</td><td>The command</td><td>under the bars, the <code>dd</code> line that makes the in-order read: <code>dd if=data of=/dev/null bs=4K iflag=direct</code></td>
+      <td>Yes, in order only (dd reads in order). It ties the block size to the command the student has run</td></tr>
+    <tr><td>11</td><td>Colours</td><td>two new roles, <code>--c-wait</code> (latency) and <code>--c-transfer</code> (data moving); on the chart the drives in <code>--c-group-a/b/c</code> (blue, yellow, green), clear of the violet that marks the block size</td>
+      <td>As stated. The drives are arms of a comparison the reader chose, which is what the group roles mean</td></tr>
+    <tr><td>12</td><td>Title</td><td>A · "Storage Performance: Bandwidth, Latency and IOPS" &nbsp;·&nbsp; B · "Reading from Storage: Block Size and Access Order"</td>
+      <td>A: the three terms the notebook defines</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+
+/* bandwidth in MB/s, latency in s; the same three drives as bound-mock */
+const DRIVES = [
+  { name: "Hard disk", bw: 150, lat: 8e-3, spec: "150 MB/s, 8 ms a read", tone: "--c-group-a" },
+  { name: "SSD", bw: 2000, lat: 1e-4, spec: "2 GB/s, 0.1 ms a read", tone: "--c-group-b" },
+  { name: "RAM (/dev/shm)", bw: 10000, lat: 1e-7, spec: "10 GB/s, 0.1 µs a read", tone: "--c-group-c" },
+];
+const SYSCALL = 2e-6, TOTAL_MB = 1024;
+const BLOCKS = [[4 / 1024, "4 KB"], [64 / 1024, "64 KB"], [1, "1 MB"], [16, "16 MB"], [256, "256 MB"], [1024, "1 GB"]];
+const WAIT = "--series-2", MOVE = "--series-3";
+
+/* the time to read TOTAL_MB in blocks of `mb`, split into waiting and moving */
+function cost(d, mb, random) {
+  const n = Math.ceil(TOTAL_MB / mb), move = TOTAL_MB / d.bw;
+  const wait = random ? n * (d.lat + SYSCALL) : d.lat + n * SYSCALL;
+  return { n, wait, move, t: wait + move, mbps: TOTAL_MB / (wait + move), iops: n / (wait + move) };
+}
+
+const V = { bs: "0", order: "random" };
+function seg(id, items, key) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); paint(); };
+  sync();
+}
+seg("bs", BLOCKS.map(([, l], i) => [String(i), l]), "bs");
+seg("order", [["seq", "In order"], ["random", "Random"]], "order");
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+const time = (s) => (s < 1e-3 ? `${(s * 1e6).toFixed(1)} µs` : s < 1 ? `${(s * 1e3).toFixed(s < 0.01 ? 2 : 1)} ms` : s < 60 ? `${s.toFixed(s < 10 ? 2 : 1)} s` : s < 3600 ? `${(s / 60).toFixed(1)} min` : `${(s / 3600).toFixed(1)} h`);
+const speed = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} GB/s` : m >= 10 ? `${Math.round(m)} MB/s` : `${m.toFixed(m < 1 ? 2 : 1)} MB/s`);
+const bytes = (mb) => (mb >= 1024 ? `${mb / 1024} GB` : mb >= 1 ? `${+mb.toPrecision(3)} MB` : `${Math.round(mb * 1024)} KB`);
+const count = (n) => n.toLocaleString("en-US");
+
+function paint() {
+  const { ctx, w } = setup(656);
+  const [mb, bl] = BLOCKS[Number(V.bs)], random = V.order === "random", n = Math.ceil(TOTAL_MB / mb);
+  text(ctx, `Read 1 GB in ${bl} blocks, ${random ? "in random order" : "in order"}: ${count(n)} read${n === 1 ? "" : "s"}.`, 12, 24, { size: "--fs-md", weight: "600" });
+  text(ctx, random ? "Every read waits for the drive's latency before its data starts to move."
+    : "In order, the drive waits once and then streams; each read still costs a system call.", 12, 46, { fill: T_("--ink-2") });
+
+  /* each drive: a bar split waiting / moving, its own 100% */
+  const lx = 12, bx = 150, bw = w - bx - 130;
+  DRIVES.forEach((d, k) => {
+    const c = cost(d, mb, random), y = 76 + k * 74;
+    text(ctx, d.name, lx, y + 12, { weight: "600" });
+    text(ctx, d.spec, lx, y + 28, { size: "--fs-xs", fill: T_("--ink-3") });
+    const fw = (c.wait / c.t) * bw;
+    box(ctx, bx, y, fw, 22, T_(WAIT)); box(ctx, bx + fw, y, bw - fw, 22, T_(MOVE));
+    const pc = (100 * c.wait) / c.t, pct = (v) => (v > 99 && v < 100) || (v > 0 && v < 1) ? v.toFixed(1) : String(Math.round(v)), pw = pct(pc), pm = pct(100 - pc);
+    if (fw > 70) text(ctx, `waiting ${pw}%`, bx + 6, y + 11, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), base: "middle" });
+    if (bw - fw > 80) text(ctx, `moving ${pm}%`, bx + bw - 6, y + 11, { size: "--fs-xs", weight: "600", fill: T_("--surface-1"), align: "right", base: "middle" });
+    const waitTxt = random ? `${count(c.n)} × ${time(d.lat + SYSCALL)} = ${time(c.wait)} waiting` : `${time(d.lat)} + ${count(c.n)} × 2 µs = ${time(c.wait)} waiting`;
+    /* moving is always 1 GB ÷ the drive's speed; said once, under the three */
+    text(ctx, `${waitTxt} + ${time(c.move)} moving = ${time(c.t)}`, bx, y + 38, { size: "--fs-xs", mono: true, fill: T_("--ink-2") });
+    text(ctx, speed(c.mbps), w - 12, y + 14, { size: "--fs-md", weight: "700", mono: true, align: "right" });
+    text(ctx, `${c.iops >= 100 ? count(Math.round(c.iops)) : c.iops.toFixed(1)} reads a second`, w - 12, y + 32, { size: "--fs-xs", fill: T_("--ink-2"), align: "right" });
+  });
+  const cy0 = 76 + 3 * 74 + 14;
+  text(ctx, "Moving the data takes 1 GB ÷ the drive's speed, however it is read.", lx, cy0 - 20, { size: "--fs-xs", fill: T_("--ink-2") });
+  text(ctx, random ? "dd reads only in order; random reads are what a database or an index lookup makes."
+    : `The same read as a command: dd if=data of=/dev/null bs=${bl.replace(" ", "")} iflag=direct`, lx, cy0 - 4, { size: "--fs-xs", mono: !random, fill: T_("--ink-2") });
+
+  /* the chart: speed achieved against block size, log–log */
+  const px = 70, pw = w - px - 120, py = cy0 + 34, ph = 210;
+  const xs = BLOCKS.map(([m]) => m), lxs = (m) => px + ((Math.log2(m) - Math.log2(xs[0])) / (Math.log2(xs.at(-1)) - Math.log2(xs[0]))) * pw;
+  const yLo = 0.1, yHi = 20000, Y = (m) => py + ph - ((Math.log10(m) - Math.log10(yLo)) / (Math.log10(yHi) - Math.log10(yLo))) * ph;
+  text(ctx, "Speed achieved against block size", px, py - 12, { weight: "600", fill: T_("--ink-2") });
+  [0.1, 1, 10, 100, 1000, 10000].forEach((v) => {
+    ctx.strokeStyle = T_("--grid"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, Y(v)); ctx.lineTo(px + pw, Y(v)); ctx.stroke();
+    text(ctx, speed(v), px - 6, Y(v), { size: "--fs-xs", fill: T_("--ink-3"), align: "right", base: "middle" });
+  });
+  BLOCKS.forEach(([m, l]) => text(ctx, l, lxs(m), py + ph + 14, { size: "--fs-xs", fill: T_("--ink-3"), align: "center" }));
+  const xc = lxs(mb);
+  ctx.strokeStyle = T_("--c-highlight"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xc, py); ctx.lineTo(xc, py + ph); ctx.stroke();
+  DRIVES.forEach((d) => {
+    for (const rnd of [false, true]) {
+      ctx.strokeStyle = T_(d.tone); ctx.lineWidth = rnd ? 2.5 : 1.5; ctx.setLineDash(rnd ? [] : [5, 4]); ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const m = xs[0] * (xs.at(-1) / xs[0]) ** (i / 120), c = cost(d, m, rnd), X = lxs(m), Yv = Y(c.mbps); i ? ctx.lineTo(X, Yv) : ctx.moveTo(X, Yv); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    const c = cost(d, mb, random);
+    ctx.beginPath(); ctx.arc(xc, Y(c.mbps), 5, 0, Math.PI * 2); ctx.fillStyle = T_(d.tone); ctx.fill();
+    /* the bend: where waiting and moving take equal time */
+    const knee = d.lat * d.bw;
+    if (knee >= xs[0] && knee <= xs.at(-1)) {
+      const kc = cost(d, knee, true); ctx.beginPath(); ctx.arc(lxs(knee), Y(kc.mbps), 3.5, 0, Math.PI * 2); ctx.strokeStyle = T_(d.tone); ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    text(ctx, d.name, px + pw + 8, Y(cost(d, xs.at(-1), true).mbps), { size: "--fs-xs", weight: "600", fill: T_(d.tone), base: "middle" });
+  });
+  const ky = py + ph + 34;
+  text(ctx, "solid: random · dashed: in order · open dot: the block size where waiting and moving take equal time (latency × speed)", px, ky, { size: "--fs-xs", fill: T_("--ink-2") });
+  text(ctx, "An SSD's rated hundreds of thousands of IOPS need many reads in flight at once; one at a time it manages about 10,000.", px, ky + 16, { size: "--fs-xs", fill: T_("--ink-3") });
+}
+
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, cost, DRIVES, BLOCKS };
+</script>
+</body>
+</html>

@@ -186,6 +186,12 @@ export function readTokens() {
     fromL2: v("--c-from-l2"),
     fromL3: v("--c-from-l3"),
     fromRam: v("--c-from-ram"),
+    /* what a program reading a file is doing: the drive reading, or the CPU working */
+    io: v("--c-io"),
+    compute: v("--c-compute"),
+    /* the two parts of a read's time */
+    wait: v("--c-wait"),
+    transfer: v("--c-transfer"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

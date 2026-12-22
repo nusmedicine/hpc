@@ -36,6 +36,8 @@ const SCRIPTS = [
   "widgets/_lab/hierarchy-verify.mjs", // read costs, every Read by read setting replayed against a second hierarchy, the effects it teaches, Many reads' proportions (widget 6)
   "widgets/_lab/cache-verify.mjs", // addresses, lines, the cache replayed against a second LRU, the miss counts it teaches (widget 7)
   "widgets/_lab/simd-verify.mjs", // lane counts, both sums for every setting, each value added once, the float totals by hand (widget 5)
+  "widgets/_lab/bound-verify.mjs", // every chunk's read and work against the ordering rules, totals against closed forms, the speed-ups taught (widget 8)
+  "widgets/_lab/storage-verify.mjs", // waiting and moving for every drive, block and order, monotone in block size, the IOPS taught (widget 9)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

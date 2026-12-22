@@ -94,6 +94,34 @@
       ],
       "arc": 7,
       "status": "draft"
+    },
+    {
+      "slug": "bound",
+      "title": "Compute-Bound and I/O-Bound Tasks",
+      "blurb": "Faster storage reduces only the time spent reading data, so it speeds up I/O-bound tasks but not compute-bound ones.",
+      "course": "HPC",
+      "topics": [
+        "storage",
+        "I/O-bound",
+        "compute-bound",
+        "data movement"
+      ],
+      "arc": 8,
+      "status": "draft"
+    },
+    {
+      "slug": "storage",
+      "title": "Storage Performance: Bandwidth, Latency and IOPS",
+      "blurb": "Each read incurs a fixed latency, so many small reads achieve far less than a storage device's rated bandwidth.",
+      "course": "HPC",
+      "topics": [
+        "storage",
+        "latency",
+        "bandwidth",
+        "IOPS"
+      ],
+      "arc": 9,
+      "status": "draft"
     }
   ]
 }

@@ -22,6 +22,8 @@ widget teaches the real system rather than an invented one (prd §5).
 | 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
 | 6 | `hierarchy` | The Memory Hierarchy: Levels, Hits and Misses | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 | 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
+| 8 | `bound` | Compute-Bound and I/O-Bound Tasks | 04 Storage · Data Movement | draft 2026-12-22 |
+| 9 | `storage` | Storage Performance: Bandwidth, Latency and IOPS | 04 Storage · Data Movement | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -471,4 +473,121 @@ never mattered (2026-12-22). The default, 4 lines, shows the difference.
   order is where values sit in memory, which a one-dimensional picture
   shows directly.
 
+---
 
+## Slot 8 · `bound` · Compute-Bound and I/O-Bound Tasks
+
+**Notebook.** 04 Storage · Data Movement: compute-bound and I/O-bound tasks,
+and its test of running the same program with its file on a hard disk and
+copied into RAM (`/dev/shm`).
+
+**Misconception.** A faster drive makes a program faster. It shortens only
+the time spent waiting for data. At 0.1 s of work per chunk the CPU waits
+90% of the hard disk run and RAM makes it 8.5× faster; at 2 s it is busy
+70% of the time and RAM makes it 1.4× faster, 1.05× with read ahead.
+
+**What the student does.** Chooses the CPU work each of eight 128 MB
+chunks needs and whether the drive reads ahead, then runs the same program
+with its file on a hard disk, an SSD and in RAM, side by side on one clock.
+Each run has a row for the drive and a row for the CPU, so a CPU waiting is
+an empty stretch. When the runs end, a sentence gives the speed-up from the
+hard disk to RAM and names the task I/O-bound or compute-bound.
+
+**Source.** The schedules in `model.js`, asserted in
+`widgets/_lab/bound-verify.mjs`: for every drive, work and read-ahead
+setting, each chunk read before it is worked on, one read and one piece of
+work at a time, read ahead at most one chunk ahead, totals against their
+closed forms (8(r + c) without read ahead, r + c + 7·max(r, c) with it),
+and the speed-ups the teaching note quotes.
+
+**Design**, from `_lab/bound-mock.html`, every call the recommendation
+(2026-12-22, "Build both"):
+1. all three drives in lanes on one clock, not one run at a time;
+2. hard disk 150 MB/s and 8 ms a read, NVMe SSD 2 GB/s and 0.1 ms, RAM as a
+   file in `/dev/shm` 10 GB/s; shared with `storage` through this model;
+3. a 1 GB file in eight 128 MB chunks;
+4. CPU work per chunk 0.01, 0.1, 0.5, 2 or 10 s, default 0.1;
+5. read ahead, off by default, one chunk ahead;
+6. two rows per run, the drive's and the CPU's;
+7. the verdict: speed-up, and I/O-bound when the CPU waits over half the
+   hard disk run;
+8. the runs revealed on one clock, the slowest about 8 s at Normal;
+9. two colour roles, `--c-io` and `--c-compute`;
+10. the title above.
+
+There is no step button: the runs are one continuous clock. `shown=N` is a
+percentage of the way through the runs.
+
+**Teach it like this.** Work 0.1 s, Run: the RAM run ends long before the
+hard disk one, whose CPU row is mostly empty: I/O-bound. Work 2 s: the runs
+nearly tie, each CPU row nearly solid: compute-bound, and a faster drive
+would not help. Read ahead on: at 2 s even the hard disk keeps up, the
+reading hidden behind the computing.
+
+## Slot 9 · `storage` · Storage Performance: Bandwidth, Latency and IOPS
+
+**Notebook.** 04 Storage · Data Movement: read and write speed, IOPS and
+latency, its table of hard disks, SSDs and RAM, and its `dd` benchmarks
+with `bs=1G`.
+
+**Misconception.** A drive's MB/s tells you how fast your data will load.
+Every read first waits for the drive's latency, so a task made of many
+small reads is limited by IOPS: a hard disk reading 1 GB in random 4 KB
+blocks manages 0.49 MB/s (125 reads a second, 35 minutes, 99.7% of it
+waiting), against 139 MB/s sequentially. For precision medicine this is the
+cost of a cohort kept as millions of small files, or of random lookups.
+
+**What the student does.** Chooses a block size (4 KB to 1 GB) and sequential or
+random access for reading 1 GB. Each drive shows a bar split into
+waiting and moving, the sum written under it, the speed achieved and its
+reads a second. A chart below plots speed achieved against block size for
+every drive and both kinds of access, log–log, with the chosen block size and each
+drive's bend (latency × speed) marked. No animation.
+
+**Source.** The arithmetic in `model.js`, asserted in
+`widgets/_lab/storage-verify.mjs`: for every drive, block and order and a
+fine sweep of block sizes, the parts adding up, random never faster than
+sequential, larger blocks never slower, no drive past its rated speed, waiting
+equal to moving at each bend, and the numbers the teaching note quotes
+(the notebook table's 100 to 200 IOPS for a hard disk, about 10,000 for an
+SSD one read at a time).
+
+**Design**, from `_lab/storage-mock.html`, every call the recommendation
+(2026-12-22, "Build both"):
+1. time = reads × (latency + 2 µs) + size ÷ speed at random; sequentially the
+   latency is paid once;
+2. the drives of `bound`, imported from its model;
+3. 1 GB read;
+4. block sizes 4 KB, 64 KB, 1 MB, 16 MB, 256 MB, 1 GB, default 4 KB;
+5. sequential or random access, default random (the control was "In order"
+   in the mock, renamed to the standard "Sequential");
+6. each drive's bar its own 100%, the times written;
+7. the chart of speed against block size;
+8. reads a second for each drive;
+9. reads in flight left out, said on the figure;
+10. the `dd` command for a sequential read;
+11. two colour roles, `--c-wait` and `--c-transfer`; drives in
+    `--c-group-a/b/c` on the chart;
+12. the title above.
+
+**Teach it like this.** Random, 4 KB: the hard disk spends 99.7% of 35
+minutes waiting, about 125 reads a second; the SSD reaches 38 MB/s of its
+2 GB/s. Sequential: the hard disk is back near 150 MB/s. Random again, and
+raise the block size: each curve bends up to its rated speed where waiting
+and moving take equal time (1.2 MB for the hard disk, about 200 KB for the
+SSD). That is why `dd` is run with `bs=1G`.
+
+From notebook 04, not given a widget: the write benchmarks (the same model
+as reading), and `/dev/shm` itself, which `bound` uses as its RAM drive.
+
+**Notes on the notebook**, for its author:
+- the compute-bound run "from HDD" follows `cp` to `/dev/shm`, which has
+  just read the whole file, so it is likely served from the page cache in
+  RAM; that run would show no difference whatever the program does;
+- the HDD write reads from `/dev/random` and the RAM write from
+  `/dev/zero`: generating random numbers costs CPU time, so the two are not
+  like for like;
+- RAM latency is given as "< 0.1 ms"; it is about 100 ns, a thousand times
+  lower;
+- the last cell names `process_file_io.py` where it means
+  `process_file_compute.py`.

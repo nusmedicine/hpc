@@ -90,7 +90,18 @@ session; move the old one to `docs/archive/` when it stops being current.
    reads begun, `anim.p` how far the last has got, a hit lasting 60 ms and a
    miss 600 ms at Normal (`MS_PER_UNIT` × the read's cost). A driven
    fingerprint state should stop mid-miss to catch the line in flight.
-8. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+8. **`bound` (slot 8) and `storage` (slot 9) DRAFT 2026-12-22**, from
+   notebook 04, designed in `_lab/bound-mock.html` and
+   `_lab/storage-mock.html` (all the calls the recommendation). The drives
+   live in `bound/model.js` and `storage/model.js` imports them. Checks in
+   `_lab/bound-verify.mjs` and `_lab/storage-verify.mjs`. Core gained
+   `--c-io`, `--c-compute`, `--c-wait`, `--c-transfer`. `bound` animates on
+   one clock with no step button (`stepLabel: null`); `shown=N` is a
+   percentage of the run, and a driven state should stop mid-run with read
+   ahead on. `storage` has no animation and no `shown`. Both heights depend
+   on the width (labels move above their rows below 600 px). Awaiting
+   Kenneth's review; no fingerprint states.
+9. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.
 
