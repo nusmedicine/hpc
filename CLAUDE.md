@@ -78,6 +78,8 @@ change.
      an instruction in a CPU (pipelining widget).
    - 2026-12-22: `--c-hit`, `--c-miss`, whether the line a read needs was in
      the cache (cache widget).
+   - 2026-12-22: `--c-from-l1`, `--c-from-l2`, `--c-from-l3`, `--c-from-ram`,
+     which level of the memory hierarchy served a read (hierarchy widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

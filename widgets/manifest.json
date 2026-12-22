@@ -68,6 +68,20 @@
       "status": "draft"
     },
     {
+      "slug": "hierarchy",
+      "title": "The Memory Hierarchy: Levels, Hits and Misses",
+      "blurb": "A read checks L1, L2, L3 and then RAM, so a small fraction of misses can account for most of the access time.",
+      "course": "HPC",
+      "topics": [
+        "memory hierarchy",
+        "CPU caches",
+        "latency",
+        "locality"
+      ],
+      "arc": 6,
+      "status": "draft"
+    },
+    {
       "slug": "cache",
       "title": "CPU Caches: Hits, Misses and Access Order",
       "blurb": "A cache miss waits on memory and brings in a line of neighbours, so the order data is read in sets how long it takes.",

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · hierarchy — one read down the levels, and many reads</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius);
+          padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); }
+  .fld label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button, .act { font: inherit; font-size: var(--fs-sm); padding: 5px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  input[type=range] { width: 130px; }
+  .many { display: contents; }
+  canvas { display: block; width: 100%; max-width: 1000px; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>hierarchy · read by read down the levels, and many reads</h1>
+  <p class="note">
+    <b>The misconception.</b> A cache that answers 95% of reads makes memory about 95% as fast as the cache, and
+    a miss costs a little more than a hit. A read that misses everywhere walks down four levels and costs about
+    a hundred L1 reads. At the defaults the 5 reads in 100 that miss L1 take more than half the time; set L2 and
+    L3 to catch nothing and those 5 make the average almost six times an L1 read.
+  </p>
+  <p class="note">
+    <b>Round 2</b>, after "a bit fast, not sure how to read it to teach". Each press is now one thing you can say
+    out loud, and the figure says it too, in a sentence at the top. <b>One read</b> is seven steps: L1, L2, L3, RAM,
+    the copy back up, then the two reads that hit. Run plays them about a second apart; Next step lets you talk over
+    each. <b>Many reads</b> runs at a quarter of round 1's speed, names each read as it happens, and ends on one
+    sentence: the few misses, and the share of the time they took. Calls 3 and 4 are fixed at their
+    recommendations (each level adds its time; a linear scale) to keep the rail short.
+  </p>
+  <p class="note">
+    <b>Round 4</b>, after "no need for set scenarios: controls I can vary, and explain their effects". The scenario
+    dropdown and the address buttons are gone. <b>Read by read</b> now has four controls, each a lever with one effect
+    to explain: <b>Reads</b> (how many values), <b>Step</b> (how far apart they sit), <b>Read them</b> (once, or a second
+    time through) and <b>Caches</b> (how many lines each level holds). The reads always start at 0x100. On the right,
+    a row of squares per pass shows where each read was served, so a pattern (one miss then fifteen hits; every read a
+    miss) is visible at a glance, with running totals under it.
+  </p>
+  <p class="note"><b>Teach it like this.</b> Step 4 bytes, 4 reads: one trip to RAM, then three L1 hits (spatial
+    locality). Raise Reads to 16: still one trip, because 16 values of 4 bytes are one 64-byte line. Push Step to 32,
+    then 64: a miss every second read, then every read. Back to Step 4 with Reads 16, Read them twice: the second pass
+    is all L1 (temporal locality). Now Step 64, Reads 4, twice: four lines, L1 holds two, so the second pass is served
+    by L2. Reads 8: served by L3. Reads 9: one line more than L3 holds, and every second-pass read goes back to RAM,
+    because the line needed next is always the one just pushed out. Caches large: L3 now holds all nine, and the second pass comes from L3 (L2's eight lines thrash the same way). Then
+    Many reads, Run at the defaults, and finish on the sentence under the bar.</p>
+
+  <div class="rail">
+    <div class="fld"><label>Page</label><div class="seg" id="page"></div></div>
+    <span class="many" id="oneCtl">
+      <div class="fld"><label>Reads <b id="vn"></b></label><input type="range" id="n" min="1" max="16" step="1"></div>
+      <div class="fld"><label>Step between reads, bytes</label><div class="seg" id="stride"></div></div>
+      <div class="fld"><label>Read them</label><div class="seg" id="passes"></div></div>
+      <div class="fld"><label>Caches (lines in L1 · L2 · L3)</label><div class="seg" id="size"></div></div>
+    </span>
+    <span class="many" id="manyCtl">
+      <div class="fld"><label>L1 catches <b id="v1"></b>%</label><input type="range" id="h1" min="50" max="100" step="1"></div>
+      <div class="fld"><label>L2 catches <b id="v2"></b>% of the rest</label><input type="range" id="h2" min="0" max="100" step="5"></div>
+      <div class="fld"><label>L3 catches <b id="v3"></b>% of the rest</label><input type="range" id="h3" min="0" max="100" step="5"></div>
+    </span>
+    <div class="fld"><label>Speed</label><div class="seg" id="speed"></div></div>
+    <div class="fld"><label>Clock</label><div class="seg">
+      <button class="act" id="step">Next step</button><button class="act" id="run">Run</button><button class="act" id="reset">Reset</button></div></div>
+  </div>
+
+  <canvas id="fig"></canvas>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr><td>1</td><td>Scope</td><td>A · the walk-through only &nbsp;·&nbsp; B · walk-through and many reads, two pages &nbsp;·&nbsp; C · also storage (SSD, disk) as levels</td>
+      <td>B. The walk-through says what a hit and a miss are; many reads says what they cost together. Storage is named on the figure with its time but never read from: a trip to disk is a page fault, another lesson</td></tr>
+    <tr><td>2</td><td>Times</td><td>round, typical: L1 1 ns, L2 4 ns, L3 12 ns, RAM 80 ns</td>
+      <td>As stated, said once on the figure as typical, a few ns either way. Within the notebook's ranges, and near current CPUs</td></tr>
+    <tr><td>3</td><td>Cost of a read</td><td>A · each level looked in adds its time (97 ns from RAM) &nbsp;·&nbsp; B · only the level it is found in (80 ns)</td>
+      <td>A. It is the notebook's story (the request is forwarded down) and the textbook average-access-time sum; B hides that a miss is paid at every level</td></tr>
+    <tr><td>4</td><td>Time scale</td><td>A · linear &nbsp;·&nbsp; B · logarithmic</td>
+      <td>A. A log scale makes an 80 ns trip look like twice a 1 ns one, exactly the misconception. The linear bar lets an L1 read be a sliver beside the RAM trip</td></tr>
+    <tr><td>5</td><td>Human scale</td><td>a line under the bar: if one L1 read took a second</td>
+      <td>Yes: L2 4 s, L3 12 s, RAM a minute and a half, an SSD a day, a disk two months</td></tr>
+    <tr><td>6</td><td>Many reads</td><td>three rates (L1, then L2 and L3 of what is left), 100 reads in exact proportion, shuffled by the seed</td>
+      <td>As stated, defaults 95 / 50 / 50. A grid of 100 squares, coloured by the level that served each read</td></tr>
+    <tr><td>7</td><td>Motion</td><td>each read lasts as long as it costs (25 ms a ns at Normal, round 1 was 10), as in the cache widget, with Slow and Fast</td>
+      <td>Yes: an L1 read flicks past in 25 ms, a read from RAM holds the screen for 2.4 s; the default run takes about 6 s</td></tr>
+    <tr><td>8</td><td>Colours</td><td>four new roles, which level served a read: <code>--c-from-l1</code> (= hit, aqua), <code>--c-from-l2</code>, <code>--c-from-l3</code>, <code>--c-from-ram</code> (= miss, orange)</td>
+      <td>As stated; L1 and RAM reuse the hit and miss hues so the two widgets agree</td></tr>
+    <tr><td>9</td><td>Title</td><td>A · "The Memory Hierarchy: Levels, Hits and Misses" &nbsp;·&nbsp; B · "The Memory Hierarchy: What a Miss Costs" &nbsp;·&nbsp; C · "Memory Hierarchy: Caches, Latency and Average Access Time"</td>
+      <td>A, the house pattern (topic: its parts), and it defines the words the cache widget then uses</td></tr>
+    <tr><td>10</td><td>One read, step size (round 2)</td><td>A · a press is a whole read (round 1) &nbsp;·&nbsp; B · a press is one level looked in: 7 steps, L1, L2, L3, RAM, the copy, the two hits</td>
+      <td>B. Each step is one sentence you would say; Run plays them 1.3 s apart</td></tr>
+    <tr><td>11</td><td>Narration (round 2)</td><td>a sentence at the top of the figure saying what just happened, and a second with the running time or the idea it shows (memory stall, temporal and spatial locality, the misses' share of the time)</td>
+      <td>Yes. The figure then reads the same with or without someone talking over it</td></tr>
+    <tr><td>12</td><td>What an address is (round 2)</td><td>a strip of memory under One read: twenty 4-byte values labelled with their addresses, the sixteen from 0x100 to 0x13F bracketed as one line, the address being read outlined</td>
+      <td>Yes, with one line saying hex is just how addresses are written (0x100 is 256, 0x104 is 260). It is the same strip the cache widget draws, so the next widget starts from a picture the student has seen</td></tr>
+    <tr><td>13</td><td>What a line is, shown moving (round 2)</td><td>the strip is RAM close up, directly under the RAM box; each cache slot holds the line as sixteen tiles; the copy step lifts all sixteen out of the strip together, into L3, then L2, then L1, the source keeping its own; the read address lights inside L1's tiles on the two hits</td>
+      <td>Yes. This widget is where a student first meets a cache, and "a line, not a value" is the idea the cache widget builds on. As text and a bracket it was easy to read past; moving sixteen boxes as one block, then lighting 0x104 already sitting in L1, makes spatial locality something seen rather than defined</td></tr>
+    <tr><td>14</td><td>Controls for Read by read (round 4)</td><td>Reads 1–16 (default 4) · Step 4, 8, 16, 32, 64, 128 bytes (default 4) · Read them once or twice (default once) · Caches 1·2·4, 2·4·8 or 4·8·16 lines (default 2·4·8). Reads start at 0x100</td>
+      <td>As stated. Each control has one effect to explain: Reads and Step together set how many lines the data spans; Step against the 64-byte line sets how many reads share a trip (spatial locality); Twice tests whether the data still fits when it comes back (temporal locality); Caches moves where it fits. A line size control was left out: 64 bytes is what every current CPU uses</td></tr>
+    <tr><td>15</td><td>Caches that fill (round 3, kept)</td><td>least recently used pushed out, as in the cache widget; every line copied into each level above where it was found, so L2 keeps what L1 drops</td>
+      <td>As stated. It is what makes Twice and Caches mean anything, and it produces the one surprise worth teaching: data one line bigger than a cache gets nothing from it on the second pass</td></tr>
+    <tr><td>16</td><td>What the right column shows (round 4)</td><td>the time bars of the four reads around the current one; a square per read coloured by where it was served, one row per time through; running counts and average</td>
+      <td>As stated. The squares replace round 3's fixed morals: the pattern is the thing to point at, whatever the controls are set to</td></tr>
+  </table>
+</main>
+
+<script type="module">
+const q = new URLSearchParams(location.search).get("theme");
+if (q === "light" || q === "dark") document.documentElement.setAttribute("data-theme", q);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+
+/* the levels: name, size, the time to look in it */
+const LV = [
+  { name: "L1", long: "L1 cache", size: "32 KB", ns: 1, tone: "--series-3" },
+  { name: "L2", long: "L2 cache", size: "1 MB", ns: 4, tone: "--series-1" },
+  { name: "L3", long: "L3 cache", size: "32 MB", ns: 12, tone: "--series-4" },
+  { name: "RAM", long: "RAM", size: "16 GB", ns: 80, tone: "--series-2" },
+];
+const STORAGE = [{ name: "SSD", size: "1 TB", txt: "about 100 µs" }, { name: "Hard disk", size: "8 TB", txt: "about 5 ms" }];
+const costTo = (lv) => LV.slice(0, lv + 1).reduce((t, l) => t + l.ns, 0);   // each level looked in adds its time
+
+/* Read by read: caches that fill up. Scaled down so a line can be pushed out in a few reads;
+   the Caches control picks how many lines each level holds. When a cache is full the line used
+   longest ago goes. Every line copied up goes into each level above where it was found, so L2
+   still has a line L1 pushed out. */
+const SIZES = { small: [1, 2, 4], medium: [2, 4, 8], large: [4, 8, 16] };
+let CAP = SIZES.medium;
+const lineOf = (a) => Math.floor(a / 64) * 64;
+const hex = (n) => "0x" + n.toString(16).toUpperCase();
+const lineName = (L) => `${hex(L)}–${hex(L + 63)}`;
+const START = 0x100;
+/* the reads the controls ask for: n values, `stride` bytes apart from 0x100, once or twice */
+const readList = () => { const one = [...Array(V.n).keys()].map((i) => START + i * V.stride); return V.passes === "2" ? [...one, ...one] : one; };
+
+/* every step of a list of reads: looks that miss, the level that has it, the copy up */
+function simulate(list) {
+  let caches = [[], [], []];
+  const snap = () => caches.map((c) => [...c]), out = [];
+  list.forEach((a, r) => {
+    const L = lineOf(a), seenAddr = list.slice(0, r).includes(a), seenLine = list.slice(0, r).some((b) => lineOf(b) === L);
+    let found = 3, spent = 0;
+    for (let i = 0; i < 3; i++) if (caches[i].includes(L)) { found = i; break; }
+    for (let i = 0; i < found; i++) {
+      spent += LV[i].ns;
+      out.push({ read: r, a, lv: i, kind: "miss", ns: LV[i].ns, caches: snap(),
+        say: `It looks in ${LV[i].name}: the line ${lineName(L)} is not there. A miss.`, sub: `${spent} ns so far.` });
+    }
+    spent += LV[found].ns;
+    if (found < 3) caches[found] = [L, ...caches[found].filter((x) => x !== L)];
+    const why = found === 0 ? (seenAddr ? "Data used once is often used again soon: temporal locality." : "It came in with an earlier read's line: spatial locality.")
+      : found < 3 ? `L1 had to push this line out to make room, but ${LV[found].name} still kept it.` : "";
+    out.push(found === 3
+      ? { read: r, a, lv: 3, kind: "found", ns: 80, caches: snap(), say: "RAM holds every address, so the value is found, but looking took 80 ns.", sub: seenLine ? `${spent} ns. This line was read before, but every cache has pushed it out since.` : `${spent} ns in all, with the CPU waiting the whole time: a memory stall.` }
+      : { read: r, a, lv: found, kind: "hit", ns: LV[found].ns, caches: snap(), say: `${LV[found].name} has it: a hit${found ? ` after ${found === 1 ? "missing L1" : "missing L1 and L2"}` : ""}.`, sub: `${spent} ns. ${why}` });
+    if (found > 0) {
+      const before = snap(), evicted = [null, null, null];
+      for (let i = found - 1; i >= 0; i--) {
+        if (caches[i].length >= CAP[i]) evicted[i] = caches[i].at(-1);
+        caches[i] = [L, ...caches[i].slice(0, CAP[i] - 1)];
+      }
+      const into = [...Array(found).keys()].reverse().map((i) => LV[i].name).join(", ").replace(/, ([^,]*)$/, " and $1");
+      const gone = evicted.map((e, i) => (e === null ? null : `${hex(e)}'s line from ${LV[i].name}`)).filter(Boolean);
+      out.push({ read: r, a, lv: -1, kind: "copy", from: found, ns: 0, before, caches: snap(), evicted,
+        say: `Its whole line, ${lineName(L)}, sixteen values, is copied up into ${into}.`,
+        sub: gone.length ? `${gone.length > 1 ? "Full caches" : "A full cache"} pushed out the line used longest ago: ${gone.join(", ")}.` : "A cache never takes one value, always the 64-byte line it sits in. The level below keeps its copy." });
+    }
+  });
+  return out;
+}
+const STEP_MS = 1300, COPY_MS = 3000, MS_PER_NS = 25;
+const SPEED = { slow: 0.5, normal: 1, fast: 2.5 };
+
+const V = { n: 4, stride: 4, passes: "1", size: "medium", page: "one", speed: "normal", h1: 95, h2: 50, h3: 50, k: 0, t: 0, playing: false, stepping: false };
+let readsOne = readList(), STEPS = simulate(readsOne);
+
+/* 100 reads in exact proportion, shuffled with a fixed seed */
+function many() {
+  const n1 = Math.round(V.h1), rest1 = 100 - n1, n2 = Math.round((rest1 * V.h2) / 100), rest2 = rest1 - n2, n3 = Math.round((rest2 * V.h3) / 100), n4 = rest2 - n3;
+  const out = [...Array(n1).fill(0), ...Array(n2).fill(1), ...Array(n3).fill(2), ...Array(n4).fill(3)];
+  let s = 7; const r = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+let reads = many();
+const total = () => (V.page === "one" ? STEPS.length : 100);
+const durOf = (k) => (V.page === "one" ? (STEPS[k].kind === "copy" ? 600 + (COPY_MS / 3) * STEPS[k].from : STEP_MS) : MS_PER_NS * costTo(reads[k]));
+
+function seg(id, items, key, after) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("");
+  const sync = () => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(V[key]))));
+  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V[key] = b.dataset.v; sync(); after?.(); };
+  sync();
+}
+const restart = () => {
+  V.playing = V.stepping = false; V.k = 0; V.t = 0; reads = many();
+  V.stride = Number(V.stride); CAP = SIZES[V.size];
+  readsOne = readList(); STEPS = simulate(readsOne); syncCtl(); paint();
+};
+const syncCtl = () => {
+  document.getElementById("manyCtl").style.display = V.page === "many" ? "contents" : "none";
+  document.getElementById("oneCtl").style.display = V.page === "one" ? "contents" : "none";
+  document.getElementById("step").textContent = V.page === "one" ? "Next step" : "Next read";
+  ["1", "2", "3"].forEach((i) => (document.getElementById("v" + i).textContent = V["h" + i]));
+  document.getElementById("vn").textContent = V.n;
+};
+seg("stride", [4, 8, 16, 32, 64, 128].map((s) => [s, s]), "stride", restart);
+seg("passes", [["1", "Once"], ["2", "Twice"]], "passes", restart);
+seg("size", Object.entries(SIZES).map(([k, c]) => [k, c.join(" · ")]), "size", restart);
+{ const el = document.getElementById("n"); el.value = V.n; el.oninput = () => { V.n = Number(el.value); restart(); }; }
+seg("page", [["one", "Read by read"], ["many", "Many reads"]], "page", restart);
+seg("speed", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "speed");
+for (const i of ["1", "2", "3"]) { const el = document.getElementById("h" + i); el.value = V["h" + i]; el.oninput = () => { V["h" + i] = Number(el.value); restart(); }; }
+document.getElementById("step").onclick = () => { if (V.k >= total()) return; if (V.stepping) { V.t = 0; V.k += 1; V.stepping = false; paint(); return; } V.playing = false; V.stepping = true; };
+document.getElementById("run").onclick = () => { if (V.k >= total()) { V.k = 0; V.t = 0; } V.playing = !V.playing; V.stepping = false; };
+document.getElementById("reset").onclick = restart;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if ((V.playing || V.stepping) && V.k < total()) {
+    V.t += (dt * SPEED[V.speed]) / durOf(V.k);
+    if (V.t >= 1) { V.t = 0; V.k += 1; if (V.stepping) V.stepping = false; if (V.k >= total()) V.playing = false; }
+    paint();
+  }
+  document.getElementById("run").textContent = V.playing ? "Pause" : V.k >= total() ? "Replay" : "Run";
+  document.getElementById("step").disabled = V.k >= total();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function box(ctx, x, y, w, h, fill, stroke, lw = 1) {
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw); }
+}
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const human = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
+
+/* the step in flight, or null; how far it has got, moving in the first 60% and holding after */
+const inFlight = () => (V.k < total() && (V.t > 0 || V.stepping || V.playing) ? V.k : null);
+
+/* the sentence at the top: what is happening, said the way you would say it */
+function narrate(ctx, w, say, sub, tone) {
+  text(ctx, say, 12, 24, { size: "--fs-md", weight: "600", fill: tone ?? T_("--ink-1") });
+  if (sub) text(ctx, sub, 12, 46, { size: "--fs-sm", fill: T_("--ink-2") });
+}
+
+function paint() { if (V.page === "one") paintOne(); else paintMany(); }
+
+/* where each level and its slots sit; shared by the drawing and the line's flight.
+   L1 holds one row of slots; L2 and L3 two rows once they hold more than four lines. The slots
+   take what the box leaves after its 150 px of labels, up to 320 px. */
+const SLOTW = 320;
+function geom(colW, x0, y0, rowH) {
+  const widths = [0.78, 0.86, 0.93, 1], lx = x0 + 70, lw = colW - 70;
+  return LV.map((l, i) => {
+    const bw = lw * widths[i], x = lx + (lw - bw) / 2, y = y0 + i * rowH;
+    const sw = Math.min(SLOTW, bw - 160);
+    return { x, bw, y, sw, sx: x + bw - sw - 10, sy: y + 8 };
+  });
+}
+function slotRect(G, rowH, i, j) {
+  const rows = i > 0 && CAP[i] > 4 ? 2 : 1, per = CAP[i] / rows;
+  const g = G[i], h = (rowH - 16 - (rows - 1) * 4) / rows;
+  const w = (g.sw - (per - 1) * 4) / per;
+  return { x: g.sx + (j % per) * (w + 4), y: g.sy + Math.floor(j / per) * (h + 4), w, h };
+}
+function drawSlot(ctx, r, L, i, readAddr, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (L === undefined || L === null) { box(ctx, r.x, r.y, r.w, r.h, T_("--surface-1"), T_("--grid")); ctx.restore(); return; }
+  const mine = readAddr !== null && lineOf(readAddr) === L;
+  box(ctx, r.x, r.y, r.w, r.h, T_("--surface-3"), mine ? T_("--c-highlight") : T_("--grid"), mine ? 2 : 1);
+  if (i === 0) {
+    /* L1 is wide enough to show the sixteen values; the one being read lights */
+    const tw = (r.w - 8) / 16;
+    for (let j = 0; j < 16; j++) {
+      const on = mine && (readAddr - L) / 4 === j;
+      box(ctx, r.x + 4 + j * tw, r.y + 4, tw - 1, 12, on ? T_("--c-highlight") : T_("--surface-2"));
+    }
+    text(ctx, r.w > 90 ? lineName(L) : hex(L), r.x + r.w / 2, r.y + r.h - 10, { size: "--fs-xs", mono: true, align: "center", base: "middle" });
+  } else text(ctx, hex(L), r.x + r.w / 2, r.y + r.h / 2, { size: "--fs-xs", mono: true, weight: mine ? "700" : "", align: "center", base: "middle" });
+  ctx.restore();
+}
+
+function levels(ctx, G, rowH, caches, marks, lit, readAddr, skip) {
+  text(ctx, "CPU", 62, G[0].y - 26, { weight: "700", base: "middle" });   // beside where the dot returns
+  LV.forEach((l, i) => {
+    const { x, bw, y } = G[i], on = lit === i;
+    box(ctx, x, y + 3, bw, rowH - 6, T_("--surface-2"), on ? T_("--c-highlight") : T_("--grid"), on ? 2.5 : 1);
+    box(ctx, x, y + 3, 6, rowH - 6, T_(l.tone));
+    text(ctx, l.long, x + 14, y + rowH / 2 - 8, { size: "--fs-sm", weight: "600", base: "middle" });
+    text(ctx, i < 3 ? `${l.ns} ns to look · ${CAP[i]} line${CAP[i] === 1 ? "" : "s"}` : `${l.ns} ns to look`, x + 14, y + rowH / 2 + 10, { size: "--fs-xs", fill: T_("--ink-3"), base: "middle" });
+    if (i < 3) for (let j = 0; j < CAP[i]; j++) { if (!(skip && skip[i])) drawSlot(ctx, slotRect(G, rowH, i, j), caches[i][j], i, readAddr); }
+    else text(ctx, "every address: close up below", x + bw - 12, y + rowH / 2, { size: "--fs-xs", fill: T_("--ink-3"), align: "right", base: "middle" });
+    if (marks[i]) {
+      text(ctx, "", 0, 0, { size: "--fs-sm", weight: "600" });
+      text(ctx, marks[i], x + 14 + ctx.measureText(l.long).width + 10, y + rowH / 2 - 8, { size: "--fs-sm", weight: "700", fill: marks[i] === "miss" ? T_("--series-2") : T_("--series-3"), base: "middle" });
+    }
+  });
+}
+
+function paintOne() {
+  const rowH = 64, y0 = 112, colW = 600;
+  const { ctx, w } = setup(y0 + 4 * rowH + 172);
+  const f = inFlight(), p = f === null ? 1 : Math.min(1, V.t / 0.6), e = ease(p);
+  const shown = f === null ? V.k : V.k + 1;           // steps begun
+  const cur = shown ? STEPS[shown - 1] : null;
+  const G = geom(colW, 12, y0, rowH);
+  const copying = cur && cur.kind === "copy" && f !== null;
+  const cp = copying ? Math.min(1, V.t / 0.85) * cur.from : 0;    // phases: one per level copied into
+  const marks = [null, null, null, null];
+  if (cur) STEPS.slice(0, shown).forEach((s) => { if (s.read === cur.read && s.lv >= 0) marks[s.lv] = s.kind; });
+  const readAddr = cur ? cur.a : null;
+
+  const twice = V.passes === "2";
+  if (!cur) narrate(ctx, w, `The CPU will read ${V.n === 1 ? "one value" : `${V.n} values, ${V.stride} bytes apart,`} starting at address ${hex(START)}${twice ? ", then read them all again" : ""}.`,
+    "An address says where in memory a value is: RAM is drawn close up under the levels. Press Next step to follow the first request.");
+  else narrate(ctx, w, cur.say, cur.sub, cur.kind === "miss" ? T_("--series-2") : cur.kind === "hit" ? T_("--series-3") : null);
+  if (cur) text(ctx, `read ${cur.read + 1} of ${readsOne.length}: ${hex(cur.a)}, in the line ${lineName(lineOf(cur.a))}` + (twice && cur.read >= V.n ? "   ·   second time through" : ""), 12, 72, { mono: true, weight: "600", fill: T_("--c-highlight") });
+  else { const one = readsOne.slice(0, V.n); text(ctx, `reads: ${(one.length > 8 ? [...one.slice(0, 7).map(hex), "…", hex(one.at(-1))] : one.map(hex)).join(", ")}${twice ? ", then the same again" : ""}`, 12, 72, { mono: true, fill: T_("--ink-2") }); }
+
+  /* the caches: as before the copy for levels it has not reached, after for those it has */
+  const caches = cur ? (copying ? cur.before.map((c, i) => (i >= cur.from - cp + 1e-9 ? cur.caches[i] : c)) : cur.caches) : [[], [], []];
+  const phase = copying ? Math.min(cur.from - 1, Math.floor(cp)) : null, dst = copying ? cur.from - 1 - phase : null, u = copying ? ease(cp - phase) : 0;
+  levels(ctx, G, rowH, caches, marks, cur && cur.lv >= 0 ? cur.lv : null, readAddr, copying && cp < cur.from ? { [dst]: true } : null);
+  if (copying && cp < cur.from) {
+    /* the level being reached: its old lines shift right to make room; the one pushed out fades */
+    const old = cur.before[dst];
+    for (let j = 0; j < CAP[dst]; j++) drawSlot(ctx, slotRect(G, rowH, dst, j), undefined, dst, null);   // empty slots first
+    old.forEach((L, j) => {
+      const r0 = slotRect(G, rowH, dst, j);
+      if (j + 1 < CAP[dst]) {
+        const r1 = slotRect(G, rowH, dst, j + 1);
+        drawSlot(ctx, { x: r0.x + (r1.x - r0.x) * u, y: r0.y + (r1.y - r0.y) * u, w: r0.w, h: r0.h }, L, dst, readAddr);
+      } else {
+        drawSlot(ctx, r0, L, dst, readAddr, 1 - u);
+        text(ctx, "pushed out", r0.x + r0.w / 2, r0.y + r0.h + 9, { size: "--fs-xs", weight: "600", fill: T_("--series-2"), align: "center", base: "middle" });
+      }
+    });
+  }
+
+  /* the read, a dot in the lane: down to the level being looked in, then back up */
+  if (cur) {
+    const prev = shown >= 2 && STEPS[shown - 2].read === cur.read ? STEPS[shown - 2].lv : -0.9;
+    const to = cur.kind === "copy" ? -0.9 : cur.lv, from = cur.kind === "copy" ? cur.from : prev;
+    const k = cur.kind === "copy" ? (copying ? ease(Math.min(1, cp / cur.from)) : 1) : e;
+    const y = y0 + (from + (to - from) * k) * rowH + rowH / 2;
+    ctx.beginPath(); ctx.arc(46, y, 7, 0, Math.PI * 2); ctx.fillStyle = T_("--c-highlight"); ctx.fill();
+  }
+
+  /* RAM close up: two lines of memory around the address being read */
+  const base = Math.floor((cur ? cur.a : readsOne[0] ?? 0x100) / 128) * 128;
+  const my = y0 + 4 * rowH + 40, cells = 32, cw = (w - 24) / cells;
+  const held = new Set([].concat(...caches));
+  text(ctx, "RAM, close up: memory numbered byte by byte. Each box is one 4-byte value.", 12, my - 24, { weight: "600", fill: T_("--ink-2") });
+  const cellX = (j) => 12 + j * cw;
+  for (let j = 0; j < cells; j++) {
+    const addr = base + j * 4, L = lineOf(addr);
+    box(ctx, cellX(j) + 1, my, cw - 2, 26, held.has(L) ? T_("--surface-3") : T_("--surface-2"), T_("--grid"));
+    if (j % 4 === 0) text(ctx, hex(addr), cellX(j) + 1, my + 38, { size: "--fs-xs", mono: true, fill: T_("--ink-3") });
+    if (cur && addr === cur.a) {
+      box(ctx, cellX(j), my - 2, cw, 30, null, T_("--c-highlight"), 2.5);
+      text(ctx, hex(addr), cellX(j) + cw / 2, my - 9, { size: "--fs-xs", mono: true, weight: "700", fill: T_("--c-highlight"), align: "center" });
+    }
+  }
+  for (let h = 0; h < 2; h++) {
+    const bx0 = cellX(h * 16) + 1, bx1 = cellX(h * 16 + 16) - 1, by = my + 46;
+    ctx.strokeStyle = T_("--ink-2"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx0, by); ctx.lineTo(bx0, by + 6); ctx.lineTo(bx1, by + 6); ctx.lineTo(bx1, by); ctx.stroke();
+    text(ctx, `one line: ${lineName(base + h * 64)}, 64 bytes, always moved together`, (bx0 + bx1) / 2, by + 20, { size: "--fs-xs", weight: "600", align: "center" });
+  }
+  text(ctx, "Addresses are written in hexadecimal: 0x100 is 256, and 0x104, four bytes on, is 260.", 12, my + 88, { size: "--fs-xs", fill: T_("--ink-2") });
+  text(ctx, `Caches scaled down: L1 holds ${CAP[0]} line${CAP[0] === 1 ? "" : "s"}, L2 ${CAP[1]}, L3 ${CAP[2]} (a real L1 holds about 500). A full cache pushes out the line used longest ago.`, 12, my + 104, { size: "--fs-xs", fill: T_("--ink-2") });
+  text(ctx, "Times typical of a current CPU, a few ns either way. Below RAM, storage is never read from here: an SSD takes about 100 µs, a disk about 5 ms.", 12, my + 120, { size: "--fs-xs", fill: T_("--ink-3") });
+
+  /* the line in flight, from the level below to the level being reached */
+  if (copying && cp < cur.from) {
+    const L = lineOf(cur.a), to = slotRect(G, rowH, dst, 0);
+    const fr = dst + 1 === 3 ? { x: cellX((L - base) / 4), y: my, w: cw * 16, h: 26 } : slotRect(G, rowH, dst + 1, 0);
+    const r = { x: fr.x + (to.x - fr.x) * u, y: fr.y + (to.y - fr.y) * u, w: fr.w + (to.w - fr.w) * u, h: fr.h + (to.h - fr.h) * u };
+    box(ctx, r.x, r.y, r.w, r.h, T_("--surface-3"), T_("--c-highlight"), 2);
+    text(ctx, lineName(L), r.x + r.w / 2, r.y + r.h / 2, { size: "--fs-xs", mono: true, weight: "600", align: "center", base: "middle" });
+  }
+
+  /* right: the time of each read on one scale; the last five */
+  const tx = colW + 36, bw = w - tx - 16, max = costTo(3);
+  text(ctx, "Time of each read, on one scale", tx, y0 - 26, { weight: "600", fill: T_("--ink-2") });
+  text(ctx, `the full bar is ${max} ns`, tx, y0 - 10, { size: "--fs-xs", fill: T_("--ink-3") });
+  /* the four reads around the current one: the bars scroll as the run goes on */
+  const at = cur ? cur.read : 0, first = Math.max(0, Math.min(at - 2, readsOne.length - 4));
+  readsOne.slice(first, first + 4).forEach((a, rr) => {
+    const r = first + rr, y = y0 + 18 + rr * 46;
+    const mine = STEPS.map((s, i) => ({ ...s, i })).filter((s) => s.read === r && s.ns > 0);
+    const begun = mine.filter((s) => s.i < shown);
+    let x = tx, spent = 0;
+    box(ctx, tx, y, bw, 16, T_("--surface-2"));
+    for (const s of begun) {
+      const frac = s.i === shown - 1 && f !== null ? p : 1, ww = ((s.ns * frac) / max) * bw;
+      box(ctx, x, y, ww, 16, T_(LV[s.lv].tone)); x += ww; spent += s.ns * frac;
+    }
+    const doneR = begun.length === mine.length && (f === null || shown - 1 > mine.at(-1).i || V.t >= 0.6);
+    text(ctx, `${r + 1}. read ${hex(a)}` + (begun.length ? `   ${Math.round(spent)} ns` : "") + (doneR ? `  ·  as if L1 took 1 s: ${human(Math.round(spent))}` : ""), tx, y - 5, { size: "--fs-xs", mono: true, fill: begun.length ? T_("--ink-1") : T_("--ink-3") });
+  });
+  /* every read as a square, coloured by where it was served: one row per pass, so the second
+     pass sits under the first and the two can be compared value by value */
+  const servedAt = (r) => { const s = STEPS.find((s, i) => s.read === r && i < shown && (s.kind === "hit" || s.kind === "found")); return s && !(s.i === shown - 1 && f !== null && V.t < 0.6) ? s.lv : null; };
+  STEPS.forEach((s, i) => (s.i = i));
+  const sy = y0 + 18 + 3 * 46 + 34, sq = Math.min(20, Math.floor(bw / 16));
+  text(ctx, "Where each read was served" + (twice ? ", one row per time through" : ""), tx, sy, { size: "--fs-xs", fill: T_("--ink-2") });
+  const count = [0, 0, 0, 0]; let spentAll = 0;
+  readsOne.forEach((a, r) => {
+    const row = twice && r >= V.n ? 1 : 0, col = r - row * V.n, x = tx + col * sq, y = sy + 8 + row * (sq + 3);
+    const lv = servedAt(r);
+    box(ctx, x + 1, y, sq - 2, sq - 2, lv === null ? T_("--surface-2") : T_(LV[lv].tone));
+    if (cur && r === cur.read) box(ctx, x, y - 1, sq, sq, null, T_("--c-highlight"), 2);
+    if (lv !== null) { count[lv]++; spentAll += costTo(lv); }
+  });
+  const nDone = count.reduce((a, b) => a + b, 0), ty2 = sy + 8 + (twice ? 2 : 1) * (sq + 3) + 14;
+  if (nDone) {
+    const parts = LV.map((l, i) => (count[i] ? `${count[i]} from ${l.name}` : null)).filter(Boolean).join(", ");
+    const end = V.k >= STEPS.length;
+    text(ctx, `${nDone} read${nDone === 1 ? "" : "s"}: ${parts}.`, tx, ty2, { weight: end ? "600" : "" });
+    text(ctx, `${spentAll} ns, ${(spentAll / nDone).toFixed(1)} ns a read on average.`, tx, ty2 + 18, { weight: end ? "600" : "" });
+  }
+}
+
+function paintMany() {
+  const { ctx, w } = setup(486);
+  const cs = 26, gx = 12, gy = 96;
+  const f = inFlight(), done = reads.slice(0, V.k);
+  const counts = [0, 0, 0, 0]; reads.forEach((lv) => counts[lv]++);
+  const tot = (list) => list.reduce((t, lv) => t + costTo(lv), 0), full = tot(reads);
+  const misses = reads.filter((v) => v > 0), mt = tot(misses);
+
+  /* the sentence: before, during, after */
+  if (V.k >= 100) narrate(ctx, w, `${counts[0]} of 100 reads were L1 hits and took ${counts[0] * costTo(0)} ns. The other ${misses.length} took ${mt} ns.`,
+    `The ${misses.length} misses took ${Math.round((100 * mt) / full)}% of the time. Average ${(full / 100).toFixed(1)} ns a read: ${(full / 100 / LV[0].ns).toFixed(1)}× an L1 read.`);
+  else if (f !== null) {
+    const lv = reads[f];
+    const said = lv === 0 ? "found in L1: a hit" : lv === 3 ? "missed L1, L2 and L3: waiting on RAM…" : `missed ${lv === 1 ? "L1" : "L1 and L2"}, found in ${LV[lv].name}`;
+    narrate(ctx, w, `Read ${f + 1}: ${said}`, `${costTo(lv)} ns`, T_(LV[lv].tone));
+  } else narrate(ctx, w, `100 reads: L1 answers ${V.h1}%, L2 ${V.h2}% of what L1 misses, L3 ${V.h3}% of the rest.`, "Each read takes as long as it costs. Press Run, or Next read to go one at a time.");
+
+  /* how to read the grid, then the grid */
+  const ky = gy + 10 * cs + 16;
+  text(ctx, "Each square is one read, coloured by where its value was found:", gx, ky, { size: "--fs-xs", fill: T_("--ink-2") });
+  let kx = gx;
+  LV.forEach((l, i) => { box(ctx, kx, ky + 8, 12, 12, T_(l.tone)); text(ctx, `${l.name}, ${costTo(i)} ns`, kx + 16, ky + 14, { size: "--fs-xs", base: "middle" }); kx += 96; });
+  for (let i = 0; i < 100; i++) {
+    const r = Math.floor(i / 10), c = i % 10, x = gx + c * cs, y = gy + r * cs;
+    box(ctx, x + 1, y + 1, cs - 2, cs - 2, i < V.k ? T_(LV[reads[i]].tone) : T_("--surface-2"));
+    if (f !== null && i === f) box(ctx, x, y, cs, cs, null, T_("--c-highlight"), 2.5);
+  }
+  /* where the time went, on one scale */
+  const tx = gx + 10 * cs + 40, bw = w - tx - 16;
+  const maxT = Math.max(...[0, 1, 2, 3].map((j) => counts[j] * costTo(j)), 1);
+  text(ctx, "Where the time went", tx, gy - 30, { weight: "600", fill: T_("--ink-2") });
+  text(ctx, "time spent on reads found at each level, on one scale", tx, gy - 14, { size: "--fs-xs", fill: T_("--ink-3") });
+  LV.forEach((l, i) => {
+    const y = gy + 8 + i * 58, n = done.filter((v) => v === i).length + (f !== null && reads[f] === i ? V.t : 0), t = n * costTo(i);
+    text(ctx, `${l.name}: ${Math.floor(n)} read${Math.floor(n) === 1 ? "" : "s"} × ${costTo(i)} ns = ${Math.round(Math.floor(n) * costTo(i))} ns`, tx, y + 10, { size: "--fs-sm", mono: true });
+    box(ctx, tx, y + 18, bw, 16, T_("--surface-2"));
+    box(ctx, tx, y + 18, (t / maxT) * bw, 16, T_(l.tone));
+  });
+  /* time, read after read */
+  const ty = gy + 10 * cs + 76, tw = w - 24;
+  const spent = tot(done), part = f !== null ? costTo(reads[f]) * V.t : 0;
+  text(ctx, "Time, read after read", 12, ty - 8, { weight: "600", fill: T_("--ink-2") });
+  text(ctx, `${Math.round(spent + part)} ns`, 12 + tw, ty - 8, { size: "--fs-xs", mono: true, weight: "600", align: "right" });
+  box(ctx, 12, ty, tw, 22, T_("--surface-2"));
+  let x = 12;
+  for (const lv of done) { const ww = (costTo(lv) / full) * tw; box(ctx, x, ty, Math.max(0.6, ww - (ww > 3 ? 0.6 : 0)), 22, T_(LV[lv].tone)); x += ww; }
+  if (f !== null) box(ctx, x, ty, (part / full) * tw, 22, T_(LV[reads[f]].tone));
+  text(ctx, `the bar ends where these 100 reads end, ${full} ns`, 12, ty + 38, { size: "--fs-xs", fill: T_("--ink-3") });
+}
+
+syncCtl();
+addEventListener("resize", paint);
+paint();
+window.__mock = { V, paint, steps: () => STEPS };
+</script>
+</body>
+</html>

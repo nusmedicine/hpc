@@ -358,6 +358,16 @@
   --c-hit:         var(--series-3);  /* the line was in the cache             */
   --c-miss:        var(--series-2);  /* it was not, and was copied in         */
 
+  /* Which level of the memory hierarchy served a read. Added 2026-12-22 for
+     hierarchy (hpc slot 6), on the mock's call 8. L1 and RAM wear the hit and
+     miss hues, so a read found in L1 looks like a hit in the cache widget and
+     one from RAM like a miss; L2 blue and L3 gold in between, none of them the
+     violet --c-highlight that marks the read being made. */
+  --c-from-l1:     var(--series-3);  /* found in L1                           */
+  --c-from-l2:     var(--series-1);  /* found in L2, after missing L1         */
+  --c-from-l3:     var(--series-4);  /* found in L3, after missing L1 and L2  */
+  --c-from-ram:    var(--series-2);  /* missed every cache, found in RAM      */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

@@ -20,7 +20,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
 | 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-22 |
 | 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
-| 6 | *the hierarchy* | not yet designed | 03 Memory · Hierarchy and Caching | not built |
+| 6 | `hierarchy` | The Memory Hierarchy: Levels, Hits and Misses | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 | 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
@@ -299,6 +299,94 @@ writing vectorSum out in full under its boxes where the line fits.
 
 ---
 
+## Slot 6 · `hierarchy` · The Memory Hierarchy: Levels, Hits and Misses
+
+**Notebook.** 03 Memory · Hierarchy and Caching: the levels of memory and
+their latencies, what a cache, a hit and a miss are, and its example of a
+read of `0x100` passed down from L1 to L2, L3 and RAM. It comes before
+`cache` because the notebook teaches it first and `cache` builds on its
+words (a line, a hit, a miss).
+
+**Misconception.** A cache that answers 95% of reads makes memory about 95%
+as fast as the cache, and a miss costs a little more than a hit. A read that
+misses everywhere walks down four levels and costs about a hundred L1 reads
+(97 ns against 1). At the defaults of Many reads the 5 reads in 100 that miss
+L1 take 58% of the time, and the average read is 2.2 L1 reads.
+
+**What the student does.** On *Read by read*, sets how many values are
+read, how far apart they sit, whether they are read twice, and how many
+lines each cache holds, then follows each read a level at a time: a dot goes
+down the levels, each level says miss or hit, and a read that came from
+below L1 has its whole 64-byte line lifted up, out of a close-up of RAM,
+into every level above, pushing out the line used longest ago where a cache
+is full. A sentence at the top says what just happened and why it matters
+(a memory stall, spatial or temporal locality). On the right, the time bars
+of the reads around the current one on one scale, and a square per read
+coloured by where it was found, a row per pass. On *Many reads*, sets three
+rates and watches 100 reads, each lasting as long as it costs, fill a grid
+and a time bar.
+
+**Source.** The machine in `model.js`, asserted in
+`widgets/_lab/hierarchy-verify.mjs`: the costs (1, 5, 17, 97 ns); every one
+of the 576 Read by read settings replayed against an independently written
+hierarchy (each cache a map of lines to the time of their last use): the
+level each read is served from, every cache's lines after it, the steps a
+read takes and the time each adds; the effects the teaching note relies on;
+and Many reads' 100 reads in exact proportion for every setting of the rates.
+
+**Design**, from `_lab/hierarchy-mock.html` over four rounds, every call the
+recommendation (2026-12-22, "Build with those"):
+1. two pages, Read by read and Many reads; storage (SSD, disk) named with
+   its time but never read from;
+2. typical times: L1 1 ns, L2 4, L3 12, RAM 80, a few ns either way;
+3. each level looked in adds its time, so a read from RAM costs 97 ns;
+4. one linear time scale: a log scale would make 80 ns look like twice 1;
+5. a human scale: if an L1 read took a second, a trip to RAM takes a minute
+   and a half;
+6. Many reads: L1's rate of all reads, L2's and L3's of what is left, 100
+   reads in exact proportion, shuffled by the seed; defaults 95, 50, 50;
+7. on Many reads a read lasts as long as it costs, 25 ms a ns at Normal;
+8. four new colour roles, `--c-from-l1` … `--c-from-ram`, L1 and RAM in the
+   hit and miss hues so the two widgets agree;
+9. the title above;
+10. (round 2) a press is one level looked in, the copy up, or a hit;
+11. (round 2) a sentence at the top saying what just happened, and a second
+    with the time so far or the idea it shows;
+12. (round 2) RAM close up: two lines of 4-byte values with their addresses,
+    each line bracketed, the address being read outlined, and one line saying
+    hex is how addresses are written;
+13. (round 2) the line moving: sixteen values lifted together, level by
+    level; L1 shows each line's sixteen values and lights the one read;
+14. (round 4, replacing round 3's set scenarios and address buttons, "no
+    need for set scenarios: controls I can vary, and explain their effects")
+    four controls: Reads 1 to 16, Step 4 to 128 bytes, Read them once or
+    twice, Caches 1·2·4, 2·4·8 or 4·8·16 lines; the reads start at `0x100`;
+    a line-size control left out, as every current CPU uses 64 bytes;
+15. (round 3) caches that fill: least recently used pushed out, each line
+    copied into every level above where it was found, so L2 keeps what L1
+    drops;
+16. (round 4) on the right, the time bars of the four reads around the
+    current one and a square per read, a row per pass, with the counts and
+    average in the readout.
+
+Built at the stage's 770 px rather than the mock's 1000: the levels take
+60% of the width and the time column the rest, and below 700 px the time
+column goes under RAM. A slot too narrow for its label (L3 holding 16 lines,
+L1 holding 4) shows the line's presence and not its address. A slot holding
+the line being read lights only once the read reaches its level, so the
+figure does not answer "where will it be found?" early.
+
+**Teach it like this** (the mock's note, every effect asserted). Step 4, 4
+reads: one trip to RAM, then three L1 hits. Reads 16: still one trip, as 16
+values of 4 bytes are one line. Step 32, then 64: a miss every second read,
+then every read. Step 4, Reads 16, twice: the second pass is all L1. Step
+64, Reads 4, twice: the second pass comes from L2; Reads 8, from L3; Reads 9,
+one line more than L3 holds, and every second-pass read goes back to RAM,
+because the line needed next is always the one just pushed out. Caches
+4·8·16: the same nine come from L3. Then Many reads at the defaults.
+
+---
+
 ## Slot 7 · `cache` · CPU Caches: Hits, Misses and Access Order
 
 **Notebook.** 03 Memory · Hierarchy and Caching: the memory hierarchy and
@@ -383,10 +471,4 @@ never mattered (2026-12-22). The default, 4 lines, shows the difference.
   order is where values sit in memory, which a one-dimensional picture
   shows directly.
 
-Slot 6, from notebook 03, not yet designed: **the hierarchy**. The
-notebook teaches it, and what a cache, a hit and a miss are, before the
-matrix demo, so it comes first and `cache` builds on it (moved from slot 6
-to 7, 2026-12-22). Its subject: how much a few
-misses cost (a 95% hit rate at 1 ns with an 80 ns trip to RAM averages
-5 ns), stepping the notebook's `0x100` example through L1, L2, L3 and RAM.
 

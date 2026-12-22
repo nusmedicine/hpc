@@ -68,7 +68,19 @@ session; move the old one to `docs/archive/` when it stops being current.
    width (the panels stack under 600 px). Awaiting Kenneth's review; no
    fingerprint states. A driven state needs `drive: { click: "step" }`; one
    step is one instruction with no glide.
-6. **`cache` (slot 7) DRAFT 2026-12-22**, from notebook 03, designed in
+6. **`hierarchy` (slot 6) DRAFT 2026-12-22**, from notebook 03, designed in
+   `_lab/hierarchy-mock.html` over four rounds (all sixteen calls the
+   recommendation). Machine in `model.js`, checks in
+   `_lab/hierarchy-verify.mjs`. Core gained `--c-from-l1`, `--c-from-l2`,
+   `--c-from-l3` and `--c-from-ram` (all 25 fingerprint states still MATCH).
+   Two pages: Read by read (four controls) and Many reads (three rates).
+   `shown=N` counts steps: on Read by read a step is one level looked in,
+   the copy up, or a hit; on Many reads one read. `anim.k` steps begun,
+   `anim.p` how far the last has got; durations in `durOf()`. The height
+   depends on the page and the width (the time column goes under RAM below
+   700 px). Awaiting Kenneth's review; no fingerprint states. A driven state
+   should stop mid-copy, with the line in flight and a line pushed out.
+7. **`cache` (slot 7) DRAFT 2026-12-22**, from notebook 03, designed in
    `_lab/cache-mock.html` and `_lab/cache-motion-mock.html` (all thirteen
    calls the recommendation). Machine in
    `model.js`, checks in `_lab/cache-verify.mjs`. Core gained `--c-hit` and
@@ -78,9 +90,7 @@ session; move the old one to `docs/archive/` when it stops being current.
    reads begun, `anim.p` how far the last has got, a hit lasting 60 ms and a
    miss 600 ms at Normal (`MS_PER_UNIT` × the read's cost). A driven
    fingerprint state should stop mid-miss to catch the line in flight.
-   Next from notebook 03: the hierarchy widget, slot 6, which the notebook
-   teaches first and `cache` builds on (cache moved from 6 to 7 for it).
-7. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
+8. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.
 

@@ -181,6 +181,11 @@ export function readTokens() {
     /* whether the line a read needs was in the cache */
     hit: v("--c-hit"),
     miss: v("--c-miss"),
+    /* which level of the memory hierarchy served a read */
+    fromL1: v("--c-from-l1"),
+    fromL2: v("--c-from-l2"),
+    fromL3: v("--c-from-l3"),
+    fromRam: v("--c-from-ram"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),
