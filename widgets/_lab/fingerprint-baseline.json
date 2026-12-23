@@ -210,6 +210,60 @@
       },
       "px": "27d493a2",
       "tx": "23a92b6c"
+    },
+    {
+      "$note": "3 threads, 1 core, 2 s slices, finished: 10, 5 and 8 s taking turns",
+      "slug": "scheduling",
+      "state": "?theme=light&shown=100",
+      "px": "fd5ace81",
+      "tx": "f67efbf7"
+    },
+    {
+      "$note": "8 threads on 4 cores, only computing, finished: the cores full, each thread later",
+      "slug": "scheduling",
+      "state": "?theme=light&threads=8&cores=4&shown=100",
+      "px": "55bb80a1",
+      "tx": "99688d2f"
+    },
+    {
+      "$note": "4 threads waiting for data on 1 core, finished: one computes while the others wait",
+      "slug": "scheduling",
+      "state": "?theme=light&threads=4&kind=io&shown=100",
+      "px": "5a7f4743",
+      "tx": "b96817b6"
+    },
+    {
+      "$note": "4 threads as processes on 2 cores, finished: heavy switches, 4 copies of the data",
+      "slug": "scheduling",
+      "state": "?theme=light&threads=4&cores=2&org=procs&shown=100",
+      "px": "b78f5da4",
+      "tx": "24d4599f"
+    },
+    {
+      "$note": "4 Python threads on 4 cores, half way: one runs at a time",
+      "slug": "scheduling",
+      "state": "?theme=light&threads=4&cores=4&org=gil&shown=50",
+      "px": "2c2c443b",
+      "tx": "7e23ca7c"
+    },
+    {
+      "$note": "dark theme: 6 threads all 8 s on 2 cores, 5 s slices, 60% through",
+      "slug": "scheduling",
+      "state": "?theme=dark&threads=6&cores=2&work=eq&slice=5&shown=60",
+      "px": "13c3d070",
+      "tx": "c9c0addc"
+    },
+    {
+      "$note": "DRIVEN: the default run, part way",
+      "slug": "scheduling",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "f601abe5",
+      "tx": "094a96d1"
     }
   ]
 }

@@ -113,8 +113,12 @@ session; move the old one to `docs/archive/` when it stops being current.
    gained `--c-local` and `--c-remote`. All three animate with `shown=N` a
    percentage; `paging` has two pages and one clock, `placement` declares
    `regions` (one parameter, `pin`), so promotion needs a hit-driven state.
-   `paging` and `placement` take seeds (default 3 each). Awaiting Kenneth's
-   review; no fingerprint states.
+   `paging` and `placement` take seeds (default 3 each). `scheduling`
+   SHIPPED 2026-12-23 with seven fingerprint states: six settled (the default
+   run, 8 threads on 4 cores, waiting for data, processes on 2 cores, Python
+   threads half way, dark) and one driven (a run part way), identical across
+   three runs. `paging` and `placement` await Kenneth's review; no
+   fingerprint states.
 10. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.

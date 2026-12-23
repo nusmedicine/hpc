@@ -1,5 +1,5 @@
 /* scheduling — slot 10, "Processes, Threads and Scheduling".
- * DRAFT 2026-12-23, for notebook 05-2 (Process Management): processes and
+ * SHIPPED 2026-12-23, for notebook 05-2 (Process Management): processes and
  * threads, the life cycle (ready, running, waiting), round-robin time slicing,
  * context switches, and its simulation of three threads needing 10, 5 and 8 s
  * on one core with 2 s slices.
@@ -59,7 +59,6 @@ defineWidget({
     + "let others use the core meanwhile. Switching between threads of one process is cheaper than switching "
     + "between processes, and threads share their process's memory.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(Number(v.cores) || 1, Number(v.threads) || 3, v.w ?? 760).H,
 
   params: {

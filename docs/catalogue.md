@@ -24,7 +24,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
 | 8 | `bound` | Compute-Bound and I/O-Bound Tasks | 04 Storage · Data Movement | draft 2026-12-22 |
 | 9 | `storage` | Storage Performance: Bandwidth, Latency and IOPS | 04 Storage · Data Movement | draft 2026-12-22 |
-| 10 | `scheduling` | Processes, Threads and Scheduling | 05-2 OS · Process Management | draft 2026-12-23 |
+| 10 | `scheduling` | Processes, Threads and Scheduling | 05-2 OS · Process Management | **shipped** 2026-12-23 |
 | 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | draft 2026-12-23 |
 | 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | draft 2026-12-23 |
 
