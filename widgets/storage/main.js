@@ -1,5 +1,5 @@
 /* storage — slot 9, "Storage Performance: Bandwidth, Latency and IOPS".
- * DRAFT 2026-12-22, for notebook 04 (Storage · Data Movement): the measures a
+ * SHIPPED 2026-12-24, for notebook 04 (Storage · Data Movement): the measures a
  * drive is rated by (read and write speed, IOPS, latency), its table of hard
  * disks, SSDs and RAM, and its dd benchmarks with bs=1G.
  *
@@ -28,7 +28,7 @@
  *      --c-group-a/b/c on the chart;
  *  12. the title.
  *
- * No animation: the figure is a function of the two controls, so it declares
+ * Not animated. The figure is a function of the two controls, so it declares
  * no `shown`.
  */
 import { defineWidget } from "../core/index.js";
@@ -46,7 +46,6 @@ defineWidget({
     + "of reads the device can complete per second, rather than by bandwidth. Reading in larger blocks, or "
     + "sequentially, makes latency a small share of the total time.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(v.w ?? 760).H,
 
   params: {

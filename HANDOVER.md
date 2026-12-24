@@ -3,7 +3,15 @@
 Current state and the exact next task. Rewrite this at the end of every
 session; move the old one to `docs/archive/` when it stops being current.
 
-## State, 2026-12-23
+## State, 2026-12-24
+
+- **Slots 3 and 5–12 SHIPPED 2026-12-24** (`cpu`, `simd`, `hierarchy`, `cache`,
+  `bound`, `storage`, `paging`, `placement`), on Kenneth's word, with 44
+  fingerprint states identical across three runs; see Next, items 3–9. All
+  twelve widgets are now shipped.
+- **Linux series (notebooks 01–07) read.** Shell expansion mocked in
+  `_lab/expansion-mock.html` with its model in `_lab/expansion-model.mjs`
+  (matches bash on all 20 commands); eleven calls await Kenneth's review.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.
@@ -46,15 +54,16 @@ session; move the old one to `docs/archive/` when it stops being current.
    Point in Binary: Representation and Rounding". Nine fingerprint states:
    seven settled, two hit-driven (the sign bit of 3.14 in float32, the last
    fraction bit in float64), identical across three runs.
-3. **`cpu` DRAFT 2026-12-22**, from notebook 02-1, designed in
+3. **`cpu` SHIPPED 2026-12-24**, from notebook 02-1, designed in
    `_lab/cpu-mock.html` over three rounds (all eight calls the
    recommendation), then reviewed: retitled "The CPU: …" (slug `cpu`, was
    `von-neumann`), and the listing replaced by a flow chart
    (`_lab/cpu-flow-mock.html`, calls 9–11). The model and its choreography are in `model.js`, 1,202
    checks in `_lab/cpu-verify.mjs`. `shown=N` counts phases (snapshot
-   index: 15 finishes the add, 63 the loop). Awaiting Kenneth's review; no
-   fingerprint states yet. Driven states will need `drive: { click: "step" }`
-   with enough frames to cover a bus trip (900 ms at Normal).
+   index: 15 finishes the add, 63 the loop). Five fingerprint states:
+   four settled (add finished, the loop finished, the loop by instruction,
+   dark at 1 GHz) and one driven (the first phase part way, a step and 15
+   frames).
 4. **`pipelining` SHIPPED 2026-12-22**, from notebook 02-2, designed in
    `_lab/pipeline-mock.html` over two rounds (all eleven calls the
    recommendation; round 2 made the CPU two settings and the race a 2×2).
@@ -64,14 +73,15 @@ session; move the old one to `docs/archive/` when it stops being current.
    CPU two wide, the chain, the branch, the not-pipelined corner, dark) and
    two driven (a glide mid-flight, a Hazards run mid-cycle), identical
    across three runs. Next from 02-2: branch prediction, if wanted.
-5. **`simd` DRAFT 2026-12-22**, from notebook 02-3, designed in
+5. **`simd` SHIPPED 2026-12-24**, from notebook 02-3, designed in
    `_lab/simd-mock.html` (all eleven calls the recommendation). Machine in
    `model.js`, checks in `_lab/simd-verify.mjs`. No core change. `shown=N`
    counts instructions. The height is a function of the parameters and the
-   width (the panels stack under 600 px). Awaiting Kenneth's review; no
-   fingerprint states. A driven state needs `drive: { click: "step" }`; one
-   step is one instruction with no glide.
-6. **`hierarchy` (slot 6) DRAFT 2026-12-22**, from notebook 03, designed in
+   width (the panels stack under 600 px). Five fingerprint states:
+   four settled (both pages, 512-bit f64 part way, dark tenths) and one
+   driven (a 128-bit run part way; the 256-bit default finishes inside 40
+   frames).
+6. **`hierarchy` (slot 6) SHIPPED 2026-12-24**, from notebook 03, designed in
    `_lab/hierarchy-mock.html` over four rounds (all sixteen calls the
    recommendation). Machine in `model.js`, checks in
    `_lab/hierarchy-verify.mjs`. Core gained `--c-from-l1`, `--c-from-l2`,
@@ -81,19 +91,20 @@ session; move the old one to `docs/archive/` when it stops being current.
    the copy up, or a hit; on Many reads one read. `anim.k` steps begun,
    `anim.p` how far the last has got; durations in `durOf()`. The height
    depends on the page and the width (the time column goes under RAM below
-   700 px). Awaiting Kenneth's review; no fingerprint states. A driven state
-   should stop mid-copy, with the line in flight and a line pushed out.
-7. **`cache` (slot 7) DRAFT 2026-12-22**, from notebook 03, designed in
+   700 px). Five fingerprint states: four settled (both pages, two settings
+   each, one dark) and one driven (Run for 220 frames of 32 ms: three
+   misses, RAM found, the first line half way up; nothing is pushed out yet).
+7. **`cache` (slot 7) SHIPPED 2026-12-24**, from notebook 03, designed in
    `_lab/cache-mock.html` and `_lab/cache-motion-mock.html` (all thirteen
    calls the recommendation). Machine in
    `model.js`, checks in `_lab/cache-verify.mjs`. Core gained `--c-hit` and
    `--c-miss`. `shown=N` counts reads. The height depends on the cache size
-   and the width (the cache goes under the grid below 600 px). Awaiting
-   Kenneth's review; no fingerprint states. One step is one read: `anim.k`
+   and the width (the cache goes under the grid below 600 px). Five
+   fingerprint states: One step is one read: `anim.k`
    reads begun, `anim.p` how far the last has got, a hit lasting 60 ms and a
-   miss 600 ms at Normal (`MS_PER_UNIT` × the read's cost). A driven
-   fingerprint state should stop mid-miss to catch the line in flight.
-8. **`bound` (slot 8) and `storage` (slot 9) DRAFT 2026-12-22**, from
+   miss 600 ms at Normal (`MS_PER_UNIT` × the read's cost). Four settled (by
+   columns, by rows, 16 lines, dark column-major) and one driven (the first read, a miss, part way).
+8. **`bound` (slot 8) and `storage` (slot 9) SHIPPED 2026-12-24**, from
    notebook 04, designed in `_lab/bound-mock.html` and
    `_lab/storage-mock.html` (all the calls the recommendation). The drives
    live in `bound/model.js` and `storage/model.js` imports them. Checks in
@@ -102,10 +113,11 @@ session; move the old one to `docs/archive/` when it stops being current.
    one clock with no step button (`stepLabel: null`); `shown=N` is a
    percentage of the run, and a driven state should stop mid-run with read
    ahead on. `storage` has no animation and no `shown`. Both heights depend
-   on the width (labels move above their rows below 600 px). Awaiting
-   Kenneth's review; no fingerprint states.
+   on the width (labels move above their rows below 600 px). `bound` has five
+   fingerprint states (four settled, one driven with read ahead on);
+   `storage` four settled.
 9. **`scheduling` (slot 10), `paging` (slot 11) and `placement` (slot 12)
-   DRAFT 2026-12-23**, from notebooks 05-1, 05-2 and 05-3, designed in
+   built 2026-12-23**, from notebooks 05-1, 05-2 and 05-3, designed in
    `_lab/scheduling-mock.html`, `_lab/paging-mock.html` (its translation
    motion chosen in `_lab/translation-mock.html`) and
    `_lab/placement-mock.html`, every call the recommendation after two review
@@ -117,8 +129,11 @@ session; move the old one to `docs/archive/` when it stops being current.
    SHIPPED 2026-12-23 with seven fingerprint states: six settled (the default
    run, 8 threads on 4 cores, waiting for data, processes on 2 cores, Python
    threads half way, dark) and one driven (a run part way), identical across
-   three runs. `paging` and `placement` await Kenneth's review; no
-   fingerprint states.
+   three runs. `paging` and `placement` SHIPPED 2026-12-24: `paging`
+   seven states (five settled across both pages, two driven, one per page;
+   its address tops out at 0x3FFC), `placement` eight (five settled, one
+   driven, two hit-driven: socket 1 at (500, 250) and core 0 at (40, 170),
+   in the harness's 532 px canvas, which is the narrow layout).
 10. On promoting a widget: `status: "shipped"` in the manifest and `main.js`,
    settled states (`shown=` for `integers`' counter page), a driven state (it
    animates), three determinism runs, baseline, a MATCH run.

@@ -1,5 +1,5 @@
 /* simd — slot 5, "SIMD: One Instruction, Many Values".
- * DRAFT 2026-12-22, for notebook 02-3 (CPU · Data Parallelism): vector
+ * SHIPPED 2026-12-24, for notebook 02-3 (CPU · Data Parallelism): vector
  * registers, the table of SIMD extensions by register width, and summing an
  * array one element at a time against four at once, in pseudocode.
  *
@@ -54,7 +54,6 @@ defineWidget({
     + "this way keeps one partial sum in each lane; at the end the lanes are added together, and whatever "
     + "does not fill a row is added one at a time. With floats, adding in a different order can change the total.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(sizeOf(v), v.w ?? 760).H,
 
   params: {

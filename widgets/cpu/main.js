@@ -1,5 +1,5 @@
 /* cpu — slot 3, "The CPU: Fetch, Decode and Execute".
- * DRAFT 2026-12-22, for notebook 02-1 (CPU · Overview or Architecture): its
+ * SHIPPED 2026-12-24, for notebook 02-1 (CPU · Overview or Architecture): its
  * von Neumann section, the fetch-decode-execute cycle (which the notebook
  * illustrates with an external simulator, the Little Man Computer) and the
  * clock cycle.
@@ -59,7 +59,6 @@ defineWidget({
     + "means, then executes it. Instructions and data travel over the same bus, so every instruction must "
     + "cross it before it can run; this is called the von Neumann bottleneck.",
   layout: "side",
-  status: "draft",
   height: H,
 
   params: {

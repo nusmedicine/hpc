@@ -1,5 +1,5 @@
 /* bound — slot 8, "Compute-Bound and I/O-Bound Tasks".
- * DRAFT 2026-12-22, for notebook 04 (Storage · Data Movement): compute-bound
+ * SHIPPED 2026-12-24, for notebook 04 (Storage · Data Movement): compute-bound
  * and I/O-bound tasks, and its test of running the same program with its file
  * on a hard disk and in RAM (/dev/shm).
  *
@@ -44,7 +44,6 @@ defineWidget({
     + "that spends most of its time reading is I/O-bound, and faster storage makes it much faster. A task that "
     + "spends most of its time computing is compute-bound, and faster storage changes its run time very little.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(v.w ?? 760).H,
 
   params: {

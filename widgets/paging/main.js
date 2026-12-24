@@ -1,5 +1,5 @@
 /* paging — slot 11, "Virtual Memory: Pages, Frames and Swapping".
- * DRAFT 2026-12-23, for notebook 05-3 (Memory Management): its two processes
+ * SHIPPED 2026-12-24, for notebook 05-3 (Memory Management): its two processes
  * with four 4 KB pages each, eight frames and two page tables, and its swapping
  * simulation with random replacement.
  *
@@ -66,7 +66,6 @@ defineWidget({
     + "different physical addresses. Pages that do not fit in RAM are kept on a drive, and each access to one is a page "
     + "fault that waits for the drive.",
   layout: "side",
-  status: "draft",
   height: (v) => (v.page === "sw" ? layoutSw(v.w ?? 760, Number(v.copies) * Number(v.each)).H : layoutTr(v.w ?? 760).H),
 
   params: {

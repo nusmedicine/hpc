@@ -17,16 +17,16 @@ widget teaches the real system rather than an invented one (prd §5).
 |---|---|---|---|---|
 | 1 | `integers` | Integers in Binary: Signed, Unsigned and Overflow | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
 | 2 | `floats` | Floating Point in Binary: Representation and Rounding | 01 Foundations · Digital Data | **shipped** 2026-12-22 |
-| 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | draft 2026-12-22 |
+| 3 | `cpu` | The CPU: Fetch, Decode and Execute | 02-1 CPU · Overview or Architecture | **shipped** 2026-12-24 |
 | 4 | `pipelining` | Instruction Pipelining: Overlap and Hazards | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-22 |
-| 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | draft 2026-12-22 |
-| 6 | `hierarchy` | The Memory Hierarchy: Levels, Hits and Misses | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
-| 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | draft 2026-12-22 |
-| 8 | `bound` | Compute-Bound and I/O-Bound Tasks | 04 Storage · Data Movement | draft 2026-12-22 |
-| 9 | `storage` | Storage Performance: Bandwidth, Latency and IOPS | 04 Storage · Data Movement | draft 2026-12-22 |
+| 5 | `simd` | SIMD: One Instruction, Many Values | 02-3 CPU · Data Parallelism | **shipped** 2026-12-24 |
+| 6 | `hierarchy` | The Memory Hierarchy: Levels, Hits and Misses | 03 Memory · Hierarchy and Caching | **shipped** 2026-12-24 |
+| 7 | `cache` | CPU Caches: Hits, Misses and Access Order | 03 Memory · Hierarchy and Caching | **shipped** 2026-12-24 |
+| 8 | `bound` | Compute-Bound and I/O-Bound Tasks | 04 Storage · Data Movement | **shipped** 2026-12-24 |
+| 9 | `storage` | Storage Performance: Bandwidth, Latency and IOPS | 04 Storage · Data Movement | **shipped** 2026-12-24 |
 | 10 | `scheduling` | Processes, Threads and Scheduling | 05-2 OS · Process Management | **shipped** 2026-12-23 |
-| 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | draft 2026-12-23 |
-| 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | draft 2026-12-23 |
+| 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | **shipped** 2026-12-24 |
+| 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | **shipped** 2026-12-24 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside

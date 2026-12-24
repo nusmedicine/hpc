@@ -37,7 +37,7 @@
         "fetch-decode-execute"
       ],
       "arc": 3,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "pipelining",
@@ -65,7 +65,7 @@
         "floating point"
       ],
       "arc": 5,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "hierarchy",
@@ -79,7 +79,7 @@
         "locality"
       ],
       "arc": 6,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "cache",
@@ -93,7 +93,7 @@
         "row-major order"
       ],
       "arc": 7,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "bound",
@@ -107,7 +107,7 @@
         "data movement"
       ],
       "arc": 8,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "storage",
@@ -121,7 +121,7 @@
         "IOPS"
       ],
       "arc": 9,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "scheduling",
@@ -149,7 +149,7 @@
         "swapping"
       ],
       "arc": 11,
-      "status": "draft"
+      "status": "shipped"
     },
     {
       "slug": "placement",
@@ -163,7 +163,7 @@
         "memory"
       ],
       "arc": 12,
-      "status": "draft"
+      "status": "shipped"
     }
   ]
 }

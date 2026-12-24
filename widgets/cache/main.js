@@ -1,5 +1,5 @@
 /* cache — slot 7, "CPU Caches: Hits, Misses and Access Order".
- * DRAFT 2026-12-22, for notebook 03 (Memory · Hierarchy and Caching): cache
+ * SHIPPED 2026-12-24, for notebook 03 (Memory · Hierarchy and Caching): cache
  * hits and misses, spatial and temporal locality, row-major and column-major
  * storage, and summing a matrix by rows against by columns.
  *
@@ -57,7 +57,6 @@ defineWidget({
     + "is read in decides whether those neighbours are used before they are pushed out, and so how much of "
     + "the time goes on waiting.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(Number(v.lines), v.w ?? 760).H,
 
   params: {

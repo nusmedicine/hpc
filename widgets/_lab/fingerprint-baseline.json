@@ -264,6 +264,370 @@
       },
       "px": "f601abe5",
       "tx": "094a96d1"
+    },
+    {
+      "$note": "Add two numbers, finished: 15 phases, the sum stored",
+      "slug": "cpu",
+      "state": "?theme=light&shown=15",
+      "px": "3301cd53",
+      "tx": "a0c3019f"
+    },
+    {
+      "$note": "The loop 4 + 3 + 2 + 1, finished: 63 phases, the total 10",
+      "slug": "cpu",
+      "state": "?theme=light&program=loop&shown=63",
+      "px": "d1d93883",
+      "tx": "3e03e8ae"
+    },
+    {
+      "$note": "The loop, a step per instruction, 20 phases in",
+      "slug": "cpu",
+      "state": "?theme=light&program=loop&unit=instruction&shown=20",
+      "px": "b37271f2",
+      "tx": "8a9643e8"
+    },
+    {
+      "$note": "dark theme: add at 1 GHz, 8 phases in",
+      "slug": "cpu",
+      "state": "?theme=dark&ghz=1&shown=8",
+      "px": "4adf42c1",
+      "tx": "5c6cd79a"
+    },
+    {
+      "$note": "DRIVEN: the first phase part way, the fetch on the bus",
+      "slug": "cpu",
+      "state": "?theme=light",
+      "drive": {
+        "click": "step",
+        "frames": 15,
+        "dt": 32
+      },
+      "px": "ac5aad00",
+      "tx": "1ed77cfa"
+    },
+    {
+      "$note": "Lanes: 20 32-bit integers in a 256-bit register, finished",
+      "slug": "simd",
+      "state": "?theme=light&shown=64",
+      "px": "2f672431",
+      "tx": "a499f05c"
+    },
+    {
+      "$note": "Lanes: 13 64-bit floats in a 512-bit register, 2 instructions in",
+      "slug": "simd",
+      "state": "?theme=light&width=512&type=f64&n=13&shown=2",
+      "px": "5a8606e7",
+      "tx": "82c150be"
+    },
+    {
+      "$note": "Same answer?: one big, many small, in 32-bit floats, finished",
+      "slug": "simd",
+      "state": "?theme=light&page=same&shown=64",
+      "px": "44038e7e",
+      "tx": "d59844be"
+    },
+    {
+      "$note": "dark theme: Same answer?, tenths in 64-bit floats, finished",
+      "slug": "simd",
+      "state": "?theme=dark&page=same&ftype=f64&arr=tenths&shown=64",
+      "px": "cab1b460",
+      "tx": "d6bf00eb"
+    },
+    {
+      "$note": "DRIVEN: 20 integers in a 128-bit register, run part way",
+      "slug": "simd",
+      "state": "?theme=light&width=128",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "9a987aac",
+      "tx": "8a9c1779"
+    },
+    {
+      "$note": "Read by read: 4 reads 4 bytes apart, finished: one miss to RAM, then hits",
+      "slug": "hierarchy",
+      "state": "?theme=light&shown=200",
+      "px": "df64dbf5",
+      "tx": "6dff07b1"
+    },
+    {
+      "$note": "Read by read: 16 reads 64 bytes apart twice, small caches, finished",
+      "slug": "hierarchy",
+      "state": "?theme=light&n=16&stride=64&passes=2&size=small&shown=200",
+      "px": "1c23dd42",
+      "tx": "1436def5"
+    },
+    {
+      "$note": "Many reads: 95 / 50 / 50, finished",
+      "slug": "hierarchy",
+      "state": "?theme=light&page=many&shown=200",
+      "px": "4eaa15c9",
+      "tx": "b12ee865"
+    },
+    {
+      "$note": "dark theme: Many reads at 80 / 20 / 0, 100 reads in",
+      "slug": "hierarchy",
+      "state": "?theme=dark&page=many&h1=80&h2=20&h3=0&shown=100",
+      "px": "0de0d3ed",
+      "tx": "2b0ca2bf"
+    },
+    {
+      "$note": "DRIVEN: three misses, RAM found, then the line half way up from RAM",
+      "slug": "hierarchy",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 220,
+        "dt": 32
+      },
+      "px": "a5d659ad",
+      "tx": "0e97a647"
+    },
+    {
+      "$note": "Row-major read by columns, 4 lines, finished: a miss every read",
+      "slug": "cache",
+      "state": "?theme=light&shown=64",
+      "px": "701616a2",
+      "tx": "39d156f9"
+    },
+    {
+      "$note": "Row-major read by rows, 4 lines, finished: one miss per line",
+      "slug": "cache",
+      "state": "?theme=light&read=row&shown=64",
+      "px": "45ea50d6",
+      "tx": "65058460"
+    },
+    {
+      "$note": "Row-major read by columns, 16 lines, finished: the cache holds a column's lines",
+      "slug": "cache",
+      "state": "?theme=light&lines=16&shown=64",
+      "px": "f65743c6",
+      "tx": "fe590e8e"
+    },
+    {
+      "$note": "dark theme: column-major read by columns, 2 lines, 10 reads in",
+      "slug": "cache",
+      "state": "?theme=dark&stored=col&read=col&lines=2&shown=10",
+      "px": "196bfc40",
+      "tx": "661915ad"
+    },
+    {
+      "$note": "DRIVEN: the first read, a miss, part way",
+      "slug": "cache",
+      "state": "?theme=light",
+      "drive": {
+        "click": "step",
+        "frames": 10,
+        "dt": 32
+      },
+      "px": "d30a38cb",
+      "tx": "c48d7fe3"
+    },
+    {
+      "$note": "0.1 s of work per chunk, finished",
+      "slug": "bound",
+      "state": "?theme=light&shown=100",
+      "px": "4ffb2b41",
+      "tx": "5aa5a245"
+    },
+    {
+      "$note": "10 s of work per chunk, finished: compute-bound",
+      "slug": "bound",
+      "state": "?theme=light&work=10&shown=100",
+      "px": "4f478d61",
+      "tx": "966e964e"
+    },
+    {
+      "$note": "0.01 s of work per chunk, read ahead, finished: I/O-bound",
+      "slug": "bound",
+      "state": "?theme=light&work=0.01&ahead=on&shown=100",
+      "px": "b8b879de",
+      "tx": "d89dc97d"
+    },
+    {
+      "$note": "dark theme: 0.5 s per chunk, read ahead, half way",
+      "slug": "bound",
+      "state": "?theme=dark&work=0.5&ahead=on&shown=50",
+      "px": "3ca379fe",
+      "tx": "3a7fbe22"
+    },
+    {
+      "$note": "DRIVEN: read ahead on, run part way",
+      "slug": "bound",
+      "state": "?theme=light&ahead=on",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "7300eaa2",
+      "tx": "040f9d13"
+    },
+    {
+      "$note": "4 KB random reads: latency dominates",
+      "slug": "storage",
+      "state": "?theme=light",
+      "px": "f64f6d53",
+      "tx": "2ba0e19f"
+    },
+    {
+      "$note": "4 KB sequential reads",
+      "slug": "storage",
+      "state": "?theme=light&order=seq",
+      "px": "6a62753f",
+      "tx": "6fdbacee"
+    },
+    {
+      "$note": "1 GB random reads: near the rated bandwidth",
+      "slug": "storage",
+      "state": "?theme=light&bs=5",
+      "px": "b720b523",
+      "tx": "7360fe3c"
+    },
+    {
+      "$note": "dark theme: 1 MB sequential reads",
+      "slug": "storage",
+      "state": "?theme=dark&bs=2&order=seq",
+      "px": "051dd9fa",
+      "tx": "47359855"
+    },
+    {
+      "$note": "Translation: 0x2A3C through both page tables, finished",
+      "slug": "paging",
+      "state": "?theme=light&shown=100",
+      "px": "d3365e95",
+      "tx": "f2b5f0b2"
+    },
+    {
+      "$note": "Translation: address 5000 (0x1388), finished",
+      "slug": "paging",
+      "state": "?theme=light&addr=5000&shown=100",
+      "px": "434a9aff",
+      "tx": "3011b5be"
+    },
+    {
+      "$note": "Swapping: 2 copies of 6 GB on SSD, finished",
+      "slug": "paging",
+      "state": "?theme=light&page=sw&shown=100",
+      "px": "ceeb74d0",
+      "tx": "3eda8fa2"
+    },
+    {
+      "$note": "Swapping: 8 copies of 6 GB on a hard disk, finished",
+      "slug": "paging",
+      "state": "?theme=light&page=sw&copies=8&each=6&drive=hdd&shown=100",
+      "px": "954c2364",
+      "tx": "15d187af"
+    },
+    {
+      "$note": "dark theme: swapping 4 copies of 2 GB, seed 1, half way",
+      "slug": "paging",
+      "state": "?theme=dark&page=sw&copies=4&each=2&seed=1&shown=50",
+      "px": "93c65c45",
+      "tx": "91a92baf"
+    },
+    {
+      "$note": "DRIVEN: translation part way",
+      "slug": "paging",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 30,
+        "dt": 32
+      },
+      "px": "94d22607",
+      "tx": "7dcbc49a"
+    },
+    {
+      "$note": "DRIVEN: swapping, run part way",
+      "slug": "paging",
+      "state": "?theme=light&page=sw",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "f9a2c171",
+      "tx": "a37903a7"
+    },
+    {
+      "$note": "Free, heavy other work, finished: moves and remote slices",
+      "slug": "placement",
+      "state": "?theme=light&shown=100",
+      "px": "7806e9b1",
+      "tx": "e0b56740"
+    },
+    {
+      "$note": "Pinned to core 0, finished: waits but no moves",
+      "slug": "placement",
+      "state": "?theme=light&pin=c0&shown=100",
+      "px": "1dd7a36c",
+      "tx": "df9aa1fe"
+    },
+    {
+      "$note": "Pinned to socket 1, data loaded by another thread, finished: all remote",
+      "slug": "placement",
+      "state": "?theme=light&pin=s1&data=other&shown=100",
+      "px": "cb50f52c",
+      "tx": "cf7d712d"
+    },
+    {
+      "$note": "Free, data elsewhere, pages follow, finished: the OS moves the data",
+      "slug": "placement",
+      "state": "?theme=light&data=other&follow=on&shown=100",
+      "px": "318a4130",
+      "tx": "c9be834a"
+    },
+    {
+      "$note": "dark theme: no other work, seed 1, half way",
+      "slug": "placement",
+      "state": "?theme=dark&load=none&seed=1&shown=50",
+      "px": "0f31f493",
+      "tx": "fe06a0de"
+    },
+    {
+      "$note": "DRIVEN: the default run part way",
+      "slug": "placement",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "0dd48bdf",
+      "tx": "fe06a0de"
+    },
+    {
+      "$note": "HIT: a click on socket 1 below its cores pins to the socket",
+      "slug": "placement",
+      "state": "?theme=light",
+      "drive": {
+        "hit": [
+          500,
+          250
+        ],
+        "frames": 1,
+        "dt": 16
+      },
+      "px": "203f8c22",
+      "tx": "fe06a0de"
+    },
+    {
+      "$note": "HIT: a click on core 0 pins to the core",
+      "slug": "placement",
+      "state": "?theme=light",
+      "drive": {
+        "hit": [
+          40,
+          170
+        ],
+        "frames": 1,
+        "dt": 16
+      },
+      "px": "3a4151df",
+      "tx": "fe06a0de"
     }
   ]
 }

@@ -1,5 +1,5 @@
 /* hierarchy — slot 6, "The Memory Hierarchy: Levels, Hits and Misses".
- * DRAFT 2026-12-22, for notebook 03 (Memory · Hierarchy and Caching): the
+ * SHIPPED 2026-12-24, for notebook 03 (Memory · Hierarchy and Caching): the
  * levels of memory and their latencies, what a cache, a hit and a miss are,
  * and the notebook's example of a read of 0x100 passed down from L1 to RAM.
  *
@@ -60,7 +60,6 @@ defineWidget({
     + "is copied into the levels above, so later reads of nearby data are hits. A small fraction of misses can "
     + "account for most of the total access time.",
   layout: "side",
-  status: "draft",
   height: (v) => (v.page === "many" ? layoutMany(v.w ?? 760).H : layoutOne(v.w ?? 760).H),
 
   params: {

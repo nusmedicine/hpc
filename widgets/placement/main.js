@@ -1,5 +1,5 @@
 /* placement — slot 12, "Thread Placement: CPU Affinity and NUMA".
- * DRAFT 2026-12-23, for notebooks 05-2 (Process Management: core migration and
+ * SHIPPED 2026-12-24, for notebooks 05-2 (Process Management: core migration and
  * CPU affinity) and 05-3 (Memory Management: NUMA).
  *
  * The misconception: which core a thread runs on does not matter, and all of a
@@ -62,7 +62,6 @@ defineWidget({
     + "crosses the link between sockets and takes longer. Pinning a thread to a core or a socket (CPU affinity) "
     + "keeps it on the socket that holds its data.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(v.w ?? 760).H,
 
   params: {
