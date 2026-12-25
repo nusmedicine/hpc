@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · redirection — where a command's three streams go</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  /* the three roles this widget would add, one per stream (mock values) */
+  :root { --c-stdin: var(--series-3); --c-stdout: var(--series-1); --c-stderr: var(--series-8); }
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note, ul.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  ul.note li { margin: 0 0 4px; }
+  p.note b, ul.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label, .fld .lab2 { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-extreme); }
+  select, input[type=text] { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; text-align: center; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  ol.hist { margin: 0; padding-left: 1.6em; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ink-2); }
+  ol.hist:empty::before { content: "none yet"; font-family: var(--font); color: var(--ink-3); margin-left: -1.6em; }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>redirection · where a command's three streams go (slot 14, Linux notebook 03 §2–3) · round 2</h1>
+  <p class="note">Every program starts with three streams: 0 stdin, 1 stdout, 2 stderr. The shell connects them before the program
+    starts, to the keyboard and the screen unless the command says otherwise. Pick an example or type a command, then step:
+    first the shell connects the streams, then the programs run and each line travels to where its stream goes.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"><option value="" hidden>(your own command)</option></select>
+      </div>
+      <div class="fld">
+        <label for="cmd">Command</label>
+        <input type="text" id="cmd" spellcheck="false" autocomplete="off">
+        <div class="detail" id="hint">Examples are in teaching order. Edit one or type your own, and press Enter.</div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+      <div class="fld">
+        <span class="lab2">Commands that changed files</span>
+        <ol class="hist" id="hist"></ol>
+        <div class="detail">Each command that writes a file is kept, so the next one finds the file as it left it.</div>
+        <div class="drive" style="margin-top:6px"><button class="act wide" id="clear">Start over</button></div>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <p class="note"><b>Decided 2026-12-25:</b> every call the recommendation (Kenneth: "Approve, build it"), built as
+    <code>widgets/redirection/</code>. This page keeps the mock's own drawing code and is no longer the reference.</p>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> A program does not choose where its output goes. It writes on stream 1 or stream 2, and reads
+    stream 0; the shell decides, before the program starts, what each stream is connected to. Students believe <code>&gt;</code> saves
+    "the output", so an error that still appears on the screen, or a file left empty, looks like a fault. Each example ends on where
+    each line went.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 Three streams</td><td>a program has two ways out, and both reach the screen unless redirected</td><td>one line on stream 1, one on stream 2, landing on the same screen, marked 1 and 2 in its margin</td></tr>
+    <tr><td>2 Output to a file</td><td><code>&gt;</code> and <code>&gt;&gt;</code>; <code>&gt;</code> empties the file first</td><td>the file in the card is emptied or added to at the first step, before anything runs</td></tr>
+    <tr><td>3 Errors are not output</td><td><code>2&gt;</code>, <code>&amp;&gt;</code>, a file for each</td><td>the notebook's <code>ls sample011.fastq.gz &gt; command_out.txt</code>: the red line still reaches the screen and the file stays empty</td></tr>
+    <tr><td>4 Input from a file</td><td><code>&lt;</code>; a file named as an argument is opened by the program, one after <code>&lt;</code> by the shell</td><td><code>wc -l file</code> against <code>wc -l &lt; file</code>: the file drawn above the program, or at its stream 0, and the name missing from the count</td></tr>
+    <tr><td>5 Pipes</td><td><code>|</code> joins stdout to the next stdin; stderr is not piped</td><td>lines travelling from program to program; grep passing some on, wc waiting for the last; an error going past the pipe</td></tr>
+    <tr><td>6 Set up before it runs</td><td>the shell connects the streams before the program starts</td><td><code>ls &gt; listing.txt</code> lists listing.txt; <code>sort f &gt; f</code> empties f</td></tr>
+    <tr><td>7 Joining and discarding streams <i>(beyond the notebook)</i></td><td><code>2&gt;&amp;1</code> copies where stream 1 goes <i>at that moment</i>, so order matters; <code>/dev/null</code> discards; <code>tee</code> saves and passes on</td><td><code>&gt; all.txt 2&gt;&amp;1</code> against <code>2&gt;&amp;1 &gt; out.txt</code>: the red wire joins the blue one, or stays on the screen; <code>2&gt;&amp;1 | wc -l</code> counts the error</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>notebook 03 §2–3: the three streams, <code>&gt; &gt;&gt; &lt; 2&gt; &amp;&gt;</code> and <code>|</code>; then one group beyond the notebook: <code>2&gt;&amp;1</code>, <code>/dev/null</code>, <code>tee</code>; <code>2&gt;&gt;</code> and <code>&amp;&gt;&gt;</code> work if typed</td><td>the notebook's operators only; leave the text tools of notebook 05 (cut, uniq, tr) for a pipeline widget either way</td></tr>
+    <tr><td>2</td><td>The picture</td><td>each program a box with three numbered ports, 0 left, 1 right, 2 below; wires to the keyboard, the screen, a file, or the next program</td><td>a table of streams and destinations; the notebook's own diagram, static</td></tr>
+    <tr><td>3</td><td>Steps</td><td>two: the shell connects the streams (files created or emptied now), then the programs run</td><td>one press that does both, which hides that a file is emptied before anything runs</td></tr>
+    <tr><td>4</td><td>Lines as chips</td><td>every line written travels its wire as one box, coloured by the stream it left on; grep drops some, wc holds them until the last</td><td>only the end result</td></tr>
+    <tr><td>5</td><td>The screen</td><td>one Screen box for both streams, its lines in one colour as on a real screen, with a small 1 or 2 in the margin</td><td>two screens, which teaches the opposite of the truth</td></tr>
+    <tr><td>6</td><td>Files persist</td><td>commands that write files are kept, in a parameter, and replayed on the notebook's files, so <code>&gt;&gt;</code> twice shows two lines</td><td>every command on fresh files, which cannot show &gt;&gt; or an overwrite</td></tr>
+    <tr><td>7</td><td>Where</td><td>one folder for every example: twenty empty sample files (ten .bam, ten .fastq.gz), all listed in the card, with no directory name shown; the notebook's redirection cells have only the ten .fastq.gz, so <code>ls sample* &gt; file_list.txt</code> lists 20 names, not 10</td><td>switch folder per group</td></tr>
+    <tr><td>8</td><td>Programs</td><td>ls, echo, cat, wc (-l -w -c), sort (-r -n), grep (-v -c -i), head, tee (-a); anything else refused by name; a program reading the keyboard shown waiting</td><td>more programs</td></tr>
+    <tr><td>9</td><td>Colours</td><td>three new roles, <code>--c-stdin</code>, <code>--c-stdout</code>, <code>--c-stderr</code>, one per stream (here aqua, blue, red)</td><td>stdout ink and stderr <code>--c-extreme</code>, no new roles</td></tr>
+    <tr><td>10</td><td>Examples</td><td>25 in seven groups: 19 from the notebook's cells in six, then 6 beyond it in one; each ends with what to notice</td><td>stop at the notebook's 19</td></tr>
+    <tr><td>11</td><td>Title</td><td>"Redirection and Pipes"</td><td>"Standard Streams and Redirection"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against bash.</b> <code>redirection/model.js</code> gives the same screen, line by line and stream by
+    stream, and the same file contents, as real bash for 76 commands run in order on a copy of the twenty files: all 25 examples, then
+    51 more (<code>2&gt;&gt;</code> and <code>&amp;&gt;&gt;</code> run twice, <code>tee -a</code>, <code>1&gt;</code>, <code>&lt; /dev/null</code>,
+    three- and four-program pipes, a missing input file before or after another redirection, a space after the stream number, names with spaces). Pipelines whose result depends on which program starts
+    first, such as <code>ls | tee list.txt</code> (does ls see list.txt?), are kept out of the examples, because real bash can give either answer.</p>
+  <p class="note"><b>Notes for the notebook's author.</b> The redirection cells run in <code>exercise/04</code> and the pipe cells in
+    <code>exercise/05</code>; one directory would let students carry <code>file_list.txt</code> into the pipes. The warning that
+    <code>&gt;</code> overwrites could add that the file is emptied before the command runs, which is why <code>sort f &gt; f</code> loses
+    the data.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import { SETTING, PRESETS, runLine, filesAfter } from "../redirection/model.js";
+
+const qs = new URLSearchParams(location.search);
+const q0 = qs.get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+
+const GAP = 240, TRAVEL = 700, SETUP = 700;
+const V = { cmd: qs.get("line") || PRESETS[0].line, history: (qs.get("hist") || "").split(" ;; ").filter(Boolean), k: Number(qs.get("k") || 0), t: 0, mode: "step", playing: false };
+const $ = (id) => document.getElementById(id), canvas = $("fig"), ctx = canvas.getContext("2d");
+let S = null;
+
+/* ---- the rail ---- */
+const ex = $("ex");
+let og = null;
+for (const p of PRESETS) {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  const o = document.createElement("option"); o.value = o.textContent = p.line; og.appendChild(o);
+}
+function enter(line) {
+  V.cmd = line.trim();
+  const R = runLine(V.cmd, filesAfter(V.history));
+  if (R.kind === "line" && R.changed) V.history.push(V.cmd);
+  V.k = 0; V.t = 0; V.playing = false;
+  rebuild();
+}
+ex.onchange = () => { if (ex.value) enter(ex.value); };
+$("cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") enter($("cmd").value); });
+$("cmd").addEventListener("input", () => {
+  const R = runLine($("cmd").value, filesAfter(V.history));
+  $("hint").textContent = R.kind === "refuse" ? R.reason : "Examples are in teaching order. Edit one or type your own, and press Enter.";
+  $("hint").classList.toggle("err", R.kind === "refuse");
+});
+$("next").onclick = () => {
+  if (V.k >= 2 && V.t >= S.T) return;
+  if (V.k < 2 && (V.k === 0 || V.t >= SETUP)) { V.k += 1; V.t = 0; }
+  V.mode = "step"; play();
+};
+$("run").onclick = () => { if (V.k >= 2 && V.t >= S.T) { V.k = 0; V.t = 0; } V.mode = "run"; if (V.k === 0) { V.k = 1; V.t = 0; } play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+$("clear").onclick = () => { V.history = []; enter(V.cmd); };
+
+/* ---- the scene ---- */
+function rebuild() {
+  const own = V.history.at(-1) === V.cmd;
+  const before = filesAfter(own ? V.history.slice(0, -1) : V.history);
+  const R = runLine(V.cmd, before);
+  S = { R, before, point: PRESETS.find((p) => p.line === V.cmd)?.point ?? null };
+  if (R.kind === "line") S.tl = timeline(R);
+  S.T = S.tl ? S.tl.T : 0;
+  ex.value = PRESETS.some((p) => p.line === V.cmd) ? V.cmd : "";
+  $("cmd").value = V.cmd;
+  $("hist").innerHTML = "";
+  for (const h of V.history) { const li = document.createElement("li"); li.textContent = h; $("hist").appendChild(li); }
+  const u = new URL(location.href); u.searchParams.set("line", V.cmd); if (V.history.length) u.searchParams.set("hist", V.history.join(" ;; ")); else u.searchParams.delete("hist");
+  history.replaceState(null, "", u);
+  paint();
+}
+
+/* When each line is written and lands. A program writes its errors first, then
+   each output line once the input it needs has arrived (`after`), at most one
+   line per GAP. A line into a pipe becomes the next program's input. */
+function timeline(R) {
+  const chips = [];
+  let arrivals = [];
+  R.progs.forEach((p, i) => {
+    const fd = p.fd, src = fd[0];
+    /* lines a file gives on stdin */
+    if (src.kind === "file" && p.ran) arrivals = p.input.map((text, j) => { chips.push({ path: ["in", i], text, s: 0, t0: j * GAP }); return j * GAP + TRAVEL; });
+    const ins = arrivals, next = [];
+    let last = -GAP;
+    const write = (line, s) => {
+      const t0 = Math.max(line.after > 0 ? ins[line.after - 1] ?? 0 : 0, last + GAP);
+      last = t0;
+      const sink = fd[s];
+      chips.push({ path: [s === 1 ? "out" : "err", i], text: line.text, s, t0, sink });
+      if (sink.kind === "pipe") next.push(t0 + TRAVEL);
+    };
+    if (p.ran) { p.err.forEach((l) => write(l, 2)); if (!p.waits) p.out.forEach((l) => write(l, 1)); }
+    else R.screen.filter((x) => x.shell && x.from === i).forEach((x) => chips.push({ path: ["shell", i], text: x.text, s: 2, t0: 0, sink: { kind: "screen" }, shell: true }));
+    arrivals = next;
+  });
+  const T = chips.reduce((m, c) => Math.max(m, c.t0 + TRAVEL), 0) + 300;
+  return { chips, T };
+}
+
+/* ---- drawing helpers ---- */
+let T = readTokens();
+const measure = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+function label(s, x, y, { size = "fsSm", mono = false, weight = "", fill = T.ink1, align = "left", base = "middle" } = {}) {
+  ctx.font = `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function rect(x, y, w, h, r, fill, stroke, lw = 1, dash = null) {
+  ctx.save(); if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.roundRect(x + lw / 2, y + lw / 2, w - lw, h - lw, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  ctx.restore();
+}
+function poly(pts, stroke, lw = 2, dash = null, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha; if (dash) ctx.setLineDash(dash);
+  ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+}
+function along(pts, f) {
+  const segs = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); total += l; }
+  let d = f * total;
+  for (let i = 0; i < segs.length; i++) { if (d <= segs[i] || i === segs.length - 1) { const q = segs[i] ? Math.min(1, d / segs[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * q, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * q]; } d -= segs[i]; }
+  return pts.at(-1);
+}
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+function wrap(s, width, size = "fsSm") {
+  const out = []; let line = "";
+  ctx.font = `${T[size]} ${T.font}`;
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+const colourOf = (s) => (s === 0 ? T.stdin : s === 1 ? T.stdout : T.stderr);
+
+/* ---- layout: shared by the height and the drawing ---- */
+function layout(w) {
+  const L = 12, R = w - 12, cwX = measure(`${T.fsXs} ${T.mono}`, "M");
+  /* wide enough for the samples in two columns, .bam beside .fastq.gz */
+  const EW = Math.max(220, 34 * cwX + 24), ex = R - EW, PR = ex - 22;
+  const G = { L, R, EW, ex, PR, cwX };
+  const Rl = S.R;
+  /* the card: the twenty samples in one line, then each text file with its lines */
+  const files = Rl.kind === "line" ? Rl.files : S.before;
+  const names = [...new Set([...Object.keys(S.before), ...Object.keys(files)])].filter((f) => !(f in SETTING.files)).sort();
+  /* every starting file, one row per sample, then the text files the commands made */
+  G.samples = Object.keys(SETTING.files).sort();
+  G.gridY = 30 + 64;
+  let cy = G.gridY + Math.ceil(G.samples.length / 2) * 14 + 12;
+  G.cards = names.map((f) => {
+    const n = Math.max((S.before[f] ?? []).length, (files[f] ?? []).length);
+    const shown = Math.min(n, 8), c = { f, y: cy, rows: shown, more: n - shown };
+    cy += 22 + Math.max(1, shown) * 14 + (c.more > 0 ? 14 : 0) + 8;
+    return c;
+  });
+  G.cardH = cy - 30;
+  /* the command */
+  let y = 14;
+  G.cmdY = y + 24; y += 48;
+  if (Rl.kind === "refuse") { G.refusal = { y, lines: wrap(Rl.reason, PR - L - 28) }; y += 40 + G.refusal.lines.length * 19 + 14; G.H = Math.max(y, 30 + G.cardH) + 12; return G; }
+  /* the streams: programs in a row, with what feeds each one and where each writes */
+  const P = Rl.progs, N = P.length, fsx = `${T.fsXs} ${T.mono}`;
+  const iconW = (name) => Math.max(76, measure(fsx, name) + 18);
+  const fd0 = P[0].fd[0], last = P[N - 1].fd[1];
+  const srcW = fd0.kind === "file" ? iconW(fd0.file) : fd0.kind === "null" ? iconW("/dev/null") : 78;
+  const sinkW = last.kind === "file" ? iconW(last.file) : last.kind === "null" ? iconW("/dev/null") : 34;
+  const g = 34, pg = 50;
+  const progW = Math.max(84, Math.min(180, (PR - L - srcW - g - (N - 1) * pg - g - sinkW) / N));
+  const used = srcW + g + N * progW + (N - 1) * pg + g + sinkW;
+  let x = L + Math.max(0, (PR - L - used) / 2);
+  G.streamsY = y; y += 26;
+  const opensAny = P.some((p) => p.opens?.length);
+  const rowY = y + (opensAny ? 62 : 12), progH = 74;
+  G.src = { x, y: rowY + progH / 2 - 17, w: srcW, h: 34, kind: fd0.kind, file: fd0.file, missing: !!fd0.missing };
+  x += srcW + g;
+  G.progs = P.map((p, i) => {
+    const b = { x, y: rowY, w: progW, h: progH, p, i };
+    b.p0 = [x, rowY + progH / 2]; b.p1 = [x + progW, rowY + progH / 2]; b.p2 = [x + progW / 2, rowY + progH];
+    x += progW + (i < N - 1 ? pg : 0);
+    return b;
+  });
+  const lastB = G.progs.at(-1);
+  G.sink = { x: lastB.x + progW + g, y: rowY + progH / 2 - 17, w: sinkW, h: 34, kind: last.kind, file: last.file };
+  /* stderr files below their programs */
+  const errY = rowY + progH + 34;
+  const anyErrIcon = P.some((p) => (p.fd[2].kind === "file" || p.fd[2].kind === "null") && p.fd[2] !== p.fd[1]);
+  G.screen = { x: L, y: errY + (anyErrIcon ? 34 + 30 : 0), w: PR - L };
+  const lines = Rl.screen.length;
+  G.screen.rows = Math.min(10, Math.max(2, lines));
+  G.screen.h = 30 + G.screen.rows * 17 + 8;
+  /* every wire as a path */
+  const scrTop = G.screen.y;
+  const sinkX = (b) => b.x + b.w + 22;
+  G.wires = [];
+  G.progs.forEach((b, i) => {
+    const fd = b.p.fd;
+    /* stdin */
+    if (i === 0) G.wires.push({ key: "in0", s: 0, pts: [[G.src.x + G.src.w, b.p0[1]], b.p0], used: b.p.reads || fd[0].kind === "file", toPort: true });
+    /* stdout */
+    let out;
+    if (fd[1].kind === "pipe") out = [b.p1, G.progs[i + 1].p0];
+    else if (fd[1].kind === "screen") out = [b.p1, [sinkX(b), b.p1[1]], [sinkX(b), scrTop]];
+    else out = [b.p1, [G.sink.x, b.p1[1]]];
+    G.wires.push({ key: `out${i}`, s: 1, pts: out, i, toPort: fd[1].kind === "pipe" });
+    /* stderr: down to the screen, into its own file, or joining stdout's path */
+    let err;
+    if (fd[2] === fd[1]) {
+      const jx = fd[1].kind === "pipe" ? (b.p1[0] + G.progs[i + 1].p0[0]) / 2 : fd[1].kind === "screen" ? sinkX(b) : (b.p1[0] + G.sink.x) / 2;
+      const rest = fd[1].kind === "screen" ? [[jx, scrTop]] : fd[1].kind === "pipe" ? [[jx, b.p1[1]], G.progs[i + 1].p0] : [[jx, b.p1[1]], [G.sink.x, b.p1[1]]];
+      err = [b.p2, [b.p2[0], b.p2[1] + 16], [jx, b.p2[1] + 16], ...rest];
+    } else if (fd[2].kind === "screen") err = [b.p2, [b.p2[0], scrTop]];
+    else { b.errIcon = { x: b.p2[0] - iconW(fd[2].file ?? "/dev/null") / 2, y: errY, w: iconW(fd[2].file ?? "/dev/null"), h: 34, file: fd[2].file, kind: fd[2].kind }; err = [b.p2, [b.p2[0], errY]]; }
+    G.wires.push({ key: `err${i}`, s: 2, pts: err, i, toPort: fd[2].kind === "pipe" });
+  });
+  y = G.screen.y + G.screen.h + 18;
+  G.notesY = y;
+  G.notes = Rl.setup.map((s) => wrap(s.note ?? s.fail ?? "", PR - L - 16, "fsXs"));
+  y += G.notes.reduce((a, l) => a + l.length * 15, 0) + (G.notes.length ? 10 : 0);
+  if (Rl.waits) { G.waitY = y; y += 34; }
+  if (S.point) { G.point = { y, lines: wrap(S.point, PR - L - 28) }; y += 40 + G.point.lines.length * 19 + 12; }
+  G.H = Math.ceil(Math.max(y, 30 + G.cardH) + 12);
+  return G;
+}
+
+function paint() {
+  T = tokensFor();
+  const w = canvas.clientWidth || 760, dpr = Math.min(devicePixelRatio || 1, 2);
+  const G = layout(w);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(G.H * dpr); canvas.style.height = `${G.H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, G.H);
+  draw(G);
+  $("next").textContent = V.k === 0 ? "Connect the streams" : "Run the programs";
+  $("next").disabled = V.k >= 2 && V.t >= S.T || S.R.kind === "refuse";
+  $("run").disabled = S.R.kind === "refuse";
+}
+
+function draw(G) {
+  const { L, PR, ex, EW } = G, Rl = S.R, k = V.k, t = V.t;
+  const setA = k === 1 ? clamp(t / SETUP) : k >= 2 ? 1 : 0, running = k >= 2, done = running && t >= S.T;
+
+  /* ---- the card ---- */
+  label("The current folder", ex, 16, { size: "fsXs", weight: "600", fill: T.ink2 });
+  rect(ex, 30, EW, G.cardH, 6, T.surface2, null);
+  label("Files", ex + 12, 47, { weight: "600" });
+  label(`${G.samples.length} sample files, all empty`, ex + 12, 63, { size: "fsXs", fill: T.ink3 });
+  const half = Math.ceil(G.samples.length / 2), colX = ex + 12 + 15 * G.cwX;
+  G.samples.forEach((f, n) => {
+    const bam = f.endsWith(".bam"), row = Math.floor(n / 2);
+    label(f, bam ? ex + 12 : colX, G.gridY + row * 14, { size: "fsXs", mono: true, fill: T.ink1 });
+  });
+  const setupOf = (f) => (Rl.kind === "line" ? Rl.setup.find((s) => s.file === f && s.op !== "<") : null);
+  for (const c of G.cards) {
+    const st = setupOf(c.f), touched = st && setA > 0;
+    /* the lines the file holds now: before; after setup, emptied or not; then each line that has landed */
+    let lines = S.before[c.f] ?? null;
+    if (touched) lines = st.op === ">>" ? (S.before[c.f] ?? []) : [];
+    if (touched && running) lines = [...lines, ...S.tl.chips.filter((h) => h.sink?.kind === "file" && h.sink.file === c.f && t >= h.t0 + TRAVEL).map((h) => h.text)];
+    if (done && Rl.kind === "line") lines = Rl.files[c.f];
+    if (lines === null) continue;
+    const y = c.y + 12;
+    if (touched) rect(ex + 6, c.y, EW - 12, 22 + Math.max(1, c.rows) * 14 + (c.more > 0 ? 14 : 0), 4, null, colourOf(st.fd === 2 ? 2 : 1), 1.25);
+    label(c.f, ex + 12, y, { size: "fsXs", mono: true, weight: "700" });
+    const tag = touched ? (st.created ? "created" : st.emptied ? "emptied" : "added to") : "";
+    if (tag) label(tag, ex + EW - 12, y, { size: "fsXs", fill: T.ink2, align: "right", weight: "600" });
+    if (!lines.length) label("(empty)", ex + 18, y + 16, { size: "fsXs", fill: T.ink3 });
+    const view = lines.length > 8 ? lines.slice(-8) : lines;
+    view.forEach((l, i) => label(clip(l, 28), ex + 18, y + 16 + i * 14, { size: "fsXs", mono: true, fill: T.ink2 }));
+    if (lines.length > 8) label(`and ${lines.length - 8} earlier lines`, ex + 18, y + 16 + 8 * 14, { size: "fsXs", fill: T.ink3 });
+  }
+
+  /* ---- the command ---- */
+  label("You type", L, 16, { size: "fsXs", weight: "600", fill: T.ink2 });
+  drawCommand(L, G.cmdY);
+  if (G.refusal) {
+    const r = G.refusal;
+    rect(L, r.y, PR - L, 40 + r.lines.length * 19, 6, T.surface3, null);
+    label("Not shown in this figure", L + 14, r.y + 18, { weight: "600" });
+    r.lines.forEach((s, n) => label(s, L + 14, r.y + 40 + n * 19, { fill: T.ink2 }));
+    return;
+  }
+
+  /* ---- the streams ---- */
+  label(k === 0 ? "Where does each stream go? Predict, then connect them." : "Where each stream goes", L, G.streamsY + 8, { size: "fsXs", weight: "600", fill: k === 0 ? T.ink1 : T.ink2 });
+  /* the wires, once the shell has connected them */
+  for (const wv of G.wires) {
+    const faint = wv.key === "in0" && !wv.used || !G.progs[wv.i ?? 0].p.ran, a = setA * (faint ? 0.45 : 1);
+    /* a wire into a program stops at the rim of its port, so the head shows */
+    const pts = wv.toPort ? shorten(wv.pts, 9) : wv.pts;
+    poly(pts, colourOf(wv.s), 2, faint ? [3, 4] : null, a);
+    arrow(pts, colourOf(wv.s), a);
+  }
+  /* pipes are named where they are */
+  G.progs.slice(0, -1).forEach((b) => { if (setA) { ctx.save(); ctx.globalAlpha = setA; label("|", (b.p1[0] + G.progs[b.i + 1].p0[0]) / 2, b.p1[1] - 12, { mono: true, weight: "700", fill: T.ink2, align: "center" }); ctx.restore(); } });
+  /* what feeds the first program, and where the last one's stdout ends */
+  ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * setA;
+  icon(G.src, G.src.kind === "keyboard" ? "Keyboard" : G.src.kind === "null" ? "/dev/null" : G.src.file, G.src.kind === "keyboard" ? "kbd" : "file", 0, G.src.missing);
+  if (G.src.missing && setA) label("no such file", G.src.x + G.src.w / 2, G.src.y + G.src.h + 13, { size: "fsXs", weight: "600", fill: T.stderr, align: "center" });
+  if (G.sink.kind !== "screen" && G.sink.kind !== "pipe") icon(G.sink, G.sink.kind === "null" ? "/dev/null" : G.sink.file, "file", 1);
+  for (const b of G.progs) if (b.errIcon) icon(b.errIcon, b.errIcon.kind === "null" ? "/dev/null" : b.errIcon.file, "file", 2);
+  ctx.restore();
+  /* the programs */
+  for (const b of G.progs) {
+    const p = b.p;
+    rect(b.x, b.y, b.w, b.h, 6, T.surface2, p.ran ? T.ink2 : T.ink3, 1.25, p.ran ? null : [4, 3]);
+    if (!p.ran && setA) label("never started", b.x + 14, b.y + b.h - 20, { size: "fsXs", weight: "600", fill: T.stderr });
+    label(p.argv[0], b.x + 14, b.y + 19, { mono: true, weight: "700" });
+    const args = p.argv.slice(1).join(" ");
+    if (args) label(clip(args, Math.floor((b.w - 24) / G.cwX)), b.x + 14, b.y + 37, { size: "fsXs", mono: true, fill: T.ink2 });
+    /* lines read on stdin and written on stdout, so far: grep writes fewer than it reads, wc one at the end */
+    if (running && p.ran) {
+      const read = S.tl.chips.filter((h) => (h.path[0] === "in" && h.path[1] === b.i || h.sink?.kind === "pipe" && h.sink.to === b.i) && t >= h.t0 + TRAVEL).length;
+      const wrote = S.tl.chips.filter((h) => h.path[1] === b.i && h.path[0] === "out" && t >= h.t0).length;
+      const reads = p.reads || p.fd[0].kind === "file";
+      label(reads ? `in ${read} · out ${wrote}` : `out ${wrote}`, b.x + 14, b.y + b.h - 20, { size: "fsXs", fill: T.ink3 });
+    }
+    for (const [pt, n, s] of [[b.p0, "0", 0], [b.p1, "1", 1], [b.p2, "2", 2]]) {
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 7.5, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.strokeStyle = colourOf(s); ctx.lineWidth = 1.5; ctx.stroke();
+      label(n, pt[0], pt[1] + 0.5, { size: "fsXs", weight: "700", fill: colourOf(s), align: "center" });
+    }
+    /* a file named as an argument, opened by the program itself */
+    (p.opens ?? []).forEach((f, j) => {
+      const iw = Math.max(76, measure(`${T.fsXs} ${T.mono}`, f) + 18), ix = b.x + b.w / 2 - iw / 2 + j * 8, iy = b.y - 56;
+      icon({ x: ix, y: iy, w: iw, h: 30 }, f, "file", null);
+      poly([[b.x + b.w / 2, iy + 30], [b.x + b.w / 2, b.y]], T.ink3, 1.25, [2, 3]);
+      label(`${p.argv[0]} ${p.argv[0] === "tee" ? "writes" : "opens"} it`, b.x + b.w / 2 + 6, (iy + 30 + b.y) / 2, { size: "fsXs", fill: T.ink3 });
+    });
+    if (p.waits && running) label("waiting for the keyboard", b.x + b.w / 2, b.y + b.h + 30, { size: "fsXs", weight: "600", fill: T.stdin, align: "center" });
+  }
+
+  /* the screen */
+  const sc = G.screen;
+  rect(sc.x, sc.y, sc.w, sc.h, 6, T.surface3, T.ink3, 1.25);
+  label("Screen", sc.x + 12, sc.y + 15, { size: "fsXs", weight: "700", fill: T.ink2 });
+  const landed = running ? S.tl.chips.filter((h) => h.sink?.kind === "screen" && t >= h.t0 + TRAVEL).sort((a, b) => a.t0 - b.t0) : [];
+  if (running && !landed.length && done) label("nothing", sc.x + 70, sc.y + 15, { size: "fsXs", fill: T.ink3 });
+  const shown = landed.slice(-sc.rows);
+  shown.forEach((h, i) => {
+    const y = sc.y + 36 + i * 17;
+    label(String(h.s), sc.x + 14, y, { size: "fsXs", weight: "700", fill: colourOf(h.s), align: "center" });
+    label(clip(h.text, Math.floor((sc.w - 44) / (G.cwX * 1.09))), sc.x + 30, y, { mono: true, size: "fsXs" });
+    if (h.shell) label("from bash, not the program", sc.x + sc.w - 12, y, { size: "fsXs", fill: T.ink3, align: "right" });
+  });
+  if (landed.length > sc.rows) label(`${landed.length - sc.rows} earlier lines above`, sc.x + sc.w - 12, sc.y + 15, { size: "fsXs", fill: T.ink3, align: "right" });
+
+  /* lines in flight */
+  if (running) for (const h of S.tl.chips) {
+    const f = (t - h.t0) / TRAVEL;
+    if (f < 0 || f > 1) continue;
+    const pts = pathOf(G, h.path);
+    if (!pts) continue;
+    /* a line in flight is a small block in its stream's colour; its text
+       appears where it lands, on the screen or in the file */
+    const [x, y] = along(pts, ease(f));
+    rect(x - 7, y - 5, 14, 10, 2.5, colourOf(h.s), null);
+  }
+
+  /* what the shell set up */
+  let ny = G.notesY;
+  ctx.save(); ctx.globalAlpha = setA;
+  Rl.setup.forEach((s, i) => G.notes[i].forEach((l, j) => {
+    if (j === 0) { ctx.beginPath(); ctx.arc(L + 4, ny, 3.5, 0, Math.PI * 2); ctx.fillStyle = colourOf(s.op === "<" ? 0 : s.fd === 2 ? 2 : 1); ctx.fill(); }
+    label(l, L + 14, ny, { size: "fsXs", fill: s.fail ? T.stderr : T.ink2 });
+    ny += 15;
+  }));
+  ctx.restore();
+  if (G.waitY && running) label("A program reading the keyboard waits for you to type, and to press Ctrl-D to end the input.", L, G.waitY + 10, { size: "fsXs", fill: T.ink2 });
+  if (G.point && done) {
+    rect(L, G.point.y, PR - L, 40 + G.point.lines.length * 19, 6, null, T.highlight, 1.25);
+    label("What to notice", L + 14, G.point.y + 18, { weight: "700", fill: T.highlight });
+    G.point.lines.forEach((s, i) => label(s, L + 14, G.point.y + 40 + i * 19));
+  }
+}
+
+/* an arrowhead at the end of a path, pointing along its last segment */
+function arrow(pts, colour, alpha = 1) {
+  if (alpha <= 0) return;
+  const [x1, y1] = pts.at(-1), [x0, y0] = pts.at(-2), a = Math.atan2(y1 - y0, x1 - x0), s = 8;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = colour; ctx.beginPath();
+  ctx.moveTo(x1, y1); ctx.lineTo(x1 - s * Math.cos(a - 0.45), y1 - s * Math.sin(a - 0.45)); ctx.lineTo(x1 - s * Math.cos(a + 0.45), y1 - s * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function shorten(pts, d) {
+  const [x1, y1] = pts.at(-1), [x0, y0] = pts.at(-2), l = Math.hypot(x1 - x0, y1 - y0) || 1;
+  return [...pts.slice(0, -1), [x1 - ((x1 - x0) / l) * d, y1 - ((y1 - y0) / l) * d]];
+}
+
+function pathOf(G, [kind, i]) {
+  const wire = G.wires.find((w) => w.key === `${kind}${kind === "in" ? 0 : i}`);
+  return wire?.pts;
+}
+
+/* a keyboard or a file, drawn where a stream starts or ends */
+function icon(b, name, kind, s, missing = false) {
+  rect(b.x, b.y, b.w, b.h, kind === "file" ? 3 : 6, T.surface, s === null ? T.ink3 : colourOf(s), 1.25, missing ? [4, 3] : null);
+  if (kind === "file") { ctx.beginPath(); ctx.moveTo(b.x + b.w - 10, b.y + 1); ctx.lineTo(b.x + b.w - 1, b.y + 10); ctx.strokeStyle = T.ink3; ctx.lineWidth = 1; ctx.stroke(); }
+  label(name, b.x + b.w / 2, b.y + b.h / 2 + 0.5, { size: "fsXs", mono: kind === "file", weight: "600", align: "center", fill: T.ink1 });
+}
+
+/* the command, with each redirection in the colour of the stream it moves */
+function drawCommand(x, y) {
+  const line = V.cmd, f = `${T.fsMd} ${T.mono}`;
+  const re = /(\d?>>|&>|\d?>&\d|\d?>|\d?<|\|)/g;
+  let m, last = 0;
+  const parts = [];
+  while ((m = re.exec(line))) { parts.push([line.slice(last, m.index), null]); parts.push([m[0], m[0]]); last = m.index + m[0].length; }
+  parts.push([line.slice(last), null]);
+  for (const [s, op] of parts) {
+    if (!s) continue;
+    const c = !op ? T.ink1 : op === "|" ? T.ink2 : op.startsWith("2") ? T.stderr : op.includes("<") ? T.stdin : op === "&>" ? T.ink1 : T.stdout;
+    ctx.font = op ? `700 ${f}` : f; ctx.fillStyle = c; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(s, x, y);
+    x += ctx.measureText(s).width;
+  }
+}
+
+/* ---- the clock ---- */
+let lastTs = 0;
+function play() { if (!V.playing) { V.playing = true; lastTs = performance.now(); requestAnimationFrame(tick); } paint(); }
+function tick(ts) {
+  const dt = Math.min(50, ts - lastTs); lastTs = ts;
+  V.t += dt;
+  if (V.k === 1 && V.t >= SETUP) {
+    V.t = SETUP;
+    if (V.mode === "run") { V.k = 2; V.t = 0; } else { V.playing = false; paint(); return; }
+  }
+  if (V.k === 2 && V.t >= S.T) { V.t = S.T; V.playing = false; paint(); return; }
+  paint();
+  requestAnimationFrame(tick);
+}
+
+/* readTokens has no stream roles yet: the mock adds them on every paint */
+function tokensFor() { return _tokensFor(); }
+const _tokensFor = () => { const t = readTokens(), cs = getComputedStyle(document.documentElement); return Object.assign(t, { stdin: cs.getPropertyValue("--c-stdin").trim(), stdout: cs.getPropertyValue("--c-stdout").trim(), stderr: cs.getPropertyValue("--c-stderr").trim() }); };
+window.__mock = { V, S: () => S, rebuild, paint, set: (o) => { Object.assign(V, o); rebuild(); }, enter };
+addEventListener("resize", paint);
+rebuild();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 Current state and the exact next task. Rewrite this at the end of every
 session; move the old one to `docs/archive/` when it stops being current.
 
-## State, 2026-12-24
+## State, 2026-12-25
 
 - **Slots 3 and 5–12 SHIPPED 2026-12-24** (`cpu`, `simd`, `hierarchy`, `cache`,
   `bound`, `storage`, `paging`, `placement`), on Kenneth's word, with 44
@@ -20,9 +20,17 @@ session; move the old one to `docs/archive/` when it stops being current.
   above it that fills it, the same parameter) and any field `alsoSets` (other
   parameters written with it as one change, in `setParam`). The full
   fingerprint suite was run after.
-- **Linux series (notebooks 01–07) read.** Other candidates: standard
-  streams and redirection, a text pipeline, permissions; PATH and
-  compression optional. None started.
+- **`redirection` (slot 14) built as a DRAFT 2026-12-25**, from Linux
+  notebook 03 §2–3, on "Approve, build it" (11 calls, catalogue § Slot 14).
+  Model in `redirection/model.js`, figure in `redirection/figure.js`, 831
+  assertions in `_lab/redirection-verify.mjs` against what bash printed and
+  wrote for 76 commands. Checked in the browser, light and dark. **Not yet
+  reviewed by Kenneth, no fingerprint states.**
+- **Core changed for it:** three colour roles (`--c-stdin`, `--c-stdout`,
+  `--c-stderr`, with `env.js`); a text field may declare `rerun` (Enter on
+  an unchanged box commits again). The full fingerprint suite was run after.
+- **Linux series (notebooks 01–07) read.** Other candidates: a text
+  pipeline, permissions; PATH and compression optional.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

@@ -42,6 +42,7 @@ const SCRIPTS = [
   "widgets/_lab/paging-verify.mjs", // every address of both processes translated against its table, fault share and access time against the formula, the access stream's block bookkeeping for every setting and seed (widget 11)
   "widgets/_lab/placement-verify.mjs", // every slice's time, pinning rules, the data moving only after four slices away, the lateness taught (widget 12)
   "widgets/_lab/expansion-verify.mjs", // every example and twenty typed lines against bash's arguments, every character traced through the steps, refusals named, assignments and kept variables (widget 13)
+  "widgets/_lab/redirection-verify.mjs", // every example and 51 typed lines against what bash printed on each stream and wrote to each file, refusals named, missing input files, the timing the figure draws (widget 14)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

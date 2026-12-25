@@ -389,6 +389,14 @@
   --c-local:       var(--series-1);  /* data in this socket's memory          */
   --c-remote:      var(--series-2);  /* data in the other socket's memory     */
 
+  /* A program's three standard streams, for each line that travels one and
+     each wire that carries it: stdin (0), stdout (1), stderr (2). Added
+     2026-12-25 for redirection (hpc slot 14), on the mock's call 9. Errors
+     wear red; output blue; input aqua. */
+  --c-stdin:       var(--series-3);  /* stream 0, what a program reads         */
+  --c-stdout:      var(--series-1);  /* stream 1, its output                   */
+  --c-stderr:      var(--series-8);  /* stream 2, its error messages           */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

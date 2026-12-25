@@ -1019,6 +1019,17 @@ function build(host, spec, values, onChange, api) {
           paint(v);
           onChange(name, v);
         });
+        /* ENTER ON AN UNCHANGED BOX RUNS IT AGAIN, for a field that declares
+           `rerun`. Widget 14 (redirection, 2026-12-25): a command that adds to
+           a file is kept, and running `>>` twice must give two lines; but
+           `change` fires only when the text differs from when it gained focus,
+           so the second Enter did nothing. Only when unchanged, or a changed
+           box would commit twice, once here and once on `change`. */
+        if (field.rerun) input.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          const v = field.parse ? field.parse(input.value) : input.value;
+          if (v === values[name]) onChange(name, v);
+        });
         pick?.addEventListener("change", () => {
           if (!pick.value) return;
           const v = field.parse ? field.parse(pick.value) : pick.value;

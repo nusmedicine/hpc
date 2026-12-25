@@ -46,7 +46,9 @@
                   `examples: [{ value, group? }]` adds a dropdown above the
                   box that fills it: the same one parameter, the list showing
                   the example the text matches or "your own" (widget 13,
-                  2026-12-25)
+                  2026-12-25). `rerun: true` makes Enter on an unchanged box
+                  commit it again, a data change like any other, so a command
+                  whose `alsoSets` keeps it can be run twice (widget 14)
 
    Any field may declare `alsoSets(value, values)`, returning other parameters'
    values to write with it as one change (widget.js `setParam`): a command

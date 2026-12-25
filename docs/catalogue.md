@@ -28,6 +28,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | **shipped** 2026-12-24 |
 | 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | **shipped** 2026-12-24 |
 | 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
+| 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **draft** 2026-12-25 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -870,3 +871,69 @@ arguments; `"$DIR"` keeps it one.
 - `mv sample{001-100}.fastq.gz seq/` uses a dash; bash expands only a comma
   list or `..`, so mv is handed the literal name and fails. It should read
   `sample{001..100}`.
+
+## Slot 14 · `redirection` · Redirection and Pipes
+
+**Notebook.** Linux 03 · Shell Expansion, Redirection and Pipes, sections 2
+and 3: the three standard streams, `>`, `>>`, `<`, `2>`, `&>` and `|`. Then
+one group beyond the notebook: `2>&1`, `/dev/null`, `tee`.
+
+**Misconception.** `>` saves "the output". A program has two output streams
+and does not choose where either goes: the shell connects stdin, stdout and
+stderr before the program starts, left to right as typed. So an error still
+reaches the screen past a `>`, a pipe carries no errors, `2>&1` depends on
+where it is written, and `>` empties its file before anything runs.
+
+**What the student does.** Picks one of 25 examples, in seven groups in
+teaching order, or edits it or types their own command. The figure asks
+"Where does each stream go? Predict, then connect them." The first step is
+the shell connecting the streams: wires with arrowheads from each
+program's ports (0 left, 1 right, 2 below) to the keyboard, the screen, a
+file or the next program; a file is created or emptied now. The second step
+runs the programs: each line travels its wire as a block in its stream's
+colour and its text appears where it lands, on the one Screen (a 1 or 2 in
+its margin) or in the file in the Files card. Commands that write files are
+kept, in `history`, so the next command finds them; Enter on the same
+command runs it again.
+
+**Source.** `model.js`, asserted in `widgets/_lab/redirection-verify.mjs`:
+what real bash printed on each stream and wrote to each file (Git Bash,
+2026-12-25, four sequences in a fresh folder of the twenty sample files)
+for every example and 51 typed lines; refusals named; a missing input file
+stopping the program, with redirections before it done and after it not;
+the timing the figure draws (grep passes lines on as they arrive, sort and
+wc after the last).
+
+**Design**, from `_lab/redirection-mock.html` over two rounds, every call
+the recommendation (2026-12-25, "Approve, build it"):
+1. the notebook's operators, then one group beyond it (`2>&1`,
+   `/dev/null`, `tee`); `2>>` and `&>>` work if typed. A gotchas group was
+   mocked and dropped, as expansion has none;
+2. program boxes with three numbered ports; every wire ends in an arrowhead
+   and the Screen has a border (round 2: the wires looked as if they
+   stopped in mid-air);
+3. two steps: connect the streams, then run the programs;
+4. every line a block travelling its wire;
+5. one Screen for both streams, one ink, a 1 or 2 in the margin;
+6. commands that write files kept in `history` (core's `alsoSets`); Enter
+   on an unchanged box runs it again (core gained `rerun`);
+7. one folder of twenty empty samples, every file listed, no folder name
+   (round 2);
+8. ls, echo, cat, wc, sort, grep, head and tee simulated;
+9. three new roles, `--c-stdin`, `--c-stdout`, `--c-stderr`;
+10. 25 examples in seven groups, each ending with what to notice;
+11. the title above.
+
+**Teach it like this.** `ls sample011.fastq.gz > command_out.txt`: the
+error reaches the screen and the file stays empty. Then
+`ls sample001.bam sample011.bam > all.txt 2>&1` against
+`... 2>&1 > out.txt`: the same words in another order, and the error moves.
+`sort file_list.txt > file_list.txt`: the file is emptied at the first step,
+before sort runs.
+
+**Notes on the notebook**, for its author:
+- the redirection cells run in `exercise/04` (ten .fastq.gz) and the pipe
+  cells in `exercise/05` (twenty files); one folder would let students
+  carry `file_list.txt` into the pipes;
+- the warning that `>` overwrites could add that the file is emptied before
+  the command runs, which is why `sort f > f` loses the data.

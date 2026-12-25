@@ -195,6 +195,10 @@ export function readTokens() {
     /* where a thread's memory was for a slice: its own socket's, or the other's */
     local: v("--c-local"),
     remote: v("--c-remote"),
+    /* a program's three standard streams */
+    stdin: v("--c-stdin"),
+    stdout: v("--c-stdout"),
+    stderr: v("--c-stderr"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),
