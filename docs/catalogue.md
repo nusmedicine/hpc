@@ -29,6 +29,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | **shipped** 2026-12-24 |
 | 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
 | 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **shipped** 2026-12-25 |
+| 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | draft 2026-12-25 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -937,3 +938,68 @@ before sort runs.
   carry `file_list.txt` into the pipes;
 - the warning that `>` overwrites could add that the file is emptied before
   the command runs, which is why `sort f > f` loses the data.
+
+## Slot 15 · `texttools` · Text Pipelines: Sort, Uniq and Cut
+
+**Notebook.** Linux 05 · Tools: Text Manipulation, sections 1-3: `cat`,
+`head`, `tail`, `sort`, `uniq` and `cut` on sample metadata, with `grep`
+(plain words) and `wc -l` to count. Not `tr`, `sed` or regular expressions,
+which change characters within a line rather than which lines go where.
+
+**Misconception.** A pipeline does what its words say. Each program only
+reads lines and writes lines and knows nothing of the others, so
+`cut -f3 | uniq -c` counts a condition in pieces when nothing sorted it,
+`sort -k5` puts 12500000 above 800000 because it compares text, and the
+header line is sorted and counted with the data unless something removes it.
+
+**What the student does.** Picks one of 24 examples, in five groups in
+teaching order, or edits it or types their own pipeline. A strip across the
+top shows the file, each program and the screen. Each press of Next program
+runs one program: what it reads on the left (the previous output sliding
+across), what it writes on the right, and a ribbon from each line written to
+the lines it came from. A sort crosses the ribbons, uniq joins only
+neighbours (bracketed), head and grep leave the rest faded. The characters
+the program looked at are highlighted (the sort key, the fields cut keeps,
+grep's match), and every line made from a file's header is outlined.
+
+**Source.** `model.js`, asserted in `widgets/_lab/texttools-verify.mjs`:
+what GNU coreutils 8.32 printed on stdout and stderr (Git Bash, 2026-12-25,
+`LC_ALL=C`) for every example and 59 more commands, nine of them errors; the
+examples that sort give the same order in en_US.UTF-8. Then where every line
+came from (sort permutes, uniq joins only neighbours, the others keep
+order), highlights inside their lines, the header through every program,
+refusals named.
+
+**Design**, from `_lab/texttools-mock.html`, every call the recommendation
+(2026-12-25, "Approve, build it"):
+1. the notebook's tools on tables; not `tr`, `sed` or regular expressions;
+2. one program at a time, input left, output right, ribbons between;
+3. the strip, with each arrow's line count filled in once the lines have
+   travelled it;
+4. one press per program; the output slides left to become the input;
+5. what the program looked at, highlighted in `--c-highlight`;
+6. lines made from a header outlined, dashed;
+7. `sample_metadata.tsv` is the notebook's four rows, in its order, then
+   four more with read counts of 6, 7 and 8 digits, so text and number
+   order disagree (on the notebook's rows alone `sort -k5` and `sort -k5n`
+   agree); `duplicate_samples.tsv` as in the notebook; the CSV is the
+   same table;
+8. a tab drawn as a faint arrow one character wide;
+9. redirection, `;`, wildcards, variables, a second file, a first program
+   with no file, all refused by name;
+10. no new colour roles;
+11. 24 examples in five groups, each ending with what to notice;
+12. the title above; slug `texttools`, since `pipelining` is the CPU widget.
+
+**Teach it like this.** `tail -n +2 sample_metadata.tsv | cut -f3 | uniq -c`
+first: Control is counted in three pieces, and the brackets show uniq only
+joining neighbours. Then add `sort` before `uniq -c`. Then `sort -k5`
+against `sort -k5n`, reading the highlighted key down the output.
+
+**Notes on the notebook**, for its author:
+- the cell `sort -n -k5r` sorts column 5 as text: a key with an ordering
+  letter of its own (`r`) ignores the global `-n`. Its output looks right
+  only because every read count has seven digits; `sort -k5nr` is the
+  spelling that works;
+- `sort -k1` sorts on the whole line, since a key runs to the end of the
+  line unless closed (`-k1,1`).

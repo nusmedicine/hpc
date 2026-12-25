@@ -194,6 +194,22 @@
       ],
       "arc": 14,
       "status": "shipped"
+    },
+    {
+      "slug": "texttools",
+      "title": "Text Pipelines: Sort, Uniq and Cut",
+      "blurb": "Each program in a pipeline reads lines and writes lines, so uniq needs sorted input and sort compares text unless told.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "shell",
+        "pipes",
+        "sort",
+        "uniq",
+        "cut"
+      ],
+      "arc": 15,
+      "status": "draft"
     }
   ]
 }

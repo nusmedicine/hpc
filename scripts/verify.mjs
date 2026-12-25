@@ -43,6 +43,7 @@ const SCRIPTS = [
   "widgets/_lab/placement-verify.mjs", // every slice's time, pinning rules, the data moving only after four slices away, the lateness taught (widget 12)
   "widgets/_lab/expansion-verify.mjs", // every example and twenty typed lines against bash's arguments, every character traced through the steps, refusals named, assignments and kept variables (widget 13)
   "widgets/_lab/redirection-verify.mjs", // every example and 51 typed lines against what bash printed on each stream and wrote to each file, refusals named, missing input files, the timing the figure draws (widget 14)
+  "widgets/_lab/texttools-verify.mjs", // every example and 59 more commands against what coreutils printed on each stream, where every line came from, highlights, the header through every program, refusals named (widget 15)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · texttools — a text pipeline, one program at a time</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-extreme); }
+  select, input[type=text] { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>texttools · a text pipeline, one program at a time (slot 15, Linux notebook 05 §1–3) · round 1</h1>
+  <p class="note">Each program in a pipeline reads lines and writes lines. Step through the pipeline one program at a time: what it
+    reads is on the left, what it writes on the right, and a ribbon joins each line written to the lines it came from. The characters
+    the program looked at are highlighted.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"><option value="" hidden>(your own command)</option></select>
+      </div>
+      <div class="fld">
+        <label for="cmd">Command</label>
+        <input type="text" id="cmd" spellcheck="false" autocomplete="off">
+        <div class="detail" id="hint">Examples are in teaching order. Edit one or type your own, and press Enter.</div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next program</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+      <div class="fld">
+        <label>Files</label>
+        <div class="detail"><code>sample_metadata.tsv</code>, <code>sample_metadata.csv</code> (the same table, with commas),
+          <code>duplicate_samples.tsv</code>. Programs: cat, head, tail, sort, uniq, cut, grep, wc.</div>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <p class="note"><b>Decided 2026-12-25:</b> every call the recommendation (Kenneth: "Approve, build it"), built as
+    <code>widgets/texttools/</code>. This page keeps the mock's own drawing code and is no longer the reference.</p>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> A pipeline is a series of small programs, each of which reads lines and writes lines, and
+    knows nothing about the others. Students write <code>cut -f3 | uniq -c</code> and expect a count of each condition, or sort a
+    column of numbers and trust the order. Seeing what each program receives and what it passes on, line by line, is what makes the
+    result explainable.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 Looking at a file</td><td><code>cat</code>, <code>head -n</code>, <code>tail -n +2</code>; the first line is a header, not a sample</td><td>ribbons straight across; head's and tail's dropped lines faded with no ribbon; the header outlined</td></tr>
+    <tr><td>2 Sorting</td><td><code>-k</code>, <code>n</code>, <code>r</code>; text order is not number order; the header is sorted with the data</td><td>ribbons crossing; the key highlighted in every line, so 12500000 sorting above 800000 is visibly a comparison of first characters</td></tr>
+    <tr><td>3 Duplicates</td><td><code>uniq</code>, <code>-d</code>, <code>-c</code> after <code>sort</code></td><td>the ribbons of identical neighbours joining into one line</td></tr>
+    <tr><td>4 Columns</td><td><code>cut -f</code>, <code>-d</code> for CSV; a line without the delimiter is printed whole</td><td>the kept fields highlighted; the CSV with no <code>-d</code> highlighted whole</td></tr>
+    <tr><td>5 Counting with a pipeline</td><td>the order of the stages matters: sort before uniq, and remove the header first</td><td><code>cut -f3 | uniq -c</code> leaving Control in three pieces, against <code>sort | uniq -c</code> joining them</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>notebook 05 §1–3 and grep with plain words: cat, head, tail, sort, uniq, cut, grep, wc on two small tables</td><td>add tr, sed and grep's regular expressions on the FASTA files, which change characters within a line rather than which lines go where</td></tr>
+    <tr><td>2</td><td>The picture</td><td>one program at a time: what it reads on the left, what it writes on the right, a ribbon from each line written to the lines it came from</td><td>every stage side by side as columns, which fits only once the lines are short (after cut), not the whole table</td></tr>
+    <tr><td>3</td><td>The pipeline</td><td>a strip across the top: the file, each program, the screen, with each one's line count filled in once it has run</td><td>the command text only</td></tr>
+    <tr><td>4</td><td>Steps</td><td>one press per program; the output slides left to become the next program's input</td><td>the whole pipeline in one press</td></tr>
+    <tr><td>5</td><td>What it looked at</td><td>highlighted in each input line: the sort key, the fields cut keeps, grep's match</td><td>no highlight, which hides why text order puts 12500000 first</td></tr>
+    <tr><td>6</td><td>The header</td><td>every line made from a file's first line outlined with a dashed box, through every program, so it can be seen being sorted or counted</td><td>no mark</td></tr>
+    <tr><td>7</td><td>The data</td><td><code>sample_metadata.tsv</code>: the notebook's four rows, in its order, then four more with read counts of 6, 7 and 8 digits, so text and number order disagree; <code>duplicate_samples.tsv</code> as in the notebook; the CSV is the same table</td><td>the notebook's four rows only, on which <code>sort -k5</code> and <code>sort -k5n</code> give the same order and the difference cannot be seen</td></tr>
+    <tr><td>8</td><td>Tabs</td><td>drawn as a faint arrow, one character wide, so the fields cut and sort split at can be seen, and the CSV visibly has none</td><td>tab stops as a terminal shows them, which misalign the header and are too wide for two panels</td></tr>
+    <tr><td>9</td><td>Refused</td><td>redirection, <code>;</code>, wildcards and variables, a program after <code>|</code> given its own file, a first program with no file; each refused by name</td><td>accept more</td></tr>
+    <tr><td>10</td><td>Colours</td><td>no new roles: lines in ink, the highlight in <code>--c-highlight</code>, an error in <code>--c-stderr</code></td><td>a colour per column</td></tr>
+    <tr><td>11</td><td>Examples</td><td>24 in five groups, all from the notebook's cells and exercises except four: the CSV without <code>-d</code>, <code>-f3,1</code>, the unsorted <code>uniq -c</code>, the top three by reads</td><td>only the notebook's own cells</td></tr>
+    <tr><td>12</td><td>Title and slug</td><td>"Text Pipelines: Sort, Uniq and Cut", slug <code>texttools</code> (<code>pipelining</code> is taken by the CPU widget, and "pipeline" alone would be confused with it)</td><td>"Processing Tables in the Shell"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against coreutils.</b> The model gives the same output as GNU coreutils 8.32 (Git Bash) for all 24
+    examples and 33 more commands, in the C locale; the examples that sort give the same order in en_US.UTF-8.</p>
+  <p class="note"><b>Notes for the notebook's author.</b> The cell <code>sort -n -k5r</code> sorts column 5 as text: a key with a
+    letter of its own (here <code>r</code>) ignores the <code>-n</code> given before it. Its output looks right only because every
+    read count has seven digits; <code>sort -k5nr</code> is the spelling that works. Likewise <code>sort -k1</code> sorts on the whole
+    line (a key runs to the end of the line unless it is closed, as in <code>-k1,1</code>).</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import { PRESETS, runLine } from "../texttools/model.js";
+
+const qs = new URLSearchParams(location.search);
+const q0 = qs.get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+
+/* ms: the output sliding left, the ribbons drawing, the lines landing */
+const SLIDE = 450, DRAW = 900, LAND = 250, STAGGER = 35, PAUSE = 500;
+const V = { cmd: qs.get("line") || PRESETS[0].line, k: Number(qs.get("k") || 0), t: 1e9, mode: "step", playing: false };
+const $ = (id) => document.getElementById(id), canvas = $("fig"), ctx = canvas.getContext("2d");
+let S = null, T = readTokens();
+
+/* ---- the rail ---- */
+const ex = $("ex");
+let og = null;
+for (const p of PRESETS) {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  const o = document.createElement("option"); o.value = o.textContent = p.line; og.appendChild(o);
+}
+function enter(line) { V.cmd = line.trim(); V.k = 0; V.t = 0; V.playing = false; rebuild(); }
+ex.onchange = () => { if (ex.value) enter(ex.value); };
+$("cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") enter($("cmd").value); });
+$("cmd").addEventListener("input", () => {
+  const R = runLine($("cmd").value);
+  $("hint").textContent = R.kind === "refuse" ? R.reason : "Examples are in teaching order. Edit one or type your own, and press Enter.";
+  $("hint").classList.toggle("err", R.kind === "refuse");
+});
+const N = () => (S.R.kind === "run" ? S.R.stages.length : 0);
+const durOf = (k) => (k === 1 ? 0 : SLIDE) + DRAW + LAND + STAGGER * Math.max(0, S.rows - 1);
+$("next").onclick = () => {
+  if (!N()) return;
+  if (V.k > 0 && V.t < durOf(V.k)) { V.t = durOf(V.k); paint(); return; }
+  if (V.k >= N()) return;
+  V.k += 1; V.t = 0; V.mode = "step"; play();
+};
+$("run").onclick = () => { if (!N()) return; if (V.k >= N() && V.t >= durOf(V.k)) { V.k = 0; } if (V.k === 0) { V.k = 1; V.t = 0; } V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  if (!V.playing) return;
+  V.t += Math.min(64, now - last); last = now;
+  const d = durOf(V.k);
+  if (V.t >= d) {
+    if (V.mode === "run" && V.k < N() && V.t >= d + PAUSE) { V.k += 1; V.t = 0; }
+    else if (V.mode !== "run" || V.k >= N()) { V.t = d; V.playing = false; }
+  }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+
+function rebuild() {
+  const R = runLine(V.cmd);
+  S = { R, point: PRESETS.find((p) => p.line === V.cmd)?.point ?? null };
+  S.rows = R.kind === "run" ? Math.max(...R.stages.map((s) => Math.max(s.input.length, s.out.length + s.err.length)), 1) : 1;
+  V.k = Math.min(V.k, N());
+  ex.value = PRESETS.some((p) => p.line === V.cmd) ? V.cmd : "";
+  $("cmd").value = V.cmd;
+  const u = new URL(location.href); u.searchParams.set("line", V.cmd); u.searchParams.set("k", V.k); history.replaceState(null, "", u);
+  paint();
+}
+
+/* ---- drawing helpers ---- */
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const mono = () => `${T.fsXs} ${T.mono}`;
+function label(s, x, y, { size = "fsSm", isMono = false, weight = "", fill = T.ink1, align = "left", base = "middle" } = {}) {
+  ctx.font = `${weight} ${T[size]} ${isMono ? T.mono : T.font}`.trim(); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function rect(x, y, w, h, r, fill, stroke, lw = 1, dash = null) {
+  ctx.save(); if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.roundRect(x + lw / 2, y + lw / 2, w - lw, h - lw, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  ctx.restore();
+}
+function wrap(s, width) {
+  const out = []; let line = "";
+  ctx.font = `${T.fsSm} ${T.font}`;
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+
+/* One line of text in monospace, a tab drawn as a faint arrow one character
+   wide; `marks` are [from, to) ranges given a highlight behind them. */
+function textLine(s, x, y, maxW, { marks = [], fill = T.ink1, alpha = 1 } = {}) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.font = mono(); ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  const cw = ctx.measureText("M").width, fit = Math.floor(maxW / cw);
+  const chars = [...s];
+  const n = Math.min(chars.length, chars.length > fit ? fit - 1 : fit);
+  ctx.globalAlpha = alpha * 0.28; ctx.fillStyle = T.highlight;
+  for (const [a, b] of marks) {
+    const a1 = Math.min(a, n), b1 = Math.min(b, n);
+    if (b1 > a1) ctx.fillRect(x + a1 * cw - 1, y - 7, (b1 - a1) * cw + 2, 14);
+  }
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < n; i++) {
+    if (chars[i] === "\t") { ctx.fillStyle = T.ink3; ctx.globalAlpha = alpha * 0.55; ctx.fillText("→", x + i * cw, y); ctx.globalAlpha = alpha; }
+    else { ctx.fillStyle = fill; ctx.fillText(chars[i], x + i * cw, y); }
+  }
+  if (n < chars.length) { ctx.fillStyle = T.ink3; ctx.fillText("…", x + n * cw, y); }
+  ctx.restore();
+  return cw;
+}
+
+/* ---- layout ---- */
+const ROW = 17;
+function layout(w) {
+  const L = 12, R = w - 12, GAP = 104;
+  const PW = (R - L - GAP) / 2;
+  const G = { L, R, GAP, PW, lx: L, rx: L + PW + GAP, stripY: 14, stripH: 26 };
+  G.panelY = G.stripY + G.stripH + 34;
+  G.rowsY = G.panelY + 30;
+  G.panelH = 30 + S.rows * ROW + 10;
+  const noteW = R - L - 16;
+  G.note = S.point ? wrap(S.point, noteW - 120) : [];
+  G.noteY = G.panelY + G.panelH + 14;
+  G.h = G.noteY + (G.note.length ? G.note.length * 17 + 18 : 0) + 6;
+  return G;
+}
+
+/* ---- paint ---- */
+function paint() {
+  T = readTokens();
+  const w = canvas.clientWidth || 780;
+  const G = layout(w);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(G.h * dpr); canvas.style.height = `${G.h}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, G.h);
+  const R = S.R;
+  if (R.kind !== "run") {
+    label(R.reason, G.L + 4, 30, { fill: T.ink2 });
+    return;
+  }
+  strip(G, R);
+  panels(G, R);
+}
+
+/* the pipeline across the top: the file, each program, the screen */
+function strip(G, R) {
+  const items = [];
+  if (R.stages[0].file) items.push({ text: R.stages[0].file, kind: "file", stage: 0 });
+  R.stages.forEach((s, i) => items.push({ text: s.label, kind: "prog", stage: i + 1 }));
+  items.push({ text: "Screen", kind: "screen", stage: R.stages.length + 1 });
+  ctx.font = mono();
+  const ws = items.map((it) => ctx.measureText(it.text).width + 18);
+  const arrow = 26, total = ws.reduce((a, b) => a + b, 0) + arrow * (items.length - 1);
+  let x = Math.max(G.L, (G.L + G.R - total) / 2);
+  const y = G.stripY, h = G.stripH;
+  const done = (st) => V.k > st || (V.k === st && V.t >= durOf(st));
+  items.forEach((it, i) => {
+    const active = it.kind === "prog" && it.stage === V.k;
+    const reached = it.kind === "file" ? V.k >= 1 : it.kind === "screen" ? done(R.stages.length) : done(it.stage);
+    rect(x, y, ws[i], h, it.kind === "prog" ? 5 : 3, it.kind === "prog" ? T.surface2 : null,
+      active ? T.highlight : T.ink3, active ? 2 : 1, it.kind === "prog" ? null : [3, 3]);
+    label(it.text, x + ws[i] / 2, y + h / 2 + 0.5, { size: "fsXs", isMono: it.kind !== "screen", fill: it.kind === "screen" ? T.ink2 : T.ink1, align: "center" });
+    /* how many lines it wrote, once it has run */
+    let n = null;
+    if (it.kind === "file" && reached) n = R.stages[0].input.length;
+    if (it.kind === "prog" && reached) n = R.stages[it.stage - 1].out.length;
+    if (n !== null) label(`${n} line${n === 1 ? "" : "s"}`, x + ws[i] + arrow / 2, y + h + 12, { size: "fsXs", fill: T.ink3, align: "center" });
+    if (i < items.length - 1) {
+      const ax = x + ws[i] + 4, bx = x + ws[i] + arrow - 4, ay = y + h / 2;
+      ctx.save(); ctx.strokeStyle = T.ink3; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, ay);
+      ctx.moveTo(bx - 4, ay - 3); ctx.lineTo(bx, ay); ctx.lineTo(bx - 4, ay + 3); ctx.stroke(); ctx.restore();
+    }
+    x += ws[i] + arrow;
+  });
+}
+
+function panels(G, R) {
+  const k = V.k, n = R.stages.length;
+  const y0 = G.panelY;
+  rect(G.lx, y0, G.PW, G.panelH, 6, null, T.grid);
+  rect(G.rx, y0, G.PW, G.panelH, 6, null, T.grid);
+  if (k === 0) {
+    label("reads", G.lx + 10, y0 + 15, { size: "fsXs", fill: T.ink3 });
+    label("writes", G.rx + 10, y0 + 15, { size: "fsXs", fill: T.ink3 });
+    const first = R.stages[0];
+    label("Press Next program:", G.lx + 10, G.rowsY + 4, { fill: T.ink2 });
+    label(`${first.prog} reads ${first.file}.`, G.lx + 10, G.rowsY + 22, { fill: T.ink2 });
+    return;
+  }
+  const st = R.stages[k - 1], t = V.t;
+  const slide = k === 1 ? 0 : SLIDE;
+  const fs = ease(clamp(t / SLIDE));
+  const isLast = k === n;
+  /* headers */
+  const from = st.file ? st.file : R.stages[k - 2].prog;
+  label(`${st.prog} reads ${st.input.length} line${st.input.length === 1 ? "" : "s"} from ${from}`, G.lx + 10, y0 + 15, { size: "fsXs", fill: T.ink2 });
+  const outN = st.out.length;
+  label(isLast ? `writes ${outN} line${outN === 1 ? "" : "s"} to the screen` : `writes ${outN} line${outN === 1 ? "" : "s"} into the pipe`, G.rx + 10, y0 + 15, { size: "fsXs", fill: T.ink2 });
+  /* the program, in the gap */
+  ctx.font = mono();
+  const pw = Math.min(G.GAP + 60, ctx.measureText(st.label).width + 16);
+  rect((G.lx + G.PW + G.rx) / 2 - pw / 2, y0 + 4, pw, 22, 5, T.surface2, T.highlight, 1.5);
+  label(st.label, (G.lx + G.PW + G.rx) / 2, y0 + 15.5, { size: "fsXs", isMono: true, align: "center" });
+
+  const rowY = (i) => G.rowsY + i * ROW + ROW / 2 - 4;
+  const used = new Set(st.out.flatMap((l) => l.src));
+  /* the input: slides in from the right (the previous output) */
+  const dx = k === 1 ? 0 : (1 - fs) * (G.rx - G.lx);
+  const tIn = k === 1 ? clamp(t / 250) : 1;
+  st.input.forEach((l, i) => {
+    const y = rowY(i), x = G.lx + 10 + dx;
+    const drop = !used.has(i) && t >= slide;
+    const marks = t >= slide && st.marks ? st.marks[i] ?? [] : [];
+    if (l.hdr) rect(x - 4, y - 8, G.PW - 12, 16, 3, null, T.ink3, 1, [3, 2]);
+    textLine(l.text, x, y, G.PW - 22, { marks, alpha: tIn * (drop ? 1 - 0.6 * clamp((t - slide) / DRAW) : 1) });
+  });
+  /* uniq: a bracket beside each run of identical neighbours */
+  if (st.groups && t >= slide) {
+    ctx.save(); ctx.strokeStyle = T.highlight; ctx.lineWidth = 1.5; ctx.globalAlpha = clamp((t - slide) / 300);
+    for (const g of st.groups) if (g.length > 1) {
+      const xb = G.lx + G.PW - 6, ya = rowY(g[0]) - 6, yb = rowY(g.at(-1)) + 6;
+      ctx.beginPath(); ctx.moveTo(xb - 4, ya); ctx.lineTo(xb, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb - 4, yb); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /* ribbons, then the lines they carry */
+  const ax = G.lx + G.PW + 2, bx = G.rx - 2;
+  const outY = (j) => rowY(st.err.length + j);
+  st.out.forEach((l, j) => {
+    const t0 = slide + j * STAGGER;
+    const f = ease(clamp((t - t0) / DRAW));
+    if (f <= 0) return;
+    ctx.save(); ctx.strokeStyle = T.ink3; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.4;
+    for (const i of l.src) {
+      const y1 = rowY(i), y2 = outY(j);
+      ctx.beginPath();
+      /* draw the first f of a cubic curve by sampling it */
+      const steps = 24;
+      for (let q = 0; q <= steps * f; q++) {
+        const u = q / steps;
+        const x = (1 - u) ** 3 * ax + 3 * (1 - u) ** 2 * u * (ax + 40) + 3 * (1 - u) * u * u * (bx - 40) + u ** 3 * bx;
+        const y = (1 - u) ** 3 * y1 + 3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u * u * y2 + u ** 3 * y2;
+        q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    const a = clamp((t - t0 - DRAW) / LAND);
+    if (a > 0) {
+      const y = outY(j), x = G.rx + 10;
+      if (l.hdr) { ctx.save(); ctx.globalAlpha = a; rect(x - 4, y - 8, G.PW - 12, 16, 3, null, T.ink3, 1, [3, 2]); ctx.restore(); }
+      /* a line passed on unchanged keeps its highlight, so the sorted key can be read down the column */
+      const src = st.input[l.src[0]];
+      const marks = st.marks && l.src.length === 1 && src && src.text === l.text ? st.marks[l.src[0]] ?? [] : [];
+      textLine(l.text, x, y, G.PW - 22, { alpha: a, marks });
+    }
+  });
+  /* an error goes to the screen, not into the pipe */
+  st.err.forEach((e, j) => {
+    const a = clamp((t - slide) / LAND);
+    textLine(e, G.rx + 10, rowY(j), G.PW - 22, { fill: T.stderr ?? T.extreme, alpha: a });
+  });
+  /* what to notice, once the last program has run */
+  if (isLast && t >= durOf(k) && G.note.length) {
+    label("What to notice", G.L + 8, G.noteY + 9, { size: "fsSm", weight: "600", fill: T.ink1 });
+    G.note.forEach((s, i) => label(s, G.L + 120, G.noteY + 9 + i * 17, { fill: T.ink2 }));
+  }
+}
+
+new ResizeObserver(() => S && paint()).observe(canvas);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => paint());
+rebuild();
+if (V.k > 0) V.t = durOf(V.k), paint();
+</script>
+</body>
+</html>

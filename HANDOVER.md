@@ -29,8 +29,15 @@ session; move the old one to `docs/archive/` when it stops being current.
 - **Core changed for it:** three colour roles (`--c-stdin`, `--c-stdout`,
   `--c-stderr`, with `env.js`); a text field may declare `rerun` (Enter on
   an unchanged box commits again). The full fingerprint suite was run after.
-- **Linux series (notebooks 01–07) read.** Other candidates: a text
-  pipeline, permissions; PATH and compression optional.
+- **`texttools` (slot 15) built as a DRAFT 2026-12-25** from Linux notebook
+  05 §1–3, on "Approve, build it" (12 calls, catalogue § Slot 15). Model in
+  `texttools/model.js` (cat, head, tail, sort, uniq, cut, grep, wc, each
+  recording where every line it writes came from), figure in
+  `texttools/figure.js`, 1,023 assertions in `_lab/texttools-verify.mjs`
+  against what coreutils printed for 83 commands. No core change. **Not yet
+  reviewed by Kenneth; no fingerprint states.**
+- **Linux series (notebooks 01–07) read.** Other candidates: permissions;
+  PATH and compression optional.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.
