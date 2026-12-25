@@ -172,12 +172,17 @@ export function drawFigure({ ctx, colors: T, w, state: st, anim }) {
     label("reads", G.lx + 10, y0 + 15, { size: "fsXs", fill: T.ink3 });
     label("writes", G.rx + 10, y0 + 15, { size: "fsXs", fill: T.ink3 });
     label("Press Next program:", G.lx + 10, G.rowsY + 4, { fill: T.ink2 });
-    label(`${S[0].prog} reads ${S[0].file}.`, G.lx + 10, G.rowsY + 22, { fill: T.ink2 });
+    if (S[0].file) label(`${S[0].prog} reads ${S[0].file}.`, G.lx + 10, G.rowsY + 22, { fill: T.ink2 });
     return;
   }
   const s = S[k - 1], slide = k === 1 ? 0 : SLIDE, isLast = k === n;
-  const from = s.file ?? S[k - 2].prog;
-  label(`${s.prog} reads ${plural(s.input.length)} from ${from}`, G.lx + 10, y0 + 15, { size: "fsXs", fill: T.ink2 });
+  /* A first program that stops on a bad option never opens its file, and may
+     not have named one (`file` is then null), with no program before it to
+     have read from. It reads nothing at all, and says so. */
+  const reads = s.badOption && !s.input.length ? `${s.prog} stops on a bad option and reads nothing`
+    : s.file ? `${s.prog} reads ${plural(s.input.length)} from ${s.file}`
+      : `${s.prog} reads ${plural(s.input.length)} from ${S[k - 2].prog}`;
+  label(reads, G.lx + 10, y0 + 15, { size: "fsXs", fill: T.ink2 });
   const outN = s.out.length;
   const writes = s.err.length && !outN ? "writes an error to the screen, nothing into the pipe"
     : isLast ? `writes ${plural(outN)} to the screen` : `writes ${plural(outN)} into the pipe`;

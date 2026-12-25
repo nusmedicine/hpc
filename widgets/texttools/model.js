@@ -426,7 +426,18 @@ export function runLine(line) {
     const st = { argv, prog, label: argv.join(" "), file: null, input: [], out: [], err: [], marks: null, groups: null };
     /* a program that stops on a bad option reads nothing: the lines waiting in
        its pipe are shown, and none goes on */
-    if (r.error) { st.err = r.error.err; st.input = prev ?? []; stages.push(st); prev = st.out; continue; }
+    if (r.error) {
+      st.err = r.error.err; st.input = prev ?? []; st.badOption = true;
+      /* a first program names its file even though it never opens it: show the
+         file as its own box, as for any other first program, or the whole
+         command line lands in the program's box and overflows it */
+      const last = argv.at(-1);
+      if (k === 0 && argv.length > 1 && !last.startsWith("-") && (last in FILES || /\.\w+$/.test(last))) {
+        st.file = last;
+        st.label = argv.slice(0, -1).join(" ");
+      }
+      stages.push(st); prev = st.out; continue;
+    }
     const files = r.o.args;
     if (files.length > 1) return { kind: "refuse", reason: "One file per program here; cat can join several, but this figure shows one." };
     if (k > 0 && files.length) return { kind: "refuse", reason: `${prog} after a | reads what the program before it wrote; give the file to the first program.` };

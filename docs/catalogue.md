@@ -29,7 +29,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | **shipped** 2026-12-24 |
 | 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
 | 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **shipped** 2026-12-25 |
-| 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | draft 2026-12-25 |
+| 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | **shipped** 2026-12-25 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside

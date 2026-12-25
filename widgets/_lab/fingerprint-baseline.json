@@ -774,6 +774,86 @@
       },
       "px": "19c8115c",
       "tx": "ad306bbd"
+    },
+    {
+      "$note": "cat sample_metadata.tsv, nothing run: the strip and the prompt",
+      "slug": "texttools",
+      "state": "?theme=light&shown=0",
+      "px": "0008995f",
+      "tx": "13920647"
+    },
+    {
+      "$note": "sort -k5 as text: the ReadCount keys highlighted, 12500000 before 2750000",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=sort+-k5+sample_metadata.tsv&shown=1",
+      "px": "3eec41bd",
+      "tx": "13920647"
+    },
+    {
+      "$note": "sort | uniq -c, finished: brackets on each run uniq merged, the counts",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=sort+duplicate_samples.tsv+%7C+uniq+-c&shown=2",
+      "px": "fd84ddb2",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, cut -f3 | uniq -c without sort: Disease counted in two runs",
+      "slug": "texttools",
+      "state": "?theme=dark&cmd=tail+-n+%2B2+sample_metadata.tsv+%7C+cut+-f3+%7C+uniq+-c&shown=3",
+      "px": "cb872553",
+      "tx": "13920647"
+    },
+    {
+      "$note": "cut -f1,3 on the csv: no tab on any line, so every line printed whole",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=cut+-f1%2C3+sample_metadata.csv&shown=1",
+      "px": "dadc955f",
+      "tx": "13920647"
+    },
+    {
+      "$note": "four programs, two shown: the top three by read count, waiting for cut",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=tail+-n+%2B2+sample_metadata.tsv+%7C+sort+-k5nr+%7C+head+-n+3+%7C+cut+-f1%2C5&shown=2",
+      "px": "3be4e934",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, cut -d ab: stops on its options, reads nothing; the error on the screen, nothing into the pipe",
+      "slug": "texttools",
+      "state": "?theme=dark&cmd=cut+-d+ab+-f1+sample_metadata.tsv+%7C+wc+-l&shown=1",
+      "px": "7baef17a",
+      "tx": "13920647"
+    },
+    {
+      "$note": "a refusal: < named, nothing drawn",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=sort+%3C+sample_metadata.tsv&shown=0",
+      "px": "19a09bcb",
+      "tx": "13920647"
+    },
+    {
+      "$note": "four programs run: head's lines on their way, ribbons half drawn",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=tail+-n+%2B2+sample_metadata.tsv+%7C+sort+-k5nr+%7C+head+-n+3+%7C+cut+-f1%2C5",
+      "drive": {
+        "click": "run",
+        "frames": 170,
+        "dt": 32
+      },
+      "px": "fb8c1115",
+      "tx": "13920647"
+    },
+    {
+      "$note": "Next program once on sort | uniq: sort's ribbons being drawn",
+      "slug": "texttools",
+      "state": "?theme=light&cmd=sort+duplicate_samples.tsv+%7C+uniq",
+      "drive": {
+        "click": "step",
+        "frames": 20,
+        "dt": 32
+      },
+      "px": "d3e017a4",
+      "tx": "13920647"
     }
   ]
 }

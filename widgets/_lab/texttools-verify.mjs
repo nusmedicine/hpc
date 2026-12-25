@@ -18,7 +18,7 @@
    every program; refusals are named; and every example runs and has
    something to notice. Run by `npm test` (scripts/verify.mjs). */
 import { FILES, PRESETS, MAX_STAGES, runLine } from "../texttools/model.js";
-import { stateOf, durOf } from "../texttools/figure.js";
+import { stateOf, durOf, drawFigure } from "../texttools/figure.js";
 
 let checks = 0, failed = 0;
 const check = (name, pass) => { checks += 1; if (!pass) { failed += 1; console.error(`FAIL ${name}`); } };
@@ -204,6 +204,42 @@ for (const p of PRESETS) {
   check(`${p.line}: the first step has no slide`, durOf(st, 1) > 0 && (st.n < 2 || durOf(st, 2) > durOf(st, 1)));
 }
 check("a refusal has no stages", stateOf({ cmd: "ls" }).n === 0);
+
+/* ---- 7. the figure draws every state without throwing ----
+   Added at shipping (2026-12-25): a first program stopping on a bad option
+   (`cut -d ab -f1 file`) has no file, and the panel label reached for the
+   program before it, which does not exist. The figure threw mid-draw, and the
+   fingerprint hashed a half-drawn canvas without complaint. So every reference
+   command is drawn here at every step, at four moments of each, against a
+   canvas that only records the text written on it. */
+const drawn = [];
+const ctx = new Proxy({}, {
+  get(o, key) {
+    if (key === "measureText") return (str) => ({ width: String(str).length * 7 });
+    if (key === "fillText") return (str) => drawn.push(String(str));
+    if (key in o) return o[key];
+    return () => {};
+  },
+  set(o, key, v) { o[key] = v; return true; },
+});
+globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+const TOK = new Proxy({}, {
+  get: (o, key) => (typeof key !== "string" ? undefined : key.startsWith("fs") ? "12px" : key === "font" || key === "mono" ? "monospace" : "#000"),
+});
+for (const line of [...COREUTILS.map(([l]) => l), "sort < sample_metadata.tsv", "ls", ""]) {
+  const st = stateOf({ cmd: line });
+  for (let k = 0; k <= st.n; k++) {
+    const dur = k ? durOf(st, k) : 0;
+    for (const t of [0, dur / 3, (2 * dur) / 3, dur]) {
+      drawn.length = 0;
+      let threw = null;
+      try { drawFigure({ ctx, colors: TOK, w: 688, state: st, anim: k ? { k, t } : null }); } catch (e) { threw = e.message; }
+      check(`${line || "(empty)"} at program ${k}, t ${Math.round(t)}: draws${threw ? ` (threw: ${threw})` : ""}`, !threw);
+      check(`${line || "(empty)"} at program ${k}, t ${Math.round(t)}: no null or undefined in the text`,
+        !drawn.some((x) => /\b(null|undefined|NaN)\b/.test(x)));
+    }
+  }
+}
 
 console.log(`texttools: ${checks} checks, ${failed} failed`);
 if (failed) process.exit(1);

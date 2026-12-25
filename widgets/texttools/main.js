@@ -1,5 +1,5 @@
 /* texttools — slot 15, "Text Pipelines: Sort, Uniq and Cut".
- * DRAFT 2026-12-25, for Linux notebook 05 (Tools: Text Manipulation),
+ * SHIPPED 2026-12-25, for Linux notebook 05 (Tools: Text Manipulation),
  * sections 1-3: cat, head, tail, sort, uniq and cut, with grep and wc.
  *
  * The misconception: a pipeline does what its words say. Each program only
@@ -45,7 +45,6 @@ const SPEEDS = {
 
 defineWidget({
   slug: "texttools",
-  status: "draft",
   title: "Text Pipelines: Sort, Uniq and Cut",
   subtitle:
     "Each program in a pipeline reads lines and writes lines, and knows nothing about the programs around it. "
