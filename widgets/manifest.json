@@ -164,6 +164,21 @@
       ],
       "arc": 12,
       "status": "shipped"
+    },
+    {
+      "slug": "expansion",
+      "title": "Shell Expansion and Quoting",
+      "blurb": "The shell rewrites a command before it runs, so a program receives the expanded words, never the wildcards or quotes.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "shell",
+        "wildcards",
+        "variables",
+        "quoting"
+      ],
+      "arc": 13,
+      "status": "shipped"
     }
   ]
 }

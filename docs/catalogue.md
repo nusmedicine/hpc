@@ -27,6 +27,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 10 | `scheduling` | Processes, Threads and Scheduling | 05-2 OS · Process Management | **shipped** 2026-12-23 |
 | 11 | `paging` | Virtual Memory: Pages, Frames and Swapping | 05-3 OS · Memory Management | **shipped** 2026-12-24 |
 | 12 | `placement` | Thread Placement: CPU Affinity and NUMA | 05-1, 05-2 OS | **shipped** 2026-12-24 |
+| 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -802,3 +803,70 @@ for the core. Free with pages following: 12%.
 - 05-1 lists network interfaces among the things Unix treats as files; they
   are not (they have no entry in `/dev`);
 - 05-1 has mis-encoded characters (`�`).
+
+## Slot 13 · `expansion` · Shell Expansion and Quoting
+
+**Notebook.** Linux 03 · Shell Expansion, Redirection and Pipes: the
+expansions (wildcards, braces, `~`, variables, `$( )`, `$(( ))`) and
+quoting. Redirection and pipes are left for a widget of their own.
+
+**Misconception.** In `ls *.bam`, ls finds the .bam files; in `echo
+$MY_COURSE`, echo looks the variable up; quotes are decoration. The shell
+rewrites the line first and the program receives only the result, a list of
+words. So a wildcard that matches nothing reaches the program unchanged, and
+a space inside an unquoted value splits it into several arguments.
+
+**What the student does.** Picks one of 28 examples, in seven groups in
+teaching order, or edits it or types their own command, then steps through
+bash's five steps (braces; `~`, variables, `$( )` and `$(( ))`; word
+splitting; wildcards; quote removal). The figure asks "? arguments" before
+anything moves; each step moves the characters from where they were, values
+flying in from the Variables card and file names from the Files card; at the
+end the program's numbered arguments, what it prints (echo, ls, mkdir, cd,
+pwd, whoami are simulated), and what to notice. An assignment typed as the
+command stores its value in the card and is kept, in the `vars` parameter,
+for later commands.
+
+**Source.** `model.js`, asserted in `widgets/_lab/expansion-verify.mjs`:
+the arguments real bash passed (Git Bash, 2026-12-25, the same twenty files
+and variables) for every example and twenty typed lines (backslashes, nested
+`$( )`, `{5..1}`, two brace groups, unset names, `{001-100}`); every
+character of every step traced to the step before or to where it came from;
+refusals named (pipes, redirection, `;`, `&`, backquotes, comments, other
+programs inside `$( )`); assignments neither split, globbed nor
+brace-expanded; kept variables composing.
+
+**Design**, from `_lab/expansion-mock.html` over three rounds, every call
+the recommendation (2026-12-25, "approve the calls and build it"):
+1. an example list that fills an editable Command box, one parameter (core
+   gained `examples` on a text field);
+2. bash's five steps in its order;
+3. a step that changes nothing is one line, "nothing to do";
+4. stacked rows: you type, the steps, the program receives, it prints;
+5. numbered argument boxes, 0 the program's name, "? arguments" before the
+   end;
+6. output simulated for six programs;
+7. the notebook's `exercise/03` files and variables as a column on the
+   right, "The shell looks in";
+8. motion per step, about a second: whole words move as boxes, from the
+   word they came from or from the card (motion round, D of four in
+   `_lab/expansion-motion-mock.html`, 2026-12-25; characters flying one by
+   one looked jarring). Spacing loosened in the same review;
+9. `--c-highlight` for what changed and what was used; no new roles;
+10. expansion and quoting only;
+11. the title above;
+12. a Variables card; an assignment is kept for later commands (core gained
+    `alsoSets`);
+13. 28 examples in seven groups, each ending with what to notice.
+
+**Teach it like this.** `echo $MY_COURSE - HPC for Precision Medicine`
+bare, in double quotes and in single quotes: the first two print the same
+line, with 6 arguments and 1; the count is the evidence. `ls *.txt`: no
+match, so ls is handed `*.txt` itself. `cd ~/jupyterlab/notebooks/$DIR`:
+word splitting cuts the folder name into five words and cd says too many
+arguments; `"$DIR"` keeps it one.
+
+**Notes on the notebook**, for its author:
+- `mv sample{001-100}.fastq.gz seq/` uses a dash; bash expands only a comma
+  list or `..`, so mv is handed the literal name and fails. It should read
+  `sample{001..100}`.

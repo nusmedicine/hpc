@@ -957,6 +957,44 @@ function build(host, spec, values, onChange, api) {
         show(v);
       };
     } else if (field.type === "text") {
+      /* EXAMPLES THAT FILL THE FIELD. Widget 13 (expansion, 2026-12-25): a
+         student picks a command from a list, then edits it or types their own.
+         Two controls would be two parameters, and the list would go on naming
+         an example after the box had been edited away from it. So the list is
+         the SAME one parameter: choosing writes the text, and whenever the text
+         changes the list shows the example it matches, or a hidden "your own"
+         entry. It carries `data-examples`, not `data-param`, so anything that
+         finds a field's control by `data-param` still finds the text box.
+         `examples: [{ value, group? }]`; consecutive entries sharing a `group`
+         become an <optgroup>, as a select's options do. */
+      let pick = null;
+      if (field.examples && !field.cells) {
+        const exLabel = document.createElement("label");
+        exLabel.setAttribute("for", `${id}-examples`);
+        const exText = document.createElement("span");
+        exText.textContent = field.examplesLabel ?? "Example";
+        exLabel.appendChild(exText);
+        wrap.appendChild(exLabel);
+        pick = document.createElement("select");
+        pick.id = `${id}-examples`;
+        pick.dataset.examples = name;
+        const own = document.createElement("option");
+        own.value = "";
+        own.textContent = field.ownLabel ?? "(your own)";
+        own.hidden = true;
+        pick.appendChild(own);
+        let og = null;
+        for (const ex of field.examples) {
+          const o = document.createElement("option");
+          o.value = ex.value;
+          o.textContent = ex.label ?? ex.value;
+          if (ex.group) {
+            if (!og || og.label !== ex.group) { og = document.createElement("optgroup"); og.label = ex.group; pick.appendChild(og); }
+            og.appendChild(o);
+          } else { og = null; pick.appendChild(o); }
+        }
+        wrap.appendChild(pick);
+      }
       wrap.appendChild(label);
       const hintEl = document.createElement("p");
       hintEl.className = "w-detail w-text-hint";
@@ -971,10 +1009,19 @@ function build(host, spec, values, onChange, api) {
         input.id = id;
         input.classList.add("w-text");
         const live = liveText(input, field, values, hintEl);
-        const paint = (v) => { input.value = field.show ? field.show(v) : String(v); live(); };
+        const paint = (v) => {
+          input.value = field.show ? field.show(v) : String(v); live();
+          if (pick) pick.value = field.examples.some((ex) => ex.value === v) ? v : "";
+        };
         paint(values[name]);
         input.addEventListener("change", () => {
           const v = field.parse ? field.parse(input.value) : input.value;
+          paint(v);
+          onChange(name, v);
+        });
+        pick?.addEventListener("change", () => {
+          if (!pick.value) return;
+          const v = field.parse ? field.parse(pick.value) : pick.value;
           paint(v);
           onChange(name, v);
         });

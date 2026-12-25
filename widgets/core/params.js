@@ -42,7 +42,15 @@
                   follows): the cells are joined with "," for `parse` and
                   `check`, and `show(v)` is split back across them, so the
                   URL is unchanged and a value sits over the control that
-                  sets the same column (widget 54, 2026-09-11)
+                  sets the same column (widget 54, 2026-09-11).
+                  `examples: [{ value, group? }]` adds a dropdown above the
+                  box that fills it: the same one parameter, the list showing
+                  the example the text matches or "your own" (widget 13,
+                  2026-12-25)
+
+   Any field may declare `alsoSets(value, values)`, returning other parameters'
+   values to write with it as one change (widget.js `setParam`): a command
+   that assigns a variable also keeps it in a `vars` parameter (widget 13).
      select       dropdown — for many options, or unordered ones
      choice       slider over an ordered option list, with tick labels
      segmented    connected button group, all options visible at rest; an

@@ -628,6 +628,72 @@
       },
       "px": "3a4151df",
       "tx": "fe06a0de"
+    },
+    {
+      "$note": "ls *.bam, nothing done yet: the question and the steps to come",
+      "slug": "expansion",
+      "state": "?theme=light&shown=0",
+      "px": "595c0a2f",
+      "tx": "13920647"
+    },
+    {
+      "$note": "ls *.bam, run to the end: ten names matched, ten arguments, the listing",
+      "slug": "expansion",
+      "state": "?theme=light&shown=6",
+      "px": "d847ca5b",
+      "tx": "13920647"
+    },
+    {
+      "$note": "cd .../$DIR, run to the end: split into five words, a broken box, too many arguments",
+      "slug": "expansion",
+      "state": "?theme=light&cmd=cd+~/jupyterlab/notebooks/%24DIR&shown=6",
+      "px": "5a0f7442",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark theme: echo $MY_COURSE - HPC..., three steps made",
+      "slug": "expansion",
+      "state": "?theme=dark&cmd=echo+%24MY_COURSE+-+HPC+for+Precision+Medicine&shown=3",
+      "px": "72ef4149",
+      "tx": "13920647"
+    },
+    {
+      "$note": "an assignment, stored and kept: the value in the card, no program runs",
+      "slug": "expansion",
+      "state": "?theme=light&cmd=OUTDIR%3D~/results/%24MY_COURSE&vars=OUTDIR%3D~/results/%24MY_COURSE&shown=6",
+      "px": "e193d255",
+      "tx": "13920647"
+    },
+    {
+      "$note": "a pipe, refused by name",
+      "slug": "expansion",
+      "state": "?theme=light&cmd=echo+a+%7C+wc&shown=0",
+      "px": "6fc598c4",
+      "tx": "13920647"
+    },
+    {
+      "$note": "DRIVEN: echo $MY_COURSE run, the value moving in from the card",
+      "slug": "expansion",
+      "state": "?theme=light&cmd=echo+%24MY_COURSE",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "20c086f1",
+      "tx": "13920647"
+    },
+    {
+      "$note": "DRIVEN: ls *.bam run, the file names leaving the card",
+      "slug": "expansion",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 100,
+        "dt": 32
+      },
+      "px": "5eb5a818",
+      "tx": "13920647"
     }
   ]
 }

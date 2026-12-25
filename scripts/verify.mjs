@@ -41,6 +41,7 @@ const SCRIPTS = [
   "widgets/_lab/scheduling-verify.mjs", // every schedule against the round-robin rules (work, coverage, one thread a core, no idle core with a ready thread, the interpreter lock), switch kinds and memory, the numbers taught (widget 10)
   "widgets/_lab/paging-verify.mjs", // every address of both processes translated against its table, fault share and access time against the formula, the access stream's block bookkeeping for every setting and seed (widget 11)
   "widgets/_lab/placement-verify.mjs", // every slice's time, pinning rules, the data moving only after four slices away, the lateness taught (widget 12)
+  "widgets/_lab/expansion-verify.mjs", // every example and twenty typed lines against bash's arguments, every character traced through the steps, refusals named, assignments and kept variables (widget 13)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

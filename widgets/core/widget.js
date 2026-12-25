@@ -439,6 +439,23 @@ export function defineWidget(config) {
      control rather than a gate, or bring the opt-out back. */
 
   function setParam(name, value) {
+    /* ONE ENTRY THAT IMPLIES ANOTHER PARAMETER. Widget 13 (expansion,
+       2026-12-25): a variable assignment typed as the command is also kept,
+       for later commands, in a `vars` parameter, so the link reproduces the
+       variables the student has set. `alsoSets(value, values)` returns the
+       other values, or null. They are written BEFORE this one and synced to
+       their controls without a render of their own, so the change is one
+       transaction, painted once, as the data or display change of the field
+       that was set. It is here, at the entry, and never in an animation:
+       an animation does not write parameters. */
+    const also = spec[name]?.alsoSets?.(value, { ...values });
+    if (also) {
+      for (const [n, v] of Object.entries(also)) {
+        if (!(n in spec) || n === name) throw new Error(`${name}.alsoSets names "${n}", which is not another parameter`);
+        values[n] = v;
+        controls.sync(n, v);
+      }
+    }
     values[name] = value;
 
     /* A readback reports a function of SEVERAL parameters, so no single

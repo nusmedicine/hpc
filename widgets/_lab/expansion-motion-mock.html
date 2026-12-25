@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · expansion — four ways to move a step</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note, ul.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  ul.note li { margin: 0 0 4px; }
+  p.note b, ul.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label, .fld .lab2 { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  select { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .motions { display: grid; gap: 4px; }
+  .motions label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; padding: 6px 8px; border: 1px solid var(--grid); border-radius: var(--radius); cursor: pointer; font-size: var(--fs-sm); color: var(--ink-1); }
+  .motions label:has(input:checked) { border-color: var(--c-highlight); box-shadow: inset 0 0 0 1px var(--c-highlight); }
+  .motions label span.d { grid-column: 2; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.35; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; text-align: center; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg .act { border-radius: 0; }
+  .seg .act:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .seg .act:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+  .seg .act[aria-pressed="true"] { background: var(--ink-1); color: var(--surface-1); }
+  input[type=range] { width: 100%; accent-color: var(--focus); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+  td.rec { color: var(--c-highlight); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>expansion · four ways to move a step (slot 13) · motion round 1 · decided: D</h1>
+  <p class="note">Review 2026-12-25: <i>it looks a bit jarring when characters float around</i>. The same widget figure,
+    drawn by <code>expansion/figure.js</code>, with only the motion changed. Pick a motion, pick a command, and press
+    <b>Next step</b> or <b>Replay step</b>. <b>Pause</b> and drag the frame slider to look at any moment of the step.
+    The spacing is the new one for all four (see the end of the page).</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lab2">Motion</span>
+        <div class="motions" id="motions">
+          <label><input type="radio" name="m" value="fly"><b>A · Fly</b><span class="d">now: every character travels from where it was, new ones from the card</span></label>
+          <label><input type="radio" name="m" value="slide"><b>B · Slide in place</b><span class="d">the row is copied down; what goes fades, the rest closes up sideways, what is new fades in where it lands</span></label>
+          <label><input type="radio" name="m" value="lines"><b>C · Fade, with lines</b><span class="d">nothing moves; the new row fades in, a line shows where each new piece came from</span></label>
+          <label><input type="radio" name="m" value="words"><b>D · Whole words</b><span class="d">words move as boxes, from the word they came from or from the card</span></label>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"></select>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="replay">Replay step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act" id="reset">Reset</button>
+      </div>
+      <div class="fld">
+        <span class="lab2">Speed</span>
+        <div class="seg" id="speed">
+          <button class="act" data-x="0.25">Quarter</button>
+          <button class="act" data-x="0.5">Half</button>
+          <button class="act" data-x="1">Normal</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="frame">Frame of this step</label>
+        <input type="range" id="frame" min="0" max="1000" value="1000">
+        <div class="drive"><button class="act" id="pause">Pause</button><span class="detail" id="where"></span></div>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>The four, and the call</h2>
+  <table class="calls">
+    <tr><th></th><th>what moves</th><th>for</th><th>against</th></tr>
+    <tr><td>A · Fly</td><td>every character, each on its own path; file names one after another</td><td>shows exactly where each letter came from</td><td>dozens of paths crossing at once, at different angles; the eye cannot follow any of them, which is the jarring part</td></tr>
+    <tr><td class="rec">B · Slide in place</td><td>one block moving down, then short sideways moves inside the row</td><td>reads as editing a line: the step's change is the only thing that happens in the row, and it happens where the student is looking; calm at any speed</td><td>does not show a value coming from the card; the card's outline and the note under the row say it instead</td></tr>
+    <tr><td>C · Fade, with lines</td><td>nothing; lines are drawn and fade</td><td>calmest; the line keeps the "where from" that B gives up</td><td>the eye has two things to join (the line and the row); with ten file names, ten lines</td></tr>
+    <tr><td>D · Whole words</td><td>each word as a rigid box</td><td>fewer moving things than A; braces and splitting read well, one word becoming several</td><td>a word from the card crosses the figure; ten file names make ten long flights</td></tr>
+  </table>
+  <p class="note"><b>Decided 2026-12-25: D, whole words</b> (Kenneth: "Use D"). The widget draws with <code>motion: "words"</code>.</p>
+  <p class="note"><b>Recommendation was B.</b> The point of each step is what it does to the line, and B shows only that, in place. Where a value
+    came from is already said twice without motion: the card entry is outlined in the step that uses it, and the note under the row reads
+    <i>$MY_COURSE is PHM5004</i>. A combination is possible (B, with C's line for a value from the card), if you miss the link.</p>
+
+  <h2>Spacing, before and after</h2>
+  <table class="calls">
+    <tr><th>what</th><th>before</th><th>after</th></tr>
+    <tr><td>a word's box: height, padding inside, space between</td><td>22, 5, 6 px</td><td>26, 7, 8 px</td></tr>
+    <tr><td>a second line of boxes in one step; the next line of one broken word</td><td>30, 24 px</td><td>36, 28 px</td></tr>
+    <tr><td>below a step's notes, to the next step's rule; a step with nothing to do</td><td>10, 26 px</td><td>14, 34 px</td></tr>
+    <tr><td>"What to notice" and the refusal box: space round the text</td><td>3 px under the last line</td><td>about 12 px all round, 19 px between lines</td></tr>
+    <tr><td>the cards: a file, a variable; gap to the path</td><td>13.5, 15, 16 px</td><td>15, 17, 20 px</td></tr>
+    <tr><td>the output box: a line, space round it</td><td>16, 6 px</td><td>18, 8 px</td></tr>
+  </table>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import { PRESETS, STAGES } from "../expansion/model.js";
+import { LAST, stateOf, durOf, layout, drawFigure } from "../expansion/figure.js";
+
+const qs = new URLSearchParams(location.search);
+const q0 = qs.get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+
+const V = { motion: qs.get("motion") || "slide", cmd: qs.get("line") || "echo $MY_COURSE", speed: 0.5, k: Number(qs.get("k") || 0), p: 1, paused: false, mode: "step", hold: 0 };
+const $ = (id) => document.getElementById(id), canvas = $("fig"), ctx = canvas.getContext("2d");
+let state = stateOf({ cmd: V.cmd, vars: "" });
+
+const ex = $("ex");
+let og = null;
+for (const p of PRESETS) {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  const o = document.createElement("option"); o.value = o.textContent = p.line; og.appendChild(o);
+}
+ex.value = V.cmd;
+ex.onchange = () => { V.cmd = ex.value; state = stateOf({ cmd: V.cmd, vars: "" }); V.k = 0; V.p = 1; paint(); };
+for (const r of document.querySelectorAll('input[name="m"]')) { r.checked = r.value === V.motion; r.onchange = () => { V.motion = r.value; replay(); }; }
+for (const b of document.querySelectorAll("#speed .act")) b.onclick = () => { V.speed = Number(b.dataset.x); speedUI(); };
+const speedUI = () => { for (const b of document.querySelectorAll("#speed .act")) b.setAttribute("aria-pressed", String(Number(b.dataset.x) === V.speed)); };
+speedUI();
+
+function replay() { if (V.k < 1) V.k = 1; V.p = 0; V.mode = "step"; V.paused = false; go(); }
+$("next").onclick = () => { if (V.k >= LAST) return; V.k += 1; V.p = 0; V.mode = "step"; V.paused = false; go(); };
+$("replay").onclick = replay;
+$("run").onclick = () => { if (V.k >= LAST) V.k = 0; V.mode = "run"; V.paused = false; if (V.p >= 1) { V.k += 1; V.p = 0; } go(); };
+$("reset").onclick = () => { V.k = 0; V.p = 1; V.paused = false; paint(); };
+$("pause").onclick = () => { V.paused = !V.paused; if (!V.paused) go(); paint(); };
+$("frame").oninput = () => { V.paused = true; V.p = Number($("frame").value) / 1000; paint(); };
+
+let last = 0, running = false;
+function go() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(ts) {
+  const dt = Math.min(50, ts - last); last = ts;
+  if (V.paused) { running = false; paint(); return; }
+  if (V.p < 1) V.p = Math.min(1, V.p + (dt * V.speed) / durOf(state, V.k));
+  else if (V.mode === "run" && V.k < LAST) {
+    V.hold += dt * V.speed;
+    if (V.hold > 500) { V.hold = 0; V.k += 1; V.p = 0; }
+  } else { running = false; paint(); return; }
+  paint();
+  requestAnimationFrame(tick);
+}
+
+function paint() {
+  const w = canvas.clientWidth || 760, dpr = Math.min(devicePixelRatio || 1, 2);
+  const h = layout(state, w, LAST).H;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.height = `${h}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const anim = { k: V.k, p: V.p, done: V.k >= LAST && V.p >= 1, mode: V.mode };
+  drawFigure({ ctx, colors: readTokens(), w, params: { cmd: V.cmd }, state, anim, motion: V.motion });
+  $("frame").value = String(Math.round(V.p * 1000));
+  $("pause").textContent = V.paused ? "Play" : "Pause";
+  $("where").textContent = V.k === 0 ? "no step made" : V.k > STAGES.length ? `the program runs · ${Math.round(V.p * 100)}%` : `step ${V.k}, ${STAGES[V.k - 1].label} · ${Math.round(V.p * 100)}%`;
+}
+window.__mock = { V, paint, set: (o) => { Object.assign(V, o); if (o.cmd) state = stateOf({ cmd: V.cmd, vars: "" }); paint(); } };
+addEventListener("resize", paint);
+paint();
+</script>
+</body>
+</html>

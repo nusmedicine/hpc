@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · expansion — what the shell does to a command before it runs</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note, ul.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  ul.note li { margin: 0 0 4px; }
+  p.note b, ul.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  /* the widget's side layout: the rail is what you set, the figure what you see */
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld label, .fld .lab2 { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-highlight); }
+  select, input[type=text] { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .drive { display: grid; gap: 4px; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; text-align: center; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+  tr.new td:first-child { color: var(--c-highlight); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>expansion · what the shell does to a command before it runs (slot 13, Linux notebook 03) · round 3</h1>
+  <p class="note"><b>Round 3: layout and teaching reviewed.</b> Kenneth found the command and variables panels
+    unintuitive. This round re-lays the widget by the principles below and orders what it teaches. The figure is
+    shown in the widget's own side layout, so it can be judged as it would ship.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld"><label for="cmd">Example</label><select id="cmd"></select>
+        <div class="detail">In teaching order, one idea per group.</div></div>
+      <div class="fld"><label for="line">Command</label><input type="text" id="line" spellcheck="false" autocomplete="off" maxlength="120">
+        <div class="detail" id="hint">Edit it, or type your own, and press Enter.</div></div>
+      <div class="drive">
+        <button class="act primary" id="step">Next step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act" id="reset">Reset</button>
+      </div>
+      <div class="fld"><span class="lab2">Variables</span>
+        <div class="detail">To set one, type <code>NAME=value</code> as the command, with no spaces around =.</div>
+        <div class="drive" style="margin-top:6px"><button class="act" id="resetvars">Reset variables</button></div></div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> The shell rewrites a command line before any program runs, and the program
+    receives only the result: a list of words, its arguments. Students believe <code>ls</code> finds the
+    <code>*.bam</code> files, that <code>echo</code> looks up <code>$MY_COURSE</code>, and that quotes are decoration.
+    Every example ends on the same question, how many arguments the program received, and each group adds one thing
+    the shell does to get there.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>examples</th><th>what the figure shows</th></tr>
+    <tr><td>1 Words and arguments</td><td>a program receives words; the shell cuts at spaces; quotes keep spaces inside a word</td><td><code>echo Hello&nbsp;&nbsp;&nbsp;world</code>, the same quoted, <code>ls</code> with two names</td><td>no step changes anything; the count is set by spaces and quotes alone. The baseline every later group is compared with</td></tr>
+    <tr><td>2 Wildcards</td><td><code>*</code> <code>?</code> <code>[ ]</code> are replaced by matching file names; no match, no change</td><td><code>ls *.bam</code>, <code>?</code>, <code>[1-3]</code>, <code>*.txt</code></td><td>the matches light up in the directory and fly into the line</td></tr>
+    <tr><td>3 Braces</td><td>braces write out text without looking at files</td><td><code>{01..10}</code>, <code>{009..012}</code>, <code>*.{bam,txt}</code></td><td>one word becomes several; <code>ls</code> then complains about names that were never there</td></tr>
+    <tr><td>4 Variables</td><td><code>$NAME</code> is replaced by its value; where a name ends; an unset name is nothing; how to set one</td><td><code>$MY_COURSE</code>, <code>$SAMPLE_ID_001</code>, <code>${SAMPLE_ID}_001</code>, <code>OUTDIR=…</code>, <code>MY_COURSE = …</code></td><td>the value flies in from the Variables card; an assignment sends its value into the card</td></tr>
+    <tr><td>5 Home, commands and sums</td><td><code>~</code>, <code>$( )</code> and <code>$(( ))</code> are replaced the same way</td><td><code>echo ~</code>, <code>$(whoami)</code>, <code>$((…))</code></td><td>the same step as variables: one left-to-right pass</td></tr>
+    <tr><td>6 Quotes</td><td>single quotes stop everything; double quotes let <code>$</code> through but keep one word; a quoted <code>*</code> is a character</td><td>the three <code>echo $MY_COURSE …</code> lines, <code>"*.bam" *.bam</code></td><td>same output, different counts: the count is the evidence</td></tr>
+    <tr><td>7 Spaces inside values</td><td>an unquoted value is split at its spaces after expansion; quote variables</td><td>the four <code>cd</code> lines, <code>$(ls *.bam)</code> with and without quotes</td><td>Word splitting is the step that acts; the folder name falls into five words</td></tr>
+  </table>
+  <p class="note"><b>Predict, observe, explain.</b> From the start the figure says <i>The program receives ? arguments</i>,
+    so the question is asked before anything moves. Stepping shows how the answer is reached. At the end, each example
+    says what to notice. The steps are listed from the start, dimmed, each with a line saying what it does, so the
+    student sees the whole process before it runs and where they are in it.</p>
+
+  <h2>The layout, by principle</h2>
+  <ul class="note">
+    <li><b>One input, in one place.</b> The command was in a box above the figure and again as the figure's heading, with a
+      dropdown beside the box. Now the rail holds the example list and, under it, the one Command box it fills; the figure
+      shows the command once, as its first row, in the same word boxes as every step.</li>
+    <li><b>The rail is what you set, the figure what you see</b> (principle 3.4a, as every widget here). Setting a variable is
+      something you type, so the rail says how; the figure shows what the shell holds.</li>
+    <li><b>The main path reads top to bottom.</b> You type, five steps, the program receives, it prints. Nothing sits between
+      the command and the steps any more.</li>
+    <li><b>Reference material goes beside the path, not across it.</b> The directory and the variables are what the shell
+      consults, so they are a column on the right, headed <i>The shell looks in</i>. A card is outlined while its step runs,
+      and the items used stay outlined, so the eye goes to it when it matters and can ignore it otherwise.</li>
+    <li><b>Noise down, order kept.</b> A step that changes nothing was a full dimmed row of boxes. Now it is one line,
+      <i>nothing to do</i>, so the order stays visible and the eye lands on the steps that act.</li>
+    <li><b>Show status.</b> Steps not yet run are listed dimmed with what each does; the next to run is marked.</li>
+    <li><b>Legible from the back of the room.</b> The notes under each step and the last word, what to notice, are at the
+      small text size, not the extra small.</li>
+  </ul>
+
+  <p class="note"><b>Checked against bash.</b> <code>expansion/model.js</code> gives the same arguments as real
+    bash, in a directory holding the same twenty files, for all 26 commands among the examples and for twenty more typed
+    lines (backslashes, nested <code>$( )</code>, <code>{5..1}</code>, <code>x{1,2}{a,b}</code>, unset names,
+    <code>{001-100}</code>). What it cannot show it refuses by name: pipes, redirection, <code>;</code>, <code>&amp;</code>,
+    backquotes, comments. Try <code>echo a | wc</code>.</p>
+  <p class="note"><b>Note for the notebook's author.</b> The brace example <code>mv sample{001-100}.fastq.gz seq/</code>
+    uses a dash, and bash expands only a comma list or <code>..</code>, so this passes the literal name
+    <code>sample{001-100}.fastq.gz</code> and <code>mv</code> fails. It should read <code>sample{001..100}</code>.</p>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>arms</th><th>recommendation</th></tr>
+    <tr class="new"><td>1</td><td>Commands</td><td>A · presets only · B · a text box only · C · an example list that fills a text box the student can edit</td>
+      <td>C, with the two stacked in the rail as one control: pick, then edit. Core's text parameter already exists (the floats widget's Number box). To settle when building: the list writing into the box is one control writing another parameter</td></tr>
+    <tr><td>2</td><td>Steps</td><td>bash's order in five steps: braces; <code>~</code> and <code>$</code> in one pass; word splitting; wildcards; quotes removed</td>
+      <td>As before. The order is the explanation, and word splitting and quote removal are what quotes are for</td></tr>
+    <tr class="new"><td>3</td><td>Steps that change nothing</td><td>A · a full dimmed row · B · skipped · C · one line, "nothing to do"</td>
+      <td>C. Keeps the order visible, as A did, at a fraction of the height; in group 1 the five one-line steps are themselves the lesson</td></tr>
+    <tr class="new"><td>4</td><td>Layout</td><td>A · stacked rows · B · one line rewritten in place</td>
+      <td>A, settled; B dropped from the mock</td></tr>
+    <tr class="new"><td>5</td><td>What the program receives</td><td>numbered boxes, 0 the program's name, the count as the headline; shown as <i>? arguments</i> before the run ends</td>
+      <td>As stated. The question mark asks for a prediction before anything moves</td></tr>
+    <tr><td>6</td><td>Output</td><td>simulated for <code>echo</code>, <code>ls</code>, <code>mkdir</code>, <code>cd</code>, <code>pwd</code>, <code>whoami</code>; any other program gets its boxes and a line saying its output is not simulated</td>
+      <td>As before</td></tr>
+    <tr class="new"><td>7</td><td>Setting, and where it sits</td><td>the notebook's <code>exercise/03</code>, its variables, <code>HOME</code>, and <code>DIR</code>; as a column on the right, <i>The shell looks in</i>, with a Files card and a Variables card</td>
+      <td>As stated. The files are one column in the order <code>ls</code> prints them, so a wildcard's matches leave the list in the order they arrive</td></tr>
+    <tr><td>8</td><td>Motion</td><td>each step moves the characters: copies slide down, removed ones fade, new ones fly in from where they came from, then the boxes close round them</td>
+      <td>As before, about 1.1 s a step; a step that changes nothing takes 0.3 s</td></tr>
+    <tr><td>9</td><td>Colours</td><td><code>--c-highlight</code> for what changed, a card in use and the items it gave; <code>--ink-3</code> for quote characters and steps not yet run</td>
+      <td>As before: no new roles</td></tr>
+    <tr><td>10</td><td>Scope</td><td>expansion and quoting only; redirection and pipes are a widget of their own</td><td>As before</td></tr>
+    <tr><td>11</td><td>Title</td><td>A · "Shell Expansion and Quoting" · B · "Shell Expansion: Wildcards, Variables and Quotes" · C · "How the Shell Expands a Command"</td><td>A</td></tr>
+    <tr><td>12</td><td>Variables</td><td>a card listing what is set; those a command uses outlined, the rest dimmed, an unset one listed as not set; an assignment adds one, kept for later commands</td>
+      <td>As before. The variables become a parameter (a short text list), updated when an assignment is entered</td></tr>
+    <tr class="new"><td>13</td><td>Examples and what to notice</td><td>28 examples in seven groups, in the order of the table above; each ends with one or two sentences on what to notice, shown only after the last step</td>
+      <td>As stated. Group 1 is new: words and quotes with nothing to expand, the baseline for the rest</td></tr>
+  </table>
+</main>
+
+<script type="module">
+import { SETTING, STAGES, PRESETS, expand } from "../expansion/model.js";
+
+const qs = new URLSearchParams(location.search);
+const q0 = qs.get("theme");
+if (q0 === "light" || q0 === "dark") document.documentElement.setAttribute("data-theme", q0);
+const css = getComputedStyle(document.documentElement);
+const T_ = (n) => css.getPropertyValue(n).trim();
+
+const LAST = STAGES.length + 1;      // 0 typed only, 1..5 the steps, 6 the program's arguments (or the assignment)
+const MOVE = 1100, IDLE_MOVE = 300, PAUSE = 500;
+
+const V = {
+  line: qs.get("line") ?? PRESETS[Number(qs.get("p") ?? 3)].line,
+  k: 0, playing: false, t0: -1e9, vars: { ...SETTING.vars }, justSet: null,
+};
+let E;
+const setting = () => ({ ...SETTING, vars: V.vars });
+const pointOf = (line) => PRESETS.find((p) => p.line === line)?.point ?? null;
+
+/* ---- the rail ---- */
+const sel = document.getElementById("cmd"), inp = document.getElementById("line"), hint = document.getElementById("hint");
+const HINT = "Edit it, or type your own, and press Enter.";
+let og = null;
+const own = document.createElement("option"); own.value = "-1"; own.textContent = "(your own command)"; own.hidden = true; sel.appendChild(own);
+PRESETS.forEach((p, i) => {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; sel.appendChild(og); }
+  const o = document.createElement("option"); o.value = i; o.textContent = p.line; og.appendChild(o);
+});
+sel.onchange = () => { if (sel.value !== "-1") useLine(PRESETS[Number(sel.value)].line); };
+inp.addEventListener("keydown", (e) => { if (e.key === "Enter") useLine(inp.value.trim()); });
+inp.addEventListener("input", () => { hint.textContent = inp.value.trim() !== V.line ? "Press Enter to expand it." : HINT; hint.className = "detail"; });
+
+function useLine(line, k = 0) {
+  V.line = line; V.k = 0; V.playing = false; V.justSet = null; V.t0 = -1e9;
+  E = expand(line, setting());
+  inp.value = line;
+  hint.textContent = E.kind === "refuse" ? E.reason : HINT;
+  hint.className = E.kind === "refuse" ? "detail err" : "detail";
+  sel.value = String(PRESETS.findIndex((p) => p.line === line));
+  for (let n = 0; n < k; n++) advance(true);
+  syncURL(); paint();
+}
+function syncURL() {
+  const u = new URL(location.href); u.searchParams.delete("p"); u.searchParams.set("line", V.line); u.searchParams.set("k", V.k);
+  history.replaceState(null, "", u);
+}
+const durOf = (k) => (k >= 1 && k <= STAGES.length && !E.stages[k - 1].changed ? IDLE_MOVE : MOVE);
+function advance(settled = false) {
+  if (E.kind === "refuse" || V.k >= LAST) return false;
+  V.k++;
+  /* the mock stores an assignment as the run ends; the widget would store it when
+     the line is entered, since an animation never writes a parameter */
+  if (V.k === LAST && E.kind === "assign") { V.vars = { ...V.vars, [E.name]: E.value }; V.justSet = E.name; }
+  V.t0 = settled ? -1e9 : performance.now();
+  syncURL();
+  return V.k < LAST;
+}
+const stepBtn = document.getElementById("step"), runBtn = document.getElementById("run"), rvBtn = document.getElementById("resetvars");
+stepBtn.onclick = () => { V.playing = false; advance(); paint(); };
+runBtn.onclick = () => {
+  if (V.playing) { V.playing = false; return; }
+  if (V.k >= LAST) { V.k = 0; V.justSet = null; }
+  V.playing = true;
+  if (performance.now() - V.t0 >= durOf(V.k)) advance();
+  paint();
+};
+document.getElementById("reset").onclick = () => { V.k = 0; V.playing = false; V.justSet = null; V.t0 = -1e9; syncURL(); paint(); };
+rvBtn.onclick = () => { V.vars = { ...SETTING.vars }; useLine(V.line); };
+
+function frame(now) {
+  const since = now - V.t0, d = durOf(V.k);
+  if (V.playing && since >= d + PAUSE) { if (!advance()) V.playing = false; }
+  if (V.playing || since < d + 30) paint();
+  runBtn.textContent = V.playing ? "Pause" : V.k >= LAST ? "Replay" : V.k > 0 ? "Resume" : "Run";
+  const dead = E.kind === "refuse";
+  stepBtn.disabled = dead || V.k >= LAST; runBtn.disabled = dead;
+  stepBtn.textContent = V.k === LAST - 1 && !dead ? (E.kind === "assign" ? "Store the variable" : "Run the program") : "Next step";
+  rvBtn.disabled = JSON.stringify(V.vars) === JSON.stringify(SETTING.vars);
+  requestAnimationFrame(frame);
+}
+
+/* ---- drawing helpers ---- */
+function setup(h) {
+  const canvas = document.getElementById("fig"), dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth;
+  canvas.style.height = `${h}px`; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w };
+}
+const font = (size, mono, weight = "") => `${weight} ${T_(size)} ${mono ? T_("--font-mono") : T_("--font")}`.trim();
+function text(ctx, s, x, y, { size = "--fs-sm", mono = false, weight = "", fill = T_("--ink-1"), align = "left", base = "alphabetic" } = {}) {
+  ctx.font = font(size, mono, weight); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function rrect(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
+  ctx.beginPath(); ctx.roundRect(x + lw / 2, y + lw / 2, w - lw, h - lw, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+const M = document.createElement("canvas").getContext("2d");
+const charW = (size) => { M.font = font(size, true); return M.measureText("M").width; };
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+const glyph = (c) => (c === "\n" ? "↵" : c);
+function wrap(s, width, size = "--fs-sm") {
+  M.font = font(size, false);
+  const out = [];
+  let line = "";
+  for (const word of s.split(" ")) {
+    const t = line ? `${line} ${word}` : word;
+    if (M.measureText(t).width > width && line) { out.push(line); line = word; } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/* Words as boxes, left to right, wrapping at x1; a word too long for a line
+   wraps character by character. Every character gets a place, so the motion can
+   find where each one is. */
+function flow(words, x0, x1, y0, { idx = false } = {}) {
+  const cw = charW("--fs-sm"), PAD = 5, LH = idx ? 40 : 30, TOP = idx ? 14 : 0;
+  let x = x0, y = y0;
+  const placed = [];
+  const items = words.map((w, n) => {
+    const chars = w.chars, need = chars.length * cw + 2 * PAD;
+    if (x > x0 && x + need > x1) { x = x0; y += LH; }
+    const segs = [];
+    let i = 0;
+    do {
+      const room = Math.max(1, Math.floor((x1 - x - 2 * PAD) / cw));
+      const part = chars.slice(i, i + room);
+      const s = { x, y: y + TOP, w: Math.max(part.length, 1) * cw + 2 * PAD, first: i === 0 };
+      part.forEach((c, k) => placed.push({ c, x: x + PAD + k * cw, y: y + TOP + 11.5 }));
+      segs.push(s);
+      i += part.length;
+      x += s.w + 6;
+      if (i < chars.length) { x = x0; y += LH; }
+    } while (i < chars.length);
+    return { w, n, segs };
+  });
+  return { items, placed, bottom: y + TOP + 22 };
+}
+
+function paint() {
+  const w = document.getElementById("fig").clientWidth || 780;
+  const L = 14, R = w - 14;
+  const ink1 = T_("--ink-1"), ink2 = T_("--ink-2"), ink3 = T_("--ink-3"), hi = T_("--c-highlight"), grid = T_("--grid");
+  const s2 = T_("--surface-2"), s3 = T_("--surface-3");
+  const now = performance.now(), u = V.t0 < 0 ? 1 : clamp((now - V.t0) / durOf(V.k));
+  const moving = u < 1 && V.k >= 1;
+  const cwX = charW("--fs-xs");
+  const dead = E.kind === "refuse";
+
+  /* ---- the right-hand column: what the shell looks in ---- */
+  const EW = Math.max(190, 30 * cwX + 24), ex = R - EW, PR = ex - 18, LX = L + 132;
+  const filesY = 30, FROW = 13.5;
+  const fileAt = (f, k = 0) => { const n = SETTING.files.indexOf(f); return n < 0 ? null : { x: ex + 10 + k * cwX, y: filesY + 44 + n * FROW }; };
+  const filesH = 44 + SETTING.files.length * FROW + 4;
+  const used = !dead && V.k >= 2 ? E.stages[1].used : [];
+  const entries = Object.entries(V.vars).map(([name, value]) => ({ name, value, set: true }));
+  for (const x of used) if (!x.set && !entries.some((e) => e.name === x.name)) entries.push({ name: x.name, value: "", set: false });
+  const varsY = filesY + filesH + 12;
+  /* a value too long for the card goes on its own line under its name */
+  let vy = varsY + 30;
+  for (const e of entries) {
+    const q = /\s/.test(e.value) ? 1 : 0;
+    e.long = (e.name.length + 1 + e.value.length + 2 * q) * cwX > EW - 18;
+    e.y = vy; e.vy = e.long ? vy + 14 : vy;
+    e.vx = e.long ? ex + 18 + q * cwX : ex + 10 + (e.name.length + 1 + q) * cwX;
+    vy += e.long ? 30 : 15;
+  }
+  const varsH = vy - varsY + 4;
+  const varAt = (name, k = 0) => { const e = entries.find((x) => x.name === name); return e && { x: e.vx + k * cwX, y: e.vy }; };
+
+  /* ---- the path, top to bottom: you type, five steps, the program receives ---- */
+  let y = 14;
+  const typedF = dead ? null : flow(E.typed, LX, PR, y + 4);
+  const typedRow = { y, F: typedF };
+  y = (typedF ? typedF.bottom : y + 26) + 12;
+  let refusal = null;
+  if (dead) { refusal = { y, lines: wrap(E.reason, PR - L - 24) }; y += 34 + refusal.lines.length * 17 + 12; }
+  const rows = [];
+  if (!dead) STAGES.forEach((st, i) => {
+    const s = E.stages[i], shown = i < V.k, full = shown && s.changed;
+    const r = { i, st, s, y, shown, full };
+    if (full) {
+      r.F = flow(s.words, LX, PR, y + 4);
+      r.notes = wrap([...new Set(s.notes)].join("; "), PR - LX);
+      y = r.F.bottom + 6 + r.notes.length * 15 + 10;
+    } else y += 26;
+    rows.push(r);
+  });
+  let fin = { y };
+  if (!dead) {
+    if (V.k >= LAST && E.kind === "cmd") {
+      fin.F = flow(E.stages.at(-1).words.map((wd) => ({ ...wd, fresh: false, chars: wd.chars.map((c) => ({ ...c, chg: false })) })), LX, PR, y + 6, { idx: true });
+      const out = E.output, lines = out.lines.slice(0, 12);
+      if (out.lines.length > 12) lines.push(`… ${out.lines.length - 12} more lines`);
+      fin.oy = Math.max(fin.F.bottom, y + 74) + 14; fin.lines = lines; fin.oh = lines.length ? lines.length * 16 + 12 : 0;
+      y = fin.oy + fin.oh + (out.note ? 22 : 6) + 10;
+    } else if (V.k >= LAST && E.kind === "assign") { fin.assign = true; y += 64; }
+    else y += E.kind === "cmd" ? 74 + 48 : 74;
+    const point = V.k >= LAST ? pointOf(V.line) : null;
+    if (point) { fin.point = { y, lines: wrap(point, PR - L - 24) }; y += 30 + fin.point.lines.length * 17 + 10; }
+  }
+  const H = Math.max(y, varsY + varsH) + 12;
+
+  /* where the moving row's characters were */
+  const fullAbove = (i) => rows.filter((r) => r.full && r.i < i).at(-1)?.F.placed ?? typedF?.placed ?? [];
+  const newest = !dead && V.k >= 1 && V.k <= STAGES.length ? rows[V.k - 1] : null;
+
+  const { ctx } = setup(H);
+
+  /* ---- the column ---- */
+  text(ctx, "The shell looks in", ex, 16, { size: "--fs-xs", weight: "600", fill: ink2, base: "middle" });
+  const filesActive = V.k === 4 && !dead && E.stages[3].changed;
+  rrect(ctx, ex, filesY, EW, filesH, 5, s2, filesActive ? hi : null, 1.5);
+  text(ctx, "Files", ex + 10, filesY + 14, { size: "--fs-sm", weight: "600", base: "middle", fill: filesActive ? hi : ink1 });
+  text(ctx, "…/exercise/03", ex + 10, filesY + 29, { size: "--fs-xs", mono: true, fill: ink3, base: "middle" });
+  const globA = V.k === 4 && moving ? clamp(u * 3) : V.k >= 4 ? 1 : 0;
+  const lit = globA && !dead ? new Set(E.matched) : new Set();
+  SETTING.files.forEach((f) => {
+    const p = fileAt(f), on = lit.has(f);
+    if (on) { ctx.save(); ctx.globalAlpha = globA; rrect(ctx, p.x - 4, p.y - 7, EW - 12, 14, 3, null, hi, 1.25); ctx.restore(); }
+    text(ctx, f, p.x, p.y, { size: "--fs-xs", mono: true, base: "middle", fill: on ? hi : lit.size ? ink3 : ink1, weight: on ? "700" : "" });
+  });
+
+  const varsActive = V.k === 2 && !dead && E.stages[1].changed;
+  rrect(ctx, ex, varsY, EW, varsH, 5, s2, varsActive ? hi : null, 1.5);
+  text(ctx, "Variables", ex + 10, varsY + 14, { size: "--fs-sm", weight: "600", base: "middle", fill: varsActive ? hi : ink1 });
+  const glow = V.k === 2 && moving ? clamp(u * 3) : 1, usedNames = new Set(used.map((x) => x.name));
+  for (const e of entries) {
+    const inUse = usedNames.has(e.name), fresh = V.justSet === e.name, arriving = fresh && V.k === LAST && moving;
+    const boxH = e.long ? 29 : 14;
+    if (inUse || fresh) { ctx.save(); ctx.globalAlpha = inUse && !fresh ? glow : 1; rrect(ctx, ex + 5, e.y - 7, EW - 10, boxH, 3, null, hi, 1.25); ctx.restore(); }
+    const fill = inUse || fresh ? hi : usedNames.size ? ink3 : ink1, weight = inUse || fresh ? "700" : "";
+    if (!e.set) {
+      text(ctx, e.name, ex + 10, e.y, { size: "--fs-xs", mono: true, base: "middle", fill, weight });
+      text(ctx, "not set", ex + EW - 10, e.y, { size: "--fs-xs", base: "middle", fill: ink3, align: "right" });
+      continue;
+    }
+    const q = /\s/.test(e.value) ? '"' : "";
+    text(ctx, `${e.name}=${e.long ? "" : q}`, ex + 10, e.y, { size: "--fs-xs", mono: true, base: "middle", fill, weight });
+    ctx.save(); ctx.globalAlpha = arriving ? (u > 0.9 ? 1 : 0) : 1;
+    text(ctx, (e.long ? q : "") + e.value + q, e.long ? ex + 18 : e.vx, e.vy, { size: "--fs-xs", mono: true, base: "middle", fill, weight });
+    ctx.restore();
+  }
+
+  /* ---- the path ---- */
+  const label = (r, s, sub, { fill = ink1, dim = false } = {}) => {
+    text(ctx, s, L, r + 13, { size: "--fs-sm", weight: "600", base: "middle", fill: dim ? ink3 : fill });
+    if (sub) text(ctx, sub, L, r + 29, { size: "--fs-xs", base: "middle", fill: ink3 });
+  };
+  label(typedRow.y, "You type", dead ? "" : `${E.typed.length} word${E.typed.length === 1 ? "" : "s"}`);
+  if (dead) text(ctx, V.line, LX, typedRow.y + 15, { mono: true, base: "middle" });
+  else drawRow(typedF);
+
+  if (refusal) {
+    rrect(ctx, L, refusal.y, PR - L, 24 + refusal.lines.length * 17, 4, s3, null);
+    text(ctx, "Not shown in this figure", L + 12, refusal.y + 14, { weight: "600", base: "middle" });
+    refusal.lines.forEach((s, n) => text(ctx, s, L + 12, refusal.y + 32 + n * 17, { fill: ink2, base: "middle" }));
+  }
+
+  for (const r of rows) {
+    ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, r.y - 3); ctx.lineTo(PR, r.y - 3); ctx.stroke();
+    const isNew = r === newest && moving, next = !V.playing && r.i === V.k && V.k < LAST;
+    if (!r.shown) {
+      /* not run yet: what it will do, so the whole process is visible up front */
+      label(r.y, `${r.i + 1}  ${r.st.label}`, "", { dim: true });
+      text(ctx, r.st.detail, LX, r.y + 13, { size: "--fs-xs", base: "middle", fill: ink3 });
+      if (next) text(ctx, "next", PR, r.y + 13, { size: "--fs-xs", base: "middle", fill: ink2, align: "right", weight: "600" });
+      continue;
+    }
+    ctx.save(); ctx.globalAlpha = isNew ? clamp(u * 3) : 1;
+    if (!r.full) {
+      label(r.y, `${r.i + 1}  ${r.st.label}`, "", { dim: true });
+      text(ctx, r.s.notes[0] === "not done for an assignment" ? "not done for an assignment" : "nothing to do", LX, r.y + 13, { size: "--fs-sm", base: "middle", fill: ink3 });
+      ctx.restore(); continue;
+    }
+    label(r.y, `${r.i + 1}  ${r.st.label}`, `${r.s.words.length} word${r.s.words.length === 1 ? "" : "s"}`);
+    ctx.restore();
+    if (isNew) drawMoving(r.F, fullAbove(r.i), u, r.y + 15);
+    else drawRow(r.F);
+    ctx.save(); ctx.globalAlpha = isNew ? clamp((u - 0.6) / 0.4) : 1;
+    r.notes.forEach((s, n) => text(ctx, s, LX, r.F.bottom + 13 + n * 15, { base: "middle", fill: ink2 }));
+    ctx.restore();
+  }
+
+  /* the end: what the program receives and prints, or the value going into the card */
+  if (!dead) {
+    ctx.strokeStyle = ink2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, fin.y - 3); ctx.lineTo(PR, fin.y - 3); ctx.stroke();
+    const isNew = V.k === LAST && moving, a = isNew ? clamp((u - 0.5) / 0.5) : 1;
+    if (V.k < LAST) {
+      /* the question, asked before anything moves */
+      const prog = E.typed[0] ? E.typed[0].chars.filter((c) => !c.mark).map((c) => c.c).join("") : "";
+      const plain = /^[a-z]+$/.test(prog) && E.kind === "cmd";
+      text(ctx, plain ? `${prog} receives` : "The program receives", L, fin.y + 24, { weight: "600", base: "middle", fill: ink3 });
+      text(ctx, "? arguments", L, fin.y + 48, { size: "--fs-fig", weight: "700", base: "middle", fill: ink3 });
+      text(ctx, "How many? Predict, then step through.", L, fin.y + 70, { size: "--fs-xs", base: "middle", fill: ink3 });
+      if (E.kind === "cmd") {
+        /* where the output will be, so a student knows to look for it */
+        text(ctx, "It prints", L, fin.y + 100, { weight: "600", base: "middle", fill: ink3 });
+        ctx.save(); ctx.setLineDash([4, 3]);
+        rrect(ctx, LX, fin.y + 88, PR - LX, 26, 4, null, grid, 1);
+        ctx.restore();
+        text(ctx, `appears once ${plain ? prog : "the program"} runs, after the last step`, LX + 8, fin.y + 101, { size: "--fs-xs", base: "middle", fill: ink3 });
+      }
+    } else if (fin.assign) {
+      ctx.save(); ctx.globalAlpha = a;
+      text(ctx, "No program runs", L, fin.y + 24, { weight: "600", base: "middle" });
+      text(ctx, `The shell stores ${E.name}.`, LX, fin.y + 24, { base: "middle" });
+      text(ctx, `It is now in the Variables card; later commands can use $${E.name}.`, LX, fin.y + 42, { base: "middle", fill: ink2 });
+      ctx.restore();
+      if (isNew) {
+        const last = rows.filter((r) => r.full).at(-1)?.F.placed ?? typedF.placed;
+        const eq = last.findIndex((p) => p.c.c === "=" && !p.c.mark);
+        last.slice(eq + 1).filter((p) => !p.c.mark).forEach((p, k) => {
+          const d = varAt(E.name, k); if (!d) return;
+          const t = ease(clamp(u / 0.9));
+          text(ctx, glyph(p.c.c), lerp(p.x, d.x, t), lerp(p.y, d.y, t), { mono: true, base: "middle", fill: hi, weight: "700" });
+        });
+      }
+    } else {
+      const n = E.argv.length - 1;
+      ctx.save(); ctx.globalAlpha = a;
+      text(ctx, `${E.argv[0]} receives`, L, fin.y + 24, { weight: "600", base: "middle" });
+      text(ctx, `${n} argument${n === 1 ? "" : "s"}`, L, fin.y + 48, { size: "--fs-fig", weight: "700", base: "middle" });
+      text(ctx, "0 is its own name", L, fin.y + 68, { size: "--fs-xs", fill: ink3, base: "middle" });
+      ctx.restore();
+      if (isNew) drawMoving(fin.F, fullAbove(99), u, fin.y + 20, true);
+      else drawRow(fin.F, { idx: true });
+      ctx.save(); ctx.globalAlpha = isNew ? clamp((u - 0.75) / 0.25) : 1;
+      text(ctx, "It prints", L, fin.oy + 12, { weight: "600", base: "middle" });
+      if (fin.oh) {
+        rrect(ctx, LX, fin.oy, PR - LX, fin.oh, 4, s3, null);
+        fin.lines.forEach((s, k) => text(ctx, s, LX + 8, fin.oy + 14 + k * 16, { size: "--fs-xs", mono: true, base: "middle" }));
+      }
+      if (E.output.note) text(ctx, E.output.note, LX, fin.oy + fin.oh + (fin.oh ? 14 : 12), { size: "--fs-xs", fill: ink2, base: "middle" });
+      ctx.restore();
+    }
+    if (fin.point) {
+      ctx.save(); ctx.globalAlpha = V.k === LAST && moving ? clamp((u - 0.8) / 0.2) : 1;
+      rrect(ctx, L, fin.point.y, PR - L, 22 + fin.point.lines.length * 17, 5, null, hi, 1.25);
+      text(ctx, "What to notice", L + 12, fin.point.y + 14, { weight: "700", base: "middle", fill: hi });
+      fin.point.lines.forEach((s, n) => text(ctx, s, L + 12, fin.point.y + 32 + n * 17, { base: "middle" }));
+      ctx.restore();
+    }
+  }
+
+  /* ---- rows ---- */
+  function drawBoxes(F, { alpha = 1, idx = false } = {}) {
+    ctx.save(); ctx.globalAlpha = alpha;
+    for (const it of F.items) for (const s of it.segs) {
+      rrect(ctx, s.x, s.y, s.w, 22, 4, s2, it.w.fresh ? hi : grid, it.w.fresh ? 1.5 : 1);
+      if (idx && s.first) text(ctx, String(it.n), s.x + 2, s.y - 4, { size: "--fs-xs", fill: ink3 });
+    }
+    ctx.restore();
+  }
+  function colourOf(c) { return c.chg ? hi : c.mark || c.c === "\n" ? ink3 : ink1; }
+  function drawRow(F, opts = {}) {
+    drawBoxes(F, opts);
+    for (const p of F.placed) text(ctx, glyph(p.c.c), p.x, p.y, { mono: true, base: "middle", fill: colourOf(p.c), weight: p.c.chg ? "700" : "" });
+  }
+  /* a row being made: every character moves from where it was */
+  function drawMoving(F, prev, u, rowY, idx = false) {
+    const was = new Map();
+    for (const p of prev) if (!was.has(p.c.id)) was.set(p.c.id, p);
+    const keep = new Set(F.placed.map((p) => p.c.id));
+    drawBoxes(F, { alpha: clamp((u - 0.55) / 0.45), idx });
+    /* what this step removes fades on the way down */
+    for (const p of prev) {
+      if (keep.has(p.c.id)) continue;
+      const a = 1 - clamp(u / 0.55); if (a <= 0) continue;
+      ctx.save(); ctx.globalAlpha = a;
+      text(ctx, glyph(p.c.c), p.x, lerp(p.y, rowY, 0.5 * ease(clamp(u / 0.55))), { mono: true, base: "middle", fill: hi, weight: "700" });
+      ctx.restore();
+    }
+    for (const p of F.placed) {
+      const c = p.c, old = was.get(c.id);
+      let src = old, t = ease(u);
+      if (!src && c.from) {
+        src = c.from.var ? varAt(c.from.var, c.from.k) : c.from.file ? fileAt(c.from.file, c.from.k) : centre(c.from.ids?.map((id) => was.get(id)).filter(Boolean));
+        /* matched files leave the list one after another, in the order the program will get them */
+        const n = c.from.file ? E.matched.indexOf(c.from.file) : -1, m = Math.max(1, E.matched.length - 1);
+        const start = n >= 0 ? 0.1 + (0.35 * n) / m : 0.15;
+        t = ease(clamp((u - start) / (0.95 - start)));
+      }
+      ctx.save();
+      if (!src) ctx.globalAlpha = clamp(u * 1.5);
+      text(ctx, glyph(c.c), src ? lerp(src.x, p.x, t) : p.x, src ? lerp(src.y, p.y, t) : p.y, { mono: true, base: "middle", fill: colourOf(c), weight: c.chg ? "700" : "" });
+      ctx.restore();
+    }
+  }
+}
+function centre(ps) {
+  if (!ps || !ps.length) return null;
+  return { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length };
+}
+
+addEventListener("resize", paint);
+useLine(V.line, Math.min(LAST, Number(qs.get("k") ?? 0)));
+requestAnimationFrame(frame);
+window.__mock = { V, E: () => E, paint, useLine, advance };
+</script>
+</body>
+</html>

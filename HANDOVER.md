@@ -9,9 +9,20 @@ session; move the old one to `docs/archive/` when it stops being current.
   `bound`, `storage`, `paging`, `placement`), on Kenneth's word, with 44
   fingerprint states identical across three runs; see Next, items 3–9. All
   twelve widgets are now shipped.
-- **Linux series (notebooks 01–07) read.** Shell expansion mocked in
-  `_lab/expansion-mock.html` with its model in `_lab/expansion-model.mjs`
-  (matches bash on all 20 commands); eleven calls await Kenneth's review.
+- **`expansion` (slot 13) SHIPPED 2026-12-25**, built the same day from Linux notebook
+  03, on "approve the calls and build it" (13 calls, catalogue § Slot 13).
+  Model in `expansion/model.js`, 2,500 assertions in
+  `_lab/expansion-verify.mjs` against bash's own arguments. Review round 1
+  (2026-12-25): spacing loosened; the figure moved to `expansion/figure.js`;
+  motion chosen from four in `_lab/expansion-motion-mock.html` (D, whole
+  words). Eight fingerprint states, six settled and two driven, identical across three runs.
+- **Core changed for it:** a text field may declare `examples` (a dropdown
+  above it that fills it, the same parameter) and any field `alsoSets` (other
+  parameters written with it as one change, in `setParam`). The full
+  fingerprint suite was run after.
+- **Linux series (notebooks 01–07) read.** Other candidates: standard
+  streams and redirection, a text pipeline, permissions; PATH and
+  compression optional. None started.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.
