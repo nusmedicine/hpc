@@ -1,5 +1,5 @@
 /* redirection — slot 14, "Redirection and Pipes".
- * DRAFT 2026-12-25, for Linux notebook 03 (Shell Expansion, Redirection and
+ * SHIPPED 2026-12-25, for Linux notebook 03 (Shell Expansion, Redirection and
  * Pipes), sections 2 and 3: the three standard streams, > >> < 2> &> and |,
  * then 2>&1, /dev/null and tee.
  *
@@ -55,7 +55,6 @@ defineWidget({
     "Every program starts with three streams: 0 stdin, which it reads, 1 stdout for its output and 2 stderr for "
     + "its error messages. Before it runs, the shell connects each one, to the keyboard and the screen unless the "
     + "command sends it to a file or through a pipe.",
-  status: "draft",
   layout: "side",
   height: (v) => layout(stateOf(v), v.w ?? 760).H,
 

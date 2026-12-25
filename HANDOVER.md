@@ -20,12 +20,12 @@ session; move the old one to `docs/archive/` when it stops being current.
   above it that fills it, the same parameter) and any field `alsoSets` (other
   parameters written with it as one change, in `setParam`). The full
   fingerprint suite was run after.
-- **`redirection` (slot 14) built as a DRAFT 2026-12-25**, from Linux
+- **`redirection` (slot 14) SHIPPED 2026-12-25**, built the same day from Linux
   notebook 03 §2–3, on "Approve, build it" (11 calls, catalogue § Slot 14).
   Model in `redirection/model.js`, figure in `redirection/figure.js`, 831
   assertions in `_lab/redirection-verify.mjs` against what bash printed and
-  wrote for 76 commands. Checked in the browser, light and dark. **Not yet
-  reviewed by Kenneth, no fingerprint states.**
+  wrote for 76 commands. Shipped on Kenneth's word ("ship it") with ten
+  fingerprint states, eight settled and two driven, identical across three runs.
 - **Core changed for it:** three colour roles (`--c-stdin`, `--c-stdout`,
   `--c-stderr`, with `env.js`); a text field may declare `rerun` (Enter on
   an unchanged box commits again). The full fingerprint suite was run after.

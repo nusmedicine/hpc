@@ -694,6 +694,86 @@
       },
       "px": "5eb5a818",
       "tx": "13920647"
+    },
+    {
+      "$note": "ls sample001.bam, nothing connected yet: the question, the programs' ports, no wires",
+      "slug": "redirection",
+      "state": "?theme=light&shown=0",
+      "px": "79f23938",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "ls sample001.bam sample011.bam, run: one line on each stream, both on the one screen",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+sample001.bam+sample011.bam&shown=2",
+      "px": "da186821",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "the notebook's case: the error still reaches the screen, command_out.txt stays empty",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+sample011.fastq.gz+%3E+command_out.txt&shown=2",
+      "px": "2336658a",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "dark, 2>&1 into a pipe: the red wire joins the pipe, wc counts 1",
+      "slug": "redirection",
+      "state": "?theme=dark&cmd=ls+sample011.bam+2%3E%261+%7C+wc+-l&shown=2",
+      "px": "23856b00",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": ">> on a kept file: file_list.txt replayed from history, END OF FILE added",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=echo+%22END+OF+FILE%22+%3E%3E+file_list.txt&history=ls+sample*+%3E+file_list.txt%3B+echo+%22END+OF+FILE%22+%3E%3E+file_list.txt&shown=2",
+      "px": "ce1d452c",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "wc -l < missing.txt: the file dashed, wc never started, bash's own message",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=wc+-l+%3C+missing.txt&shown=2",
+      "px": "b64ceb69",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "streams connected only: wires and setup notes, nothing has run",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+%3E+all.txt+2%3E%261&shown=1",
+      "px": "9223dbb7",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "a refusal: ; named, nothing drawn",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+%3B+ls&shown=0",
+      "px": "0854ead4",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "ls | grep fastq | wc -l mid-run: blocks in flight on both pipes, the counts so far",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+%7C+grep+%22fastq%22+%7C+wc+-l",
+      "drive": {
+        "click": "run",
+        "frames": 90,
+        "dt": 32
+      },
+      "px": "4d600af8",
+      "tx": "ad306bbd"
+    },
+    {
+      "$note": "2>&1 after > mid-run: the error block on its way into all.txt",
+      "slug": "redirection",
+      "state": "?theme=light&cmd=ls+sample001.bam+sample011.bam+%3E+all.txt+2%3E%261",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "19c8115c",
+      "tx": "ad306bbd"
     }
   ]
 }
