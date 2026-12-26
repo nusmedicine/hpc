@@ -3,7 +3,7 @@
 Current state and the exact next task. Rewrite this at the end of every
 session; move the old one to `docs/archive/` when it stops being current.
 
-## State, 2026-12-25
+## State, 2026-12-26
 
 - **Slots 3 and 5–12 SHIPPED 2026-12-24** (`cpu`, `simd`, `hierarchy`, `cache`,
   `bound`, `storage`, `paging`, `placement`), on Kenneth's word, with 44
@@ -40,8 +40,24 @@ session; move the old one to `docs/archive/` when it stops being current.
   first program stopping on a bad option (`cut -d ab -f1 file`) threw
   mid-draw. The verify script now draws every reference command at every
   step against a stub canvas (2,719 checks).
-- **Linux series (notebooks 01–07) read.** Other candidates: permissions;
-  PATH and compression optional.
+- **`permissions` (slot 16) BUILT AS A DRAFT 2026-12-26** from Linux notebook
+  02 (Permissions), on "Approve, build it" (11 calls, catalogue § Slot 16).
+  Model in `permissions/model.js` (three people, eleven files, the checks the
+  kernel makes per path component), figure in `permissions/figure.js`, 7,429
+  assertions in `_lab/permissions-verify.mjs`: 134 commands, every example
+  among them, against what an ubuntu:24.04 container printed
+  (`_lab/permissions-linux.sh`, `permissions-cases.mjs`,
+  `permissions-reference.json`; Docker in WSL, image already local), the
+  walk rules, and every state drawn on a stub canvas. Checked in the browser,
+  light and dark. **Not yet reviewed by Kenneth; no fingerprint states.**
+- **Core changed for it:** an `examples` entry may carry `sets`, other
+  parameters written with it as one change (`setParam`'s third argument,
+  over the field's `alsoSets`); the list then shows an entry only while those
+  match too. Two colour roles, `--c-granted` and `--c-denied` (aqua and
+  orange, the cache widget's hit and miss), with `env.js`. The full
+  fingerprint suite was run after: 104 of 104 match.
+- **Linux series (notebooks 01–07) read.** Other candidates after
+  permissions: PATH and compression, both optional.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

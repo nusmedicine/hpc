@@ -210,6 +210,21 @@
       ],
       "arc": 15,
       "status": "shipped"
+    },
+    {
+      "slug": "permissions",
+      "title": "File Permissions: Owner, Group and Others",
+      "blurb": "Whether a command can use a file depends on who is typing, which three letters apply, and every directory on the way.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "permissions",
+        "chmod",
+        "files",
+        "directories"
+      ],
+      "arc": 16,
+      "status": "draft"
     }
   ]
 }

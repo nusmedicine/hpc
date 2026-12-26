@@ -438,7 +438,7 @@ export function defineWidget(config) {
      it — but a third widget in that shape should reach for a `segmented`
      control rather than a gate, or bring the opt-out back. */
 
-  function setParam(name, value) {
+  function setParam(name, value, sets = null) {
     /* ONE ENTRY THAT IMPLIES ANOTHER PARAMETER. Widget 13 (expansion,
        2026-12-25): a variable assignment typed as the command is also kept,
        for later commands, in a `vars` parameter, so the link reproduces the
@@ -447,8 +447,13 @@ export function defineWidget(config) {
        their controls without a render of their own, so the change is one
        transaction, painted once, as the data or display change of the field
        that was set. It is here, at the entry, and never in an animation:
-       an animation does not write parameters. */
-    const also = spec[name]?.alsoSets?.(value, { ...values });
+       an animation does not write parameters.
+
+       `sets` is an example's own list of other values (controls.js, widget
+       16): written in the same transaction, and over whatever `alsoSets`
+       derived, because the example names exactly the state it shows. */
+    const derived = spec[name]?.alsoSets?.(value, { ...values });
+    const also = sets ? { ...(derived ?? {}), ...sets } : derived;
     if (also) {
       for (const [n, v] of Object.entries(also)) {
         if (!(n in spec) || n === name) throw new Error(`${name}.alsoSets names "${n}", which is not another parameter`);

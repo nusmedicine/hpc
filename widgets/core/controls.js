@@ -966,8 +966,22 @@ function build(host, spec, values, onChange, api) {
          entry. It carries `data-examples`, not `data-param`, so anything that
          finds a field's control by `data-param` still finds the text box.
          `examples: [{ value, group? }]`; consecutive entries sharing a `group`
-         become an <optgroup>, as a select's options do. */
+         become an <optgroup>, as a select's options do.
+
+         AN EXAMPLE THAT SETS OTHER PARAMETERS TOO. Widget 16 (permissions,
+         2026-12-26): an example is a person, a command and the commands run
+         before it, and two examples share a command (user's and amy's `cat` of
+         the same file), so the command alone cannot say which is meant. An
+         entry may carry `sets: { param: value }`, written with it as one
+         change (widget.js `setParam`'s third argument, which wins over the
+         field's own `alsoSets`). Once any entry does, the options are keyed by
+         position, and the list shows the first entry whose value AND every
+         `sets` match the current values, re-checked on every change through
+         `refreshers`, since the person may change without the text. */
       let pick = null;
+      const keyed = !!field.examples?.some((ex) => ex.sets);
+      const exIndex = (vals) => field.examples.findIndex((ex) => ex.value === vals[name]
+        && Object.entries(ex.sets ?? {}).every(([n, x]) => vals[n] === x));
       if (field.examples && !field.cells) {
         const exLabel = document.createElement("label");
         exLabel.setAttribute("for", `${id}-examples`);
@@ -986,7 +1000,7 @@ function build(host, spec, values, onChange, api) {
         let og = null;
         for (const ex of field.examples) {
           const o = document.createElement("option");
-          o.value = ex.value;
+          o.value = keyed ? String(field.examples.indexOf(ex)) : ex.value;
           o.textContent = ex.label ?? ex.value;
           if (ex.group) {
             if (!og || og.label !== ex.group) { og = document.createElement("optgroup"); og.label = ex.group; pick.appendChild(og); }
@@ -1011,8 +1025,11 @@ function build(host, spec, values, onChange, api) {
         const live = liveText(input, field, values, hintEl);
         const paint = (v) => {
           input.value = field.show ? field.show(v) : String(v); live();
-          if (pick) pick.value = field.examples.some((ex) => ex.value === v) ? v : "";
+          if (!pick) return;
+          if (keyed) { const i = exIndex({ ...values, [name]: v }); pick.value = i < 0 ? "" : String(i); }
+          else pick.value = field.examples.some((ex) => ex.value === v) ? v : "";
         };
+        if (keyed) refreshers.push((next) => { const i = exIndex(next); pick.value = i < 0 ? "" : String(i); });
         paint(values[name]);
         input.addEventListener("change", () => {
           const v = field.parse ? field.parse(input.value) : input.value;
@@ -1032,9 +1049,12 @@ function build(host, spec, values, onChange, api) {
         });
         pick?.addEventListener("change", () => {
           if (!pick.value) return;
-          const v = field.parse ? field.parse(pick.value) : pick.value;
+          const ex = keyed ? field.examples[+pick.value] : null;
+          const raw = ex ? ex.value : pick.value;
+          const v = field.parse ? field.parse(raw) : raw;
           paint(v);
-          onChange(name, v);
+          if (ex?.sets) onChange(name, v, { ...ex.sets });
+          else onChange(name, v);
         });
         wrap.appendChild(input);
         setters[name] = paint;

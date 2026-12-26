@@ -44,6 +44,7 @@ const SCRIPTS = [
   "widgets/_lab/expansion-verify.mjs", // every example and twenty typed lines against bash's arguments, every character traced through the steps, refusals named, assignments and kept variables (widget 13)
   "widgets/_lab/redirection-verify.mjs", // every example and 51 typed lines against what bash printed on each stream and wrote to each file, refusals named, missing input files, the timing the figure draws (widget 14)
   "widgets/_lab/texttools-verify.mjs", // every example and 59 more commands against what coreutils printed on each stream, where every line came from, highlights, the header through every program, refusals named (widget 15)
+  "widgets/_lab/permissions-verify.mjs", // 134 commands against what Linux printed, the first class that matches, every walk stopping at its refusal, rm and new names checked on the directory, refusals named, the examples, every state drawn (widget 16)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,

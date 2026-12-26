@@ -46,7 +46,9 @@
                   `examples: [{ value, group? }]` adds a dropdown above the
                   box that fills it: the same one parameter, the list showing
                   the example the text matches or "your own" (widget 13,
-                  2026-12-25). `rerun: true` makes Enter on an unchanged box
+                  2026-12-25). An entry may carry `sets: { param: value }`,
+                  other parameters written with it as one change, and is then
+                  shown only while those match too (widget 16, 2026-12-26). `rerun: true` makes Enter on an unchanged box
                   commit it again, a data change like any other, so a command
                   whose `alsoSets` keeps it can be run twice (widget 14)
 

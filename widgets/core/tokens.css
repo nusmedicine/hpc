@@ -397,6 +397,15 @@
   --c-stdout:      var(--series-1);  /* stream 1, its output                   */
   --c-stderr:      var(--series-8);  /* stream 2, its error messages           */
 
+  /* The two outcomes of one permission check: the letter a step needs is
+     there for the class that applies, or it is not. Added 2026-12-26 for
+     permissions (hpc slot 16), on the mock's call 9. Aqua and orange, the
+     cache widget's hit and miss, which the mock wore as stand-ins; neither is
+     the violet --c-highlight that outlines the class that applies, nor the
+     red --c-stderr of the message a refusal prints. */
+  --c-granted:     var(--series-3);  /* the check passed                       */
+  --c-denied:      var(--series-2);  /* the check refused                      */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

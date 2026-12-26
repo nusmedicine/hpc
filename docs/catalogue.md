@@ -30,6 +30,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
 | 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **shipped** 2026-12-25 |
 | 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | **shipped** 2026-12-25 |
+| 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | draft 2026-12-26 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -1003,3 +1004,76 @@ against `sort -k5n`, reading the highlighted key down the output.
   spelling that works;
 - `sort -k1` sorts on the whole line, since a key runs to the end of the
   line unless closed (`-k1,1`).
+
+---
+
+## Slot 16 · `permissions` · File Permissions: Owner, Group and Others
+
+**Notebook.** Linux 02 · Files and Permissions, its Permissions section: the
+owner, group and others; r, w and x on files and on directories; the ten
+characters of `ls -l`; `chmod` symbolic and numeric; that only root may
+`chown`. With `id`, from earlier in the notebook.
+
+**Misconception.** A permission is a property of a file. Whether a command
+works depends on who is typing, on the one class that person falls in (the
+first that matches, never the most generous), and on every directory between
+them and the file. Creating or deleting a file changes its directory, so the
+file's own letters are not checked at all. Students meet this as "Permission
+denied" on a file they have just made readable, or as a labmate deleting a
+file they could not change.
+
+**What the student does.** Picks who is typing (user, amy, bob) and a
+command, from 31 examples in five groups or their own. The path is a row of
+boxes, one per directory and then the file. Each press of Next check makes
+one check: the class that applies outlined, the letter needed passed or
+refused, the reason under the box. A refused path fades out beyond the
+refusal; rm's file is dashed and "not checked"; a new name is dashed until
+made. Then the screen shows what Linux printed, chmod's nine bits before and
+after, and the file list as the command left it. Commands that changed
+something are kept and run again first.
+
+**Source.** `model.js`, asserted in `widgets/_lab/permissions-verify.mjs`
+against what an ubuntu:24.04 container printed (coreutils 9.4, bash 5.2,
+`LANG=C.UTF-8`, 2026-12-25) for 134 commands, every example among them, with
+these three people, their groups and these files
+(`_lab/permissions-linux.sh`, `permissions-cases.mjs`,
+`permissions-reference.json`). A terminal's `ls` prints in columns, so the
+reference runs used `ls -C`; `bash -c` adds `line 1:` to its own messages,
+which is removed.
+
+**Design**, from `_lab/permissions-mock.html`, every call the recommendation
+(2026-12-26, "Approve, build it"):
+1. the notebook's permissions section and `id`, against a shared project
+   directory;
+2. three people: `user` (the notebook's own `id`: mscphm, sudo, pbsgroup),
+   `amy` (a labmate, in mscphm), `bob` (another lab, in biostat);
+3. the path as a row of boxes, one press per check;
+4. creating and deleting: the directory's w and x checked, the file dashed,
+   "not checked";
+5. chmod: the nine bits before and after, as r w x worth 4 2 1;
+6. the files listed under the figure; changes kept from command to command
+   in a field, as in redirection;
+7. a private home for each person (drwx------), `hello.txt` and `align.sh`
+   in user's; `/project/cohort`, user's, group mscphm, drwxrwx---, with
+   `samples.tsv` (rw-r-----) and amy's `notes.txt`;
+8. id, whoami, pwd, ls [-l] [-h], cat, cd, echo > and >>, rm [-f], mkdir,
+   chmod, chown, chgrp, running a script; sudo, special bits, -R, pipes and
+   wildcards refused by name, and plain rm on a write-protected file, which
+   would stop to ask;
+9. two new roles, `--c-granted` and `--c-denied`;
+10. 31 examples, each setting the person, the command and the commands run
+    before it. Core addition: an example may carry `sets`, other parameters
+    written with it;
+11. the title above; slug `permissions`.
+
+**Teach it like this.** amy's `cat /home/user/hello.txt`: a file everyone
+may read, never reached. Then the same with user's home at 750. Then amy's
+`rm -f` of samples.tsv, a file amy cannot write, beside the refused `>>`.
+
+**Notes on the notebook**, for its author:
+- its `ls` output shows `drwxr-sr-x` for new directories: the `s` is the
+  setgid bit (new files take the directory's group), which the notebook does
+  not explain; the widget refuses special bits by name;
+- it says x on a directory lets you "traverse" it; the widget says "pass
+  through", and also shows that r without x lists names but nothing about
+  them.

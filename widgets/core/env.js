@@ -199,6 +199,9 @@ export function readTokens() {
     stdin: v("--c-stdin"),
     stdout: v("--c-stdout"),
     stderr: v("--c-stderr"),
+    /* one permission check: passed, or refused */
+    granted: v("--c-granted"),
+    denied: v("--c-denied"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

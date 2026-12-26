@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · permissions — who may read, write and run a file</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label, .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-extreme); }
+  select, input[type=text] { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--grid); border-radius: var(--radius); overflow: hidden; }
+  .seg button { font: inherit; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 0; border: 0; border-right: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--ink-1); color: var(--surface-1); }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>permissions · who may read, write and run a file (slot 16, Linux notebook 02, Permissions) · round 1</h1>
+  <p class="note">Pick who is typing and a command. Step through the checks Linux makes on the way to an answer, one directory at a
+    time: which of the three classes applies to that person, which letter the step needs, and where the command stops. The files
+    and their permissions are listed underneath, and a chmod that runs changes them for the commands that follow.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lbl">Who is typing</span>
+        <div class="seg" id="who"></div>
+        <div class="detail" id="whoDetail"></div>
+      </div>
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"><option value="" hidden>(your own command)</option></select>
+      </div>
+      <div class="fld">
+        <label for="cmd">Command</label>
+        <input type="text" id="cmd" spellcheck="false" autocomplete="off">
+        <div class="detail" id="hint">Examples are in teaching order. Edit one or type your own, and press Enter.</div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next check</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+      <div class="fld">
+        <label for="hist">Commands that changed files</label>
+        <input type="text" id="hist" spellcheck="false" autocomplete="off">
+        <div class="detail">Run again first, in order, so the next command finds the files as they were left. Clear it to start
+          over.</div>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> A permission is not a property of a file alone. Whether a command works depends on who is
+    typing, which one of the three classes that person falls in (the first that matches, never the most generous), and on every
+    directory between them and the file. Deleting or creating a file is a change to its directory, so the file's own letters are not
+    checked at all. Students meet this as "Permission denied" on a file they have just made readable, or as a labmate deleting a file
+    they could not change.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 Reading the ten characters</td><td><code>id</code>; the type, then rwx for owner, group and others; a dash is a permission not given</td><td>the ten characters split into the type and three cells of three letters, each cell named</td></tr>
+    <tr><td>2 Which three letters apply</td><td>the owner's, else the group's, else everyone else's; only one class is used, even when another would allow more</td><td>at each step the class that applies outlined and the other two faded, with the reason (amy is in mscphm); user locked out of their own file by <code>chmod 044</code></td></tr>
+    <tr><td>3 Every directory on the path</td><td>x on a directory to pass through it; r to list it; a readable file in a private home cannot be read</td><td>one box per directory, each needing x, the command stopping at the first that refuses, before the file is reached</td></tr>
+    <tr><td>4 Creating and deleting change the directory</td><td>w and x on the directory to add or remove a name; the file's own letters do not matter</td><td>the directory's w and x checked; the file drawn dashed, marked "not checked"; amy deleting a file she cannot write</td></tr>
+    <tr><td>5 Changing permissions</td><td><code>chmod</code> symbolic and numeric (the notebook's own cells), <code>u+x</code> to run a script; only the owner may chmod; only root may chown</td><td>the nine bits before and after, as three digits of 4, 2 and 1; the ownership check instead of a letter</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>the notebook's permissions section (the three classes, rwx on files and directories, the ten characters, <code>chmod</code> both ways, <code>chown</code>'s limits) and <code>id</code>, run against a shared project directory</td><td>the bit arithmetic of <code>chmod</code> alone (a converter between <code>rwxr-x---</code> and 750), which leaves out the part that produces "Permission denied"</td></tr>
+    <tr><td>2</td><td>People</td><td>three, chosen with a switch: <code>user</code> (the notebook's own <code>id</code>: mscphm, sudo, pbsgroup), <code>amy</code> (a labmate, in mscphm) and <code>bob</code> (another lab, in biostat)</td><td>one person and a choice of file modes, which cannot show a class other than the owner's</td></tr>
+    <tr><td>3</td><td>The picture</td><td>the path as a row of boxes, one per directory and then the file, each showing its ten characters with the class that applies outlined and the letter it needs marked; one press per check</td><td>a single table of who may do what, which gives the answer without the reason</td></tr>
+    <tr><td>4</td><td>Creating and deleting</td><td>the directory's w and x checked, and the file drawn dashed, marked "not checked"</td><td>leave the file out of the row, which hides that it was never consulted</td></tr>
+    <tr><td>5</td><td>chmod</td><td>the nine bits before and after, as a grid of r w x worth 4 2 1, each row adding up to its digit</td><td>the ten characters before and after only</td></tr>
+    <tr><td>6</td><td>The files</td><td>listed under the figure (eleven entries), the ones on the current path marked, a changed one flagged; changes kept from command to command in a field, as in the redirection widget</td><td>no listing; or every command starting from the original files</td></tr>
+    <tr><td>7</td><td>The data</td><td><code>/home/user</code> (drwx------, the usual private home on a cluster) with the notebook's <code>hello.txt</code> and a script <code>align.sh</code>; homes for amy and bob; <code>/project/cohort</code> owned by user, group mscphm, drwxrwx---, with <code>samples.tsv</code> (rw-r-----) and amy's <code>notes.txt</code></td><td>the notebook's single <code>hello.txt</code>, on which only the owner's letters ever matter</td></tr>
+    <tr><td>8</td><td>Commands</td><td><code>id</code>, <code>whoami</code>, <code>pwd</code>, <code>ls</code>, <code>ls -l</code>, <code>cat</code>, <code>cd</code> (the prompt follows), <code>echo &gt;</code> and <code>&gt;&gt;</code>, <code>rm</code>, <code>mkdir</code>, <code>chmod</code>, <code>chown</code>, <code>chgrp</code>, running a script; refused by name: <code>sudo</code> (root skips every check), special bits, <code>-R</code>, pipes, wildcards; plain <code>rm</code> on a write-protected file, which would stop to ask</td><td>fewer, without <code>cd</code> or <code>mkdir</code></td></tr>
+    <tr><td>9</td><td>Colours</td><td>two new roles, <code>--c-granted</code> and <code>--c-denied</code>, for a check passed or refused (drawn here with the cache widget's hit and miss colours as stand-ins); the class that applies in <code>--c-highlight</code>; error messages in <code>--c-stderr</code></td><td>no new roles: a tick and a cross in ink only</td></tr>
+    <tr><td>10</td><td>Examples</td><td>31 in five groups, each setting the person, the command and the commands run before it, so an example always shows the same thing. Two examples can share a command (user's and amy's <code>cat /home/user/hello.txt</code>), so this needs a small addition to core: an example may carry other parameters' values</td><td>examples that set the command only, which then depend on what was run before</td></tr>
+    <tr><td>11</td><td>Title and slug</td><td>"File Permissions: Owner, Group and Others", slug <code>permissions</code></td><td>"File Permissions: Read, Write and Execute"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against Linux.</b> The model gives the same output as an ubuntu:24.04 container (coreutils 9.4, bash
+    5.2, <code>LANG=C.UTF-8</code>) with these three users, their groups and these files, for all 31 examples and 103 more commands
+    (<code>_lab/permissions-linux.sh</code>, <code>permissions-reference.json</code>). Two differences are set aside: a terminal's
+    <code>ls</code> prints in columns, so the reference runs use <code>ls -C</code>; and bash run with <code>-c</code> puts
+    <code>line 1:</code> in its own messages, which a terminal does not.</p>
+  <p class="note"><b>Notes for the notebook's author.</b> The notebook's <code>ls</code> output shows <code>drwxr-sr-x</code> for new
+    directories: the <code>s</code> is the setgid bit (new files take the directory's group), which the notebook does not explain;
+    this figure refuses special bits by name. The notebook says x on a directory lets you "traverse" it; the figure's own word is
+    "pass through", and it also shows that r without x lists the names but nothing about them.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "../permissions/model.js";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+const V = { who: "user", cmd: "id", history: "", k: 0, t: 0, playing: false, mode: "step" };
+let S = null;
+const STEP = 700;   /* ms per check when running */
+
+/* ---- the rail ---- */
+for (const w of Object.keys(M.PEOPLE)) {
+  const b = document.createElement("button"); b.textContent = w; b.dataset.who = w;
+  b.onclick = () => { keepCurrent(); V.who = w; V.k = 0; rebuild(); };
+  $("who").appendChild(b);
+}
+const ex = $("ex");
+let og = null;
+M.PRESETS.forEach((p, i) => {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  const o = document.createElement("option"); o.value = String(i); o.textContent = `${p.who}$ ${p.line}`; og.appendChild(o);
+});
+ex.onchange = () => {
+  const p = M.PRESETS[+ex.value]; if (!p) return;
+  V.who = p.who; V.cmd = p.line; V.history = p.history; V.k = 0; V.t = 0; V.playing = false; rebuild();
+};
+/* the command on screen is kept, if it changed something, when the reader moves on */
+function keepCurrent() {
+  if (S && M.keeps(S.R)) V.history = M.historyText([...M.historyOf(V.history), { who: V.who, line: V.cmd }]);
+}
+$("cmd").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  keepCurrent(); V.cmd = $("cmd").value.trim(); V.k = 0; V.t = 0; V.playing = false; rebuild();
+});
+$("hist").addEventListener("change", () => { V.history = M.historyText(M.historyOf($("hist").value)); V.k = 0; rebuild(); });
+$("next").onclick = () => { if (V.k >= S.n) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (V.k >= S.n) V.k = 0; V.k = Math.max(1, V.k); V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  if (V.t >= STEP) {
+    if (V.mode === "run" && V.k < S.n) { V.k += 1; V.t = 0; } else { V.t = STEP; V.playing = false; }
+  }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+
+function rebuild() {
+  const st0 = M.replay(M.historyOf(V.history));
+  const R = M.runLine(V.who, V.cmd, st0);
+  const p = M.PRESETS.findIndex((q) => q.who === V.who && q.line === V.cmd && q.history === V.history);
+  S = { st0, R, point: p >= 0 ? M.PRESETS[p].point : null, boxes: R.kind === "run" ? boxesOf(R) : [] };
+  S.n = R.kind === "run" ? R.checks.length + 1 : 0;
+  ex.value = p >= 0 ? String(p) : "";
+  $("cmd").value = V.cmd; $("hist").value = V.history;
+  for (const b of $("who").children) b.classList.toggle("on", b.dataset.who === V.who);
+  const P = M.PEOPLE[V.who];
+  $("whoDetail").textContent = `${V.who}, ${P.about}. uid ${P.uid}; groups ${P.groups.map((g) => Object.keys(M.GROUPS).find((k) => M.GROUPS[k] === g)).join(", ")}.`;
+  $("hint").textContent = R.kind === "refuse" ? R.reason : "Examples are in teaching order. Edit one or type your own, and press Enter.";
+  $("hint").classList.toggle("err", R.kind === "refuse");
+  paint();
+}
+
+/* consecutive checks on one path share a box (ls -l: r then x; a script: x then r) */
+function boxesOf(R) {
+  const out = [];
+  R.checks.forEach((c, i) => {
+    const prev = out.at(-1);
+    if (prev && prev.node.path === c.path) prev.checks.push({ ...c, i }); else out.push({ node: c.node, checks: [{ ...c, i }] });
+  });
+  for (const n of R.unreached ?? []) out.push({ node: n, checks: [], extra: "unreached" });
+  if (R.untouched) out.push({ node: R.untouched.node, checks: [], extra: "unchecked" });
+  if (R.creates) {
+    const made = R.state.fs.get(R.creates);
+    out.push({ node: made ? { ...made, name: R.creates.split("/").pop() } : { name: R.creates.split("/").pop(), path: R.creates, type: R.line.startsWith("mkdir") ? "d" : "-", owner: V.who, group: null, mode: null }, checks: [], extra: "new" });
+  }
+  return out;
+}
+
+/* ---- drawing helpers ---- */
+const mono = () => `${T.fsSm} ${T.mono}`;
+function label(s, x, y, { size = "fsSm", isMono = false, weight = "", fill = T.ink1, align = "left" } = {}) {
+  ctx.font = `${weight} ${T[size]} ${isMono ? T.mono : T.font}`.trim();
+  ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y);
+  return ctx.measureText(s).width;
+}
+function rect(x, y, w, h, r, fill, stroke, lw = 1, dash = null) {
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); }
+  ctx.restore();
+}
+function wrap(s, width, size = "fsSm") {
+  ctx.font = `${T[size]} ${T.font}`;
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+const GRANT = () => T.hit, DENY = () => T.miss;   /* stand-ins for --c-granted / --c-denied */
+const LETTER = { 4: "r", 2: "w", 1: "x" };
+const NEED = (c, n) => {
+  if (c.need === "owner") return c.extra ? `owner, and in ${c.extra.group}` : "owner, to change its mode";
+  if (c.role === "pass") return "x, to pass through";
+  if (c.role === "parent") return "w and x, to change its names";
+  if (c.role === "detail") return "x, to look up each name";
+  if (c.role === "read") return "r, for bash to read it";
+  if (c.need === "r") return n.type === "d" ? "r, to list it" : "r, to read it";
+  if (c.need === "w") return "w, to change it";
+  if (c.need === "x") return n.type === "d" ? "x, to enter it" : "x, to run it";
+  return c.need;
+};
+
+/* ---- layout ---- */
+const BW = 168, BH = 84, GAP = 30;
+let ROWH = BH + 62;
+function layout(w) {
+  const G = { L: 14, R: w - 14, w };
+  G.promptY = 22;
+  G.chainY = 56;
+  ROWH = BH + 22 + 30 * Math.max(1, ...S.boxes.map((b) => b.checks.length));
+  const per = Math.max(1, Math.floor((G.R - G.L + GAP) / (BW + GAP)));
+  G.per = per;
+  const nb = Math.max(1, S.boxes.length);
+  G.rows = Math.ceil(nb / per);
+  G.resY = G.chainY + G.rows * ROWH + 4;
+  const outN = S.R.kind === "run" ? S.R.out.length + S.R.err.length : 0;
+  G.resH = 34 + Math.max(1, outN) * 17 + 24 + (S.R.change?.kind === "chmod" ? 30 : 0);
+  G.treeY = G.resY + G.resH + 18;
+  const rows = [...(S.R.kind === "run" ? S.R.state.fs : S.st0.fs).keys()];
+  const removed = S.R.kind === "run" && S.R.change?.kind === "remove" ? 1 : 0;
+  G.treeH = 24 + (rows.length + removed) * 16 + 6;
+  G.note = S.point ? wrap(S.point, G.R - G.L - 140) : [];
+  G.noteY = G.treeY + G.treeH + 14;
+  G.h = G.noteY + (G.note.length ? G.note.length * 17 + 10 : 0) + 8;
+  return G;
+}
+
+/* ---- paint ---- */
+function paint() {
+  T = readTokens();
+  const w = canvas.clientWidth, dpr = window.devicePixelRatio || 1;
+  if (S.R.kind === "refuse") {
+    canvas.width = w * dpr; canvas.height = 60 * dpr; canvas.style.height = "60px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, 60);
+    label(S.R.reason, 16, 30, { fill: T.ink2 });
+    return;
+  }
+  const G = layout(w);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(G.h * dpr); canvas.style.height = `${G.h}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, G.h);
+  const R = S.R, k = V.k, done = k >= S.n;
+  /* the prompt */
+  const home = M.PEOPLE[V.who].home, cwd = R.cwd === home ? "~" : R.cwd.startsWith(home + "/") ? "~" + R.cwd.slice(home.length) : R.cwd;
+  const pw = label(`${V.who}@${M.HOST}:${cwd}$ `, G.L, G.promptY, { isMono: true, fill: T.ink2, size: "fsMd" });
+  label(R.line, G.L + pw, G.promptY, { isMono: true, size: "fsMd", weight: "600" });
+  if (!S.boxes.length) label("Nothing to check: this command reads no file.", G.L, G.chainY + 20, { fill: T.ink3 });
+  S.boxes.forEach((b, i) => drawBox(G, b, i, k, done));
+  drawResult(G, R, done);
+  drawTree(G, R, done);
+  if (G.note.length && done) {
+    label("What to notice", G.L, G.noteY + 8, { size: "fsXs", fill: T.ink3, weight: "600" });
+    G.note.forEach((l, j) => label(l, G.L + 120, G.noteY + 8 + j * 17, { fill: T.ink1 }));
+  }
+}
+
+function boxXY(G, i) {
+  const r = Math.floor(i / G.per), c = i % G.per;
+  return { x: G.L + c * (BW + GAP), y: G.chainY + r * ROWH };
+}
+function drawBox(G, b, i, k, done) {
+  const { x, y } = boxXY(G, i), n = b.node;
+  const shown = b.checks.filter((c) => c.i < k);
+  const active = b.checks.some((c) => c.i === k - 1) && !done;
+  const extra = b.extra;
+  const visible = extra === "unreached" ? false : extra ? done : true;
+  ctx.save(); if (!visible) ctx.globalAlpha = extra === "unreached" ? 0.4 : 0.25;
+  /* the arrow from the box before */
+  if (i > 0) {
+    const p = boxXY(G, i - 1);
+    if (p.y === y) {
+      ctx.save(); ctx.strokeStyle = T.ink3; ctx.lineWidth = 1.2; ctx.beginPath();
+      ctx.moveTo(p.x + BW + 4, y + BH / 2); ctx.lineTo(x - 4, y + BH / 2);
+      ctx.moveTo(x - 8, y + BH / 2 - 3); ctx.lineTo(x - 4, y + BH / 2); ctx.lineTo(x - 8, y + BH / 2 + 3); ctx.stroke(); ctx.restore();
+    }
+  }
+  const failed = shown.some((c) => !c.ok);
+  rect(x, y, BW, BH, 6, T.surface2, active ? T.highlight : failed ? DENY() : T.grid, active ? 2 : 1.2, extra ? [4, 3] : null);
+  const name = n.path === "/" ? "/" : n.name + (n.type === "d" ? "/" : "");
+  label(name, x + 10, y + 15, { isMono: true, weight: "600" });
+  if (extra === "new") { label("new name", x + BW - 10, y + 15, { size: "fsXs", fill: T.ink3, align: "right" }); }
+  if (extra === "unchecked") { label("not checked", x + BW - 10, y + 15, { size: "fsXs", fill: T.ink3, align: "right" }); }
+  if (extra === "unreached") { label("not reached", x + BW - 10, y + 15, { size: "fsXs", fill: T.ink3, align: "right" }); }
+  if (n.mode !== null && n.mode !== undefined) {
+    /* the ten characters: the type, then three cells of three */
+    const cw = 9.0, y2 = y + 37;
+    ctx.font = mono();
+    label(n.type, x + 10, y2, { isMono: true, fill: T.ink2 });
+    const cls = shown.length ? shown[0].cls : null;
+    const ownerCheck = shown.some((c) => c.need === "owner");
+    ["owner", "group", "others"].forEach((c, j) => {
+      const cx = x + 24 + j * (3 * cw + 14);
+      const on = cls === c && !ownerCheck;
+      if (on) rect(cx - 4, y2 - 10, 3 * cw + 8, 20, 4, null, T.highlight, 1.6);
+      const bits = (n.mode >> (6 - 3 * j)) & 7;
+      [4, 2, 1].forEach((v, q) => {
+        const has = bits & v, ch = has ? LETTER[v] : "-";
+        const asked = on && shown.some((s) => s.need.includes(LETTER[v]));
+        let fill = cls && !on ? T.ink3 : T.ink1;
+        if (asked) fill = has ? GRANT() : DENY();
+        label(ch, cx + q * cw, y2, { isMono: true, fill, weight: asked ? "700" : "" });
+        if (asked) { ctx.save(); ctx.strokeStyle = fill; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx + q * cw, y2 + 9); ctx.lineTo(cx + q * cw + cw - 1, y2 + 9); ctx.stroke(); ctx.restore(); }
+      });
+      label(c, cx + 1.5 * cw - 1, y2 + 17, { size: "fsXs", fill: on ? T.ink2 : T.ink3, align: "center" });
+    });
+    /* owner and group, the one that matched underlined */
+    const y3 = y + 73;
+    const ow = label(n.owner, x + 10, y3, { isMono: true, size: "fsXs", fill: cls === "owner" || ownerCheck ? T.ink1 : T.ink3, weight: cls === "owner" || ownerCheck ? "700" : "" });
+    label(n.group, x + 20 + ow, y3, { isMono: true, size: "fsXs", fill: cls === "group" && !ownerCheck ? T.ink1 : T.ink3, weight: cls === "group" && !ownerCheck ? "700" : "" });
+  } else {
+    label(`${V.who}'s, if it is made`, x + 10, y + 44, { size: "fsXs", fill: T.ink3 });
+  }
+  /* the verdicts under the box */
+  shown.forEach((c, j) => {
+    const yy = y + BH + 14 + j * 30;
+    label(`${c.ok ? "✓" : "✗"} ${NEED(c, n)}`, x + 2, yy, { size: "fsXs", fill: c.ok ? GRANT() : DENY(), weight: "600" });
+    label(c.why, x + 2, yy + 14, { size: "fsXs", fill: T.ink2 });
+  });
+  if (extra === "unchecked" && done) label("its own letters are not checked", x + 2, y + BH + 14, { size: "fsXs", fill: T.ink2 });
+  ctx.restore();
+}
+
+function drawResult(G, R, done) {
+  const y0 = G.resY;
+  rect(G.L, y0, G.R - G.L, G.resH, 6, null, T.grid);
+  label("the screen", G.L + 10, y0 + 14, { size: "fsXs", fill: T.ink3 });
+  if (!done) {
+    label(V.k === 0 ? "Press Next check." : "…", G.L + 10, y0 + 36, { fill: T.ink3 });
+    return;
+  }
+  let yy = y0 + 36;
+  for (const l of R.err) { label(l, G.L + 10, yy, { isMono: true, fill: T.stderr, size: "fsXs" }); yy += 17; }
+  for (const l of R.out) { label(l.replace(/\t/g, "    "), G.L + 10, yy, { isMono: true, size: "fsXs" }); yy += 17; }
+  if (!R.err.length && !R.out.length) { label("(nothing printed)", G.L + 10, yy, { fill: T.ink3, size: "fsXs" }); yy += 17; }
+  const home = M.PEOPLE[V.who].home, cwd = R.state.cwd[V.who];
+  const shown = cwd === home ? "~" : cwd.startsWith(home + "/") ? "~" + cwd.slice(home.length) : cwd;
+  label(`${V.who}@${M.HOST}:${shown}$`, G.L + 10, yy, { isMono: true, size: "fsXs", fill: T.ink3 });
+  if (R.change?.kind === "chmod") drawBits(G.R - 300, y0 + 10, R.change.before, R.change.after);
+  if (R.change?.kind === "chown") label(`group ${R.change.before.group} → ${R.change.after.group}`, G.R - 12, y0 + 36, { align: "right", isMono: true, size: "fsXs" });
+}
+
+/* the nine bits, before and after: rows owner/group/others, columns r w x worth 4 2 1 */
+function drawBits(x, y, before, after) {
+  const cell = 14;
+  [[before, "before"], [after, "after"]].forEach(([m, name], g) => {
+    const gx = x + g * 160;
+    label(name, gx, y + 4, { size: "fsXs", fill: T.ink3 });
+    ["r 4", "w 2", "x 1"].forEach((h, q) => label(h, gx + 52 + q * (cell + 8) + 5, y + 4, { size: "fsXs", fill: T.ink3, align: "center" }));
+    ["owner", "group", "others"].forEach((c, j) => {
+      const yy = y + 20 + j * (cell + 3);
+      label(c, gx, yy, { size: "fsXs", fill: T.ink2 });
+      const bits = (m >> (6 - 3 * j)) & 7, was = (before >> (6 - 3 * j)) & 7;
+      [4, 2, 1].forEach((v, q) => {
+        const on = bits & v, changed = g === 1 && ((was & v) !== (bits & v));
+        rect(gx + 52 + q * (cell + 8), yy - cell / 2, cell, cell, 3, on ? T.ink1 : null, changed ? T.highlight : T.ink3, changed ? 2 : 1);
+      });
+      label(String(bits), gx + 52 + 3 * (cell + 8) + 4, yy, { isMono: true, weight: "700" });
+    });
+  });
+  label("→", x + 142, y + 37, { fill: T.ink3 });
+}
+
+function drawTree(G, R, done) {
+  const st = done ? R.state : S.st0;
+  const y0 = G.treeY;
+  label("the files", G.L, y0 + 8, { size: "fsXs", fill: T.ink3 });
+  const onPath = new Set(S.boxes.map((b) => b.node.path));
+  const nodes = [...st.fs.values()];
+  if (done && R.change?.kind === "remove") nodes.push({ ...S.st0.fs.get(R.change.path), gone: true });
+  /* depth-first order */
+  const order = [];
+  const visit = (p) => { const n = nodes.find((q) => q.path === p); if (!n) return; order.push(n); nodes.filter((q) => q.path !== "/" && q.path.slice(0, q.path.lastIndexOf("/")) === (p === "/" ? "" : p)).sort((a, b) => (a.path < b.path ? -1 : 1)).forEach((q) => visit(q.path)); };
+  visit("/");
+  order.forEach((n, j) => {
+    const yy = y0 + 26 + j * 16, depth = n.path === "/" ? 0 : n.path.split("/").length - 1;
+    if (onPath.has(n.path)) rect(G.L - 4, yy - 8, 420, 16, 3, null, null);
+    if (onPath.has(n.path)) { ctx.save(); ctx.globalAlpha = 0.14; rect(G.L - 4, yy - 8, 430, 16, 3, T.highlight, null); ctx.restore(); }
+    ctx.save(); if (n.gone) ctx.globalAlpha = 0.35;
+    const name = n.path === "/" ? "/" : n.path.split("/").pop() + (n.type === "d" ? "/" : "");
+    label(name, G.L + depth * 14, yy, { isMono: true, size: "fsXs" });
+    label(M.modeString(n), G.L + 170, yy, { isMono: true, size: "fsXs", fill: T.ink1 });
+    label(`${n.owner} ${n.group}`, G.L + 270, yy, { isMono: true, size: "fsXs", fill: T.ink2 });
+    if (n.gone) { label("removed", G.L + 400, yy, { size: "fsXs", fill: T.ink3 }); ctx.strokeStyle = T.ink2; ctx.beginPath(); ctx.moveTo(G.L + depth * 14, yy); ctx.lineTo(G.L + 380, yy); ctx.stroke(); }
+    else if (!M.initialState().fs.has(n.path)) label("new", G.L + 400, yy, { size: "fsXs", fill: T.highlight });
+    else if (n.changed) label("changed", G.L + 400, yy, { size: "fsXs", fill: T.highlight });
+    ctx.restore();
+  });
+}
+
+window.addEventListener("resize", () => paint());
+document.querySelector("html").dataset.theme = new URLSearchParams(location.search).get("theme") ?? "light";
+const qp = new URLSearchParams(location.search);
+if (qp.has("ex")) { ex.value = qp.get("ex"); ex.onchange(); } else rebuild();
+if (qp.has("k")) { V.k = Math.min(S.n, +qp.get("k")); paint(); }
+</script>
+</body>
+</html>
