@@ -854,6 +854,93 @@
       },
       "px": "d3e017a4",
       "tx": "13920647"
+    },
+    {
+      "$note": "id as user, nothing run: the prompt and the empty screen",
+      "slug": "permissions",
+      "state": "?theme=light&shown=0",
+      "px": "622f625d",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "amy ls /home/user after chmod 710, finished: x passes, r refused on the directory",
+      "slug": "permissions",
+      "state": "?theme=light&who=amy&cmd=ls+%2Fhome%2Fuser&history=user%24+chmod+710+%2Fhome%2Fuser&shown=4",
+      "px": "3bfd951f",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "dark, bob cat samples.tsv, finished: refused at /project, the rest faded and not reached",
+      "slug": "permissions",
+      "state": "?theme=dark&who=bob&cmd=cat+%2Fproject%2Fcohort%2Fsamples.tsv&shown=4",
+      "px": "e836a283",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "chmod 600 after three chmods, finished: the before and after bit grid",
+      "slug": "permissions",
+      "state": "?theme=light&cmd=chmod+600+hello.txt&history=user%24+chmod+g%2Bw+hello.txt%3B+user%24+chmod+g-w+hello.txt%3B+user%24+chmod+o-r+hello.txt&shown=3",
+      "px": "b2062bf1",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "dark, amy rm -f samples.tsv, finished: the file not checked, removed in the tree",
+      "slug": "permissions",
+      "state": "?theme=dark&who=amy&cmd=rm+-f+%2Fproject%2Fcohort%2Fsamples.tsv&shown=4",
+      "px": "192fa834",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "amy ls -l /home/user after chmod 740, finished: two checks on one box, question marks",
+      "slug": "permissions",
+      "state": "?theme=light&who=amy&cmd=ls+-l+%2Fhome%2Fuser&history=user%24+chmod+740+%2Fhome%2Fuser&shown=5",
+      "px": "f8088702",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "amy echo > queue.txt, finished: the new box solid, new in the tree",
+      "slug": "permissions",
+      "state": "?theme=light&who=amy&cmd=echo+%22P003+queued%22+%3E+%2Fproject%2Fcohort%2Fqueue.txt&shown=4",
+      "px": "4b825f5d",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "user chown amy hello.txt, finished: only root can chown",
+      "slug": "permissions",
+      "state": "?theme=light&cmd=chown+amy+hello.txt&shown=3",
+      "px": "29ae534e",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "amy cat samples.tsv, two checks shown: the rest still to come",
+      "slug": "permissions",
+      "state": "?theme=light&who=amy&cmd=cat+%2Fproject%2Fcohort%2Fsamples.tsv&shown=2",
+      "px": "3717f409",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "amy cat hello.txt after chmod 750, Run: the second check, its verdict fading in",
+      "slug": "permissions",
+      "state": "?theme=light&who=amy&cmd=cat+%2Fhome%2Fuser%2Fhello.txt&history=user%24+chmod+750+%2Fhome%2Fuser",
+      "drive": {
+        "click": "run",
+        "frames": 25,
+        "dt": 32
+      },
+      "px": "7be8f686",
+      "tx": "fa44a28a"
+    },
+    {
+      "$note": "dark, bob cat samples.tsv, Next check once: the first verdict fading in",
+      "slug": "permissions",
+      "state": "?theme=dark&who=bob&cmd=cat+%2Fproject%2Fcohort%2Fsamples.tsv",
+      "drive": {
+        "click": "step",
+        "frames": 5,
+        "dt": 32
+      },
+      "px": "437f39e4",
+      "tx": "fa44a28a"
     }
   ]
 }

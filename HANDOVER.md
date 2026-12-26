@@ -40,7 +40,7 @@ session; move the old one to `docs/archive/` when it stops being current.
   first program stopping on a bad option (`cut -d ab -f1 file`) threw
   mid-draw. The verify script now draws every reference command at every
   step against a stub canvas (2,719 checks).
-- **`permissions` (slot 16) BUILT AS A DRAFT 2026-12-26** from Linux notebook
+- **`permissions` (slot 16) SHIPPED 2026-12-26**, built the same day from Linux notebook
   02 (Permissions), on "Approve, build it" (11 calls, catalogue § Slot 16).
   Model in `permissions/model.js` (three people, eleven files, the checks the
   kernel makes per path component), figure in `permissions/figure.js`, 7,429
@@ -49,7 +49,9 @@ session; move the old one to `docs/archive/` when it stops being current.
   (`_lab/permissions-linux.sh`, `permissions-cases.mjs`,
   `permissions-reference.json`; Docker in WSL, image already local), the
   walk rules, and every state drawn on a stub canvas. Checked in the browser,
-  light and dark. **Not yet reviewed by Kenneth; no fingerprint states.**
+  light and dark. Shipped on Kenneth's word ("ship it") with eleven
+  fingerprint states, nine settled and two driven (each caught mid-fade),
+  identical across three runs.
 - **Core changed for it:** an `examples` entry may carry `sets`, other
   parameters written with it as one change (`setParam`'s third argument,
   over the field's `alsoSets`); the list then shows an entry only while those

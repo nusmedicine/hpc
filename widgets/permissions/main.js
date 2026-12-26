@@ -60,7 +60,6 @@ defineWidget({
     + "for the group, and for everyone else. Linux uses one set of three, the first that fits the person "
     + "typing, and checks every directory on the way to the file.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(stateOf(v), v.w ?? 760).H,
 
   params: {
