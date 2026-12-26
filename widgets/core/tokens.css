@@ -406,6 +406,15 @@
   --c-granted:     var(--series-3);  /* the check passed                       */
   --c-denied:      var(--series-2);  /* the check refused                      */
 
+  /* Whether a branch predictor's guess was right (widget 17, branches,
+     2026-12-26). The same aqua and orange as a check passed or refused and a
+     cache hit or miss, the pairing a reader has met twice already for "went
+     the way it should" against "cost something"; a separate role because a
+     guess is not a permission or a cache line. A wrong guess is the one that
+     costs cycles, so --c-guess-wrong also fills the cycles-lost bar. */
+  --c-guess-right: var(--series-3);  /* the predictor guessed right            */
+  --c-guess-wrong: var(--series-2);  /* the predictor guessed wrong            */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

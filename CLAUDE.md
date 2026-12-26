@@ -90,6 +90,8 @@ change.
      standard streams, 0, 1 and 2 (redirection widget).
    - 2026-12-26: `--c-granted`, `--c-denied`, whether a permission check
      passed or refused (permissions widget).
+   - 2026-12-26: `--c-guess-right`, `--c-guess-wrong`, whether a branch
+     predictor's guess was right (branches widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

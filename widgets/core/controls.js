@@ -1101,6 +1101,10 @@ function build(host, spec, values, onChange, api) {
       select.value = values[name];
       select.addEventListener("change", () => onChange(name, select.value));
       wrap.appendChild(select);
+      /* A select's own `detail` was never rendered, so placement's ("or click
+         a core or a socket in the figure") had been silently dropped since it
+         shipped. Found by widget 17, whose branch list needs one (2026-12-26). */
+      ownDetail(wrap, field);
       setters[name] = (v) => { select.value = v; };
     } else if (field.type === "matrix") {
       /* A GRID OF CELLS, ONE OPTION PER CELL. For a parameter that is a PAIR —

@@ -202,6 +202,9 @@ export function readTokens() {
     /* one permission check: passed, or refused */
     granted: v("--c-granted"),
     denied: v("--c-denied"),
+    /* a branch predictor's guess: right, or wrong */
+    guessRight: v("--c-guess-right"),
+    guessWrong: v("--c-guess-wrong"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

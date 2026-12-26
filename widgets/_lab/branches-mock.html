@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · branches — guessing which way an if goes</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label, .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld.off { display: none; }
+  select { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  input[type=range] { width: 100%; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--grid); border-radius: var(--radius); overflow: hidden; }
+  .seg button { font: inherit; font-size: var(--fs-sm); padding: 6px 0; border: 0; border-right: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--ink-1); color: var(--surface-1); }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+  table.times td:nth-child(n+2) { font-family: var(--font-mono); text-align: right; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>branches · guessing which way an if goes (slot 17, notebook 02-2, branch prediction) · round 1</h1>
+  <p class="note">Pick the loop's <code>if</code> and run it one branch at a time. Every predictor guesses before the condition is
+    known; a right guess costs nothing, a wrong one throws away the instructions fetched behind it. <b>All five</b> races the
+    predictors on the same branches; <b>One</b> shows a single predictor with what it remembers, and the instructions a wrong guess
+    throws away.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lbl">Show</span>
+        <div class="seg" id="show"></div>
+      </div>
+      <div class="fld">
+        <label for="pat">The if in the loop</label>
+        <select id="pat"></select>
+        <div class="detail" id="patDetail"></div>
+      </div>
+      <div class="fld" id="predFld">
+        <label for="pred">Predictor</label>
+        <select id="pred"></select>
+        <div class="detail" id="predDetail"></div>
+      </div>
+      <div class="fld">
+        <label for="n">Times round the loop, n = <span id="nOut"></span></label>
+        <input type="range" id="n" min="8" max="64" step="1">
+      </div>
+      <div class="fld">
+        <span class="lbl">Pipeline</span>
+        <div class="seg" id="depth"></div>
+        <div class="detail" id="depthDetail"></div>
+      </div>
+      <div class="fld" id="seedFld">
+        <label for="seed">Data seed = <span id="seedOut"></span></label>
+        <input type="range" id="seed" min="1" max="40" step="1">
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next branch</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> A branch is slow only when it is guessed wrong, and what makes it hard to guess is that it has
+    no pattern, not that it changes often. The notebook says the alternating <code>i % 2 == 0</code> is harder to predict; that is
+    true of the simplest predictors (the figure shows two of them wrong every time) and false of a modern one, which learns the
+    pattern in a few branches. A branch on data in no order is the one every predictor gets wrong about half the time, and sorting
+    the same data makes it nearly free.</p>
+  <table class="seq">
+    <tr><th>step</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 Waiting</td><td>without a guess, fetching stops at every branch until it is decided (the pipelining widget's rule)</td><td>None: every cell "wait", the full penalty on every branch, the longest bar</td></tr>
+    <tr><td>2 Guessing</td><td>guess, keep fetching; right costs nothing, wrong throws away what was fetched behind the branch</td><td>One, Last outcome, on <code>i &lt; n / 2</code>: one wrong guess where the condition turns false, the two instructions in flight struck out</td></tr>
+    <tr><td>3 Learning</td><td>a fixed rule cannot learn; a predictor that remembers can; a two-bit counter is not fooled by one surprise</td><td>All five on <code>i % 3 == 0</code>: Always not taken wrong a third of the time, Last outcome two thirds, the counter a third, the counter per pattern once</td></tr>
+    <tr><td>4 Patterns, not changes</td><td>the alternating branch changes every time and is still predictable</td><td>All five on <code>i % 2 == 0</code>: Last outcome and the counter wrong on every branch, the counter per pattern wrong twice and then never</td></tr>
+    <tr><td>5 Data with no pattern</td><td>a branch on unordered data is wrong about half the time for every predictor; sorting first fixes it</td><td>random against sorted, the data drawn as bars over the line at 128; then the 15-stage pipeline, the same wrong guesses costing seven times as much</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>control hazards and branch prediction: the notebook's static and dynamic predictors, and the cost of a wrong guess as instructions thrown away. Data hazards stay in the pipelining widget</td><td>add the branch target (where a jump goes, not just whether), or speculative execution's security side; both well past the notebook</td></tr>
+    <tr><td>2</td><td>The picture</td><td>a strip with one cell per time round the loop: what the condition was, then each predictor's guess under it, right or wrong; the loop's code above with the current <code>i</code></td><td>a running miss rate as a line chart, which shows how often but hides which branches and why</td></tr>
+    <tr><td>3</td><td>Show</td><td>two settings, as in the pipelining widget: All five (a race, the default) and One (the predictor's memory drawn, and the instructions a wrong guess throws away)</td><td>One only, with the race as a table of counts</td></tr>
+    <tr><td>4</td><td>Predictors</td><td>five, all starting from "not taken": None (wait), Always not taken, Last outcome, Two-bit counter, Counter per pattern (two outcomes of history, four counters)</td><td>leave out None, which the pipelining widget already shows; or the history predictor, which is the one that corrects the notebook</td></tr>
+    <tr><td>5</td><td>The branches</td><td>five: the notebook's two (<code>i &lt; n / 2</code>, <code>i % 2 == 0</code>), <code>i % 3 == 0</code>, and <code>data[i] &gt;= 128</code> on random and on sorted data (the well-known sorted-array demonstration)</td><td>the notebook's two only, which leaves nothing that defeats a modern predictor</td></tr>
+    <tr><td>6</td><td>Words</td><td>the notebook's: "taken" means the condition was true and the if part runs; cells marked T and N</td><td>true and false, which needs no definition but is not the word students will meet</td></tr>
+    <tr><td>7</td><td>The cost</td><td>a wrong guess throws away one instruction per stage behind the branch: 2 cycles on the pipelining widget's 3 stages, 14 on 15 stages (a modern core); each time round the loop is 4 cycles of work; a bar per predictor, work and cycles lost</td><td>times in nanoseconds, which needs a clock speed and invites comparison with a real machine the figure does not model</td></tr>
+    <tr><td>8</td><td>Loop length</td><td>8 to 64 times round, default 32; the data seeded, with a seed slider shown only for the two data branches</td><td>the notebook's 100,000,000, as a count only, which loses the cells</td></tr>
+    <tr><td>9</td><td>Starting state</td><td>every counter starts weakly not taken, which is why the alternating branch flips the counter between its two middle states and fools it every time</td><td>strongly not taken, which fools it every other time; less striking, and the same lesson</td></tr>
+    <tr><td>10</td><td>Colours</td><td>two new roles for a guess, right and wrong (drawn here with the cache widget's hit and miss colours as stand-ins); the fetch colour for the instructions in flight</td><td>reuse <code>--c-hit</code> and <code>--c-miss</code>, which mean a cache</td></tr>
+    <tr><td>11</td><td>Title and slug</td><td>"Branch Prediction: Guesses, Patterns and Wrong Turns", slug <code>branches</code></td><td>"Branch Prediction: Taken or Not Taken"</td></tr>
+  </table>
+
+  <h2>Notes for the notebook's author</h2>
+  <p class="note">Measured on this machine (AMD Ryzen 9 9950X3D, g++ 13.3, Ubuntu 24.04 in WSL), each program as the notebook
+    gives it, and once more with example 2's loop cut to example 1's length:</p>
+  <table class="calls times" style="max-width: 720px">
+    <tr><th>program</th><th>-O0</th><th>-O2</th></tr>
+    <tr><td>example 1, <code>i &lt; 50000000</code>, 100,000,000 times</td><td>0.04 s</td><td>0.00 s</td></tr>
+    <tr><td>example 2, <code>i % 2 == 0</code>, 100,000,000 times</td><td>0.04 s</td><td>0.04 s</td></tr>
+    <tr><td>example 2 as given, 1,000,000,000 times</td><td>0.37 s</td><td>0.35 s</td></tr>
+    <tr><td><code>data[i] &gt;= 128</code>, 32,768 random values, 20,000 passes</td><td>0.68 s</td><td>0.12 s</td></tr>
+    <tr><td>the same values sorted first</td><td>0.36 s</td><td>0.12 s</td></tr>
+  </table>
+  <p class="note">So: <b>example 2 runs ten times as many iterations</b> (1,000,000,000 against 100,000,000), which is all of the
+    difference in the notebook's timings; at the same length the alternating branch costs nothing extra, because a modern predictor
+    learns it. <b>Example 1 never uses <code>sum</code></b>, so with optimisation on the compiler deletes the loop. The explanation
+    under example 1 says <code>500000000</code> where the code has <code>50000000</code>. The random-against-sorted pair shows the
+    effect reliably at <code>-O0</code> (1.9 times); at <code>-O2</code> the compiler replaces the branch with a conditional move and
+    the two run at the same speed, itself worth a sentence.</p>
+</main>
+<script type="module">
+import { readTokens, makeRng } from "../core/index.js";
+import * as M from "../branches/model.js";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+const RIGHT = () => T.hit, WRONG = () => T.miss;   // stand-ins for the two new roles
+const V = { show: "all", pat: "alt", pred: "history", n: 32, depth: 3, seed: 17, k: 0, t: 0, playing: false, mode: "step" };
+let A = null;
+const STEP = { step: 600, run: 140 };   /* ms per branch */
+const FADE = 220;
+
+/* ---- the rail ---- */
+function seg(id, opts, key) {
+  for (const [v, label] of opts) {
+    const b = document.createElement("button"); b.textContent = label; b.dataset.v = v;
+    b.onclick = () => { V[key] = typeof V[key] === "number" ? +v : v; if (key !== "show" && key !== "pred") V.k = 0; rebuild(); };
+    $(id).appendChild(b);
+  }
+}
+seg("show", [["all", "All five"], ["one", "One"]], "show");
+seg("depth", Object.entries(M.DEPTHS).map(([k, d]) => [k, d.label]), "depth");
+for (const [k, p] of Object.entries(M.PATTERNS)) $("pat").add(new Option(p.label, k));
+for (const k of M.PREDICTOR_ORDER) $("pred").add(new Option(M.PREDICTORS[k].label, k));
+$("pat").onchange = () => { V.pat = $("pat").value; V.k = 0; rebuild(); };
+$("pred").onchange = () => { V.pred = $("pred").value; rebuild(); };
+$("n").oninput = () => { V.n = +$("n").value; V.k = Math.min(V.k, V.n); rebuild(); };
+$("seed").oninput = () => { V.seed = +$("seed").value; V.k = 0; rebuild(); };
+$("next").onclick = () => { if (V.k >= V.n) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (V.k >= V.n) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  const step = STEP[V.mode];
+  if (V.t >= step) {
+    if (V.mode === "run" && V.k < V.n) { V.k += 1; V.t = 0; } else { V.t = step; V.playing = false; }
+  }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { T = readTokens(); paint(); });
+addEventListener("resize", () => paint());
+
+function rebuild() {
+  A = M.runAll(V.pat, V.n, makeRng(V.seed).next);
+  for (const b of $("show").children) b.classList.toggle("on", b.dataset.v === V.show);
+  for (const b of $("depth").children) b.classList.toggle("on", +b.dataset.v === V.depth);
+  $("pat").value = V.pat; $("pred").value = V.pred; $("n").value = V.n; $("nOut").textContent = V.n;
+  $("seed").value = V.seed; $("seedOut").textContent = V.seed;
+  $("patDetail").textContent = `The condition is ${M.PATTERNS[V.pat].about}.`;
+  $("predDetail").textContent = M.PREDICTORS[V.pred].about;
+  $("predFld").classList.toggle("off", V.show !== "one");
+  $("seedFld").classList.toggle("off", !M.PATTERNS[V.pat].data);
+  $("depthDetail").textContent = `${M.DEPTHS[V.depth].about}. A wrong guess throws away ${M.penaltyOf(V.depth)} cycles of work.`;
+  paint();
+}
+
+/* ---- drawing helpers ---- */
+function font(size = "fsSm", { mono = false, weight = "" } = {}) { ctx.font = `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim(); }
+function text(s, x, y, { size = "fsSm", mono = false, weight = "", fill = T.ink1, align = "left", base = "alphabetic" } = {}) {
+  font(size, { mono, weight }); ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 3 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, size = "fsSm") {
+  font(size); const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+const fade = () => Math.min(1, V.t / Math.min(FADE, STEP[V.mode]));
+const TN = (b) => (b ? "T" : "N");
+
+/* ---- the figure ---- */
+function paint() {
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(null, W);             // measure
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(ctx, W);
+}
+
+function draw(on, W) {
+  const P = 16, real = !!on;
+  const save = ctx.globalAlpha;
+  if (!real) ctx.globalAlpha = 0;
+  ctx.clearRect(0, 0, W, 4000);
+  const k = V.k, cur = k - 1;          // cells 0..k-1 shown; the newest fades in
+  let y = P;
+
+  /* the code, with the current i */
+  const p = M.PATTERNS[V.pat];
+  const codeLines = [
+    `for (int i = 0; i < ${V.n}; ++i) {`,
+    `    if (${p.cond})`,
+    `        sum += ${p.data ? "data[i]" : "i"};`,
+    `    else`,
+    `        sum -= ${p.data ? "data[i]" : "i"};`,
+    `}`,
+  ];
+  const LH = 19;
+  codeLines.forEach((s, j) => {
+    if (j === 1 && k > 0) rect(P - 4, y + j * LH - 1, 250, LH, { fill: T.surface3 });
+    text(s, P, y + j * LH + 14, { mono: true, fill: j === 1 ? T.ink1 : T.ink2 });
+  });
+  /* what this branch did */
+  const rx = P + 270;
+  if (k > 0) {
+    const t = A.outs[cur];
+    text(`i = ${cur}`, rx, y + 14, { mono: true, weight: "600" });
+    if (p.data) text(`data[${cur}] = ${A.data[cur]}`, rx + 70, y + 14, { mono: true, fill: T.ink2 });
+    text(`${p.cond}  is ${t ? "true: taken" : "false: not taken"}`, rx, y + 14 + LH, { mono: true, fill: T.ink1 });
+  } else {
+    text("Press Next branch, or Run.", rx, y + 14, { fill: T.ink2 });
+  }
+  const memBottom = V.show === "one" ? drawMemory(rx, y + 14 + LH + 10, W - rx - P, cur) : 0;
+  y = Math.max(y + codeLines.length * LH + 14, memBottom + 12);
+
+  /* the strip */
+  const labelW = V.show === "all" ? 132 : 96, countW = 132;
+  const cw = Math.max(6, Math.min(26, Math.floor((W - 2 * P - labelW - countW) / V.n)));
+  const x0 = P + labelW, cellW = cw - 2;
+  const letters = cw >= 13;
+  /* index ticks */
+  for (let i = 0; i < V.n; i += (V.n > 40 ? 8 : 4)) text(String(i), x0 + i * cw + cw / 2, y + 10, { size: "fsXs", mono: true, fill: T.ink3, align: "center" });
+  text("i", P, y + 10, { size: "fsXs", mono: true, fill: T.ink3 });
+  y += 16;
+  /* the data, as bars over the line at 128 */
+  if (p.data) {
+    const bh = 36;
+    text("data[i]", P, y + bh / 2 + 4, { size: "fsXs", mono: true, fill: T.ink2 });
+    for (let i = 0; i < V.n; i += 1) {
+      const h = Math.max(1, (A.data[i] / 255) * bh);
+      ctx.globalAlpha = real ? (i < k ? 1 : 0.35) : 0;
+      rect(x0 + i * cw, y + bh - h, cellW, h, { fill: A.data[i] >= 128 ? T.ink2 : T.ink3, r: 1 });
+    }
+    ctx.globalAlpha = real ? 1 : 0;
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = T.reference; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0 - 4, y + bh - (128 / 255) * bh); ctx.lineTo(x0 + V.n * cw, y + bh - (128 / 255) * bh); ctx.stroke(); ctx.setLineDash([]);
+    text("128", x0 + V.n * cw + 4, y + bh - (128 / 255) * bh + 4, { size: "fsXs", mono: true, fill: T.reference });
+    y += bh + 8;
+  }
+  /* the outcome row */
+  const RH = 24;
+  text("condition", P, y + RH / 2 + 4, { size: "fsXs", fill: T.ink2, weight: "600" });
+  for (let i = 0; i < V.n; i += 1) {
+    const x = x0 + i * cw;
+    if (i >= k) { rect(x, y, cellW, RH, { stroke: T.grid }); continue; }
+    ctx.globalAlpha = real ? (i === cur ? fade() : 1) : 0;
+    const t = A.outs[i];
+    rect(x, y, cellW, RH, t ? { fill: T.ink2 } : { stroke: T.ink2, lw: 1.5 });
+    if (letters) text(TN(t), x + cellW / 2, y + RH / 2 + 5, { mono: true, weight: "600", fill: t ? T.surface : T.ink1, align: "center" });
+    ctx.globalAlpha = real ? 1 : 0;
+  }
+  y += RH + 10;
+
+  /* a row per predictor */
+  const rows = V.show === "all" ? M.PREDICTOR_ORDER : [V.pred];
+  for (const key of rows) {
+    const steps = A.rows[key];
+    font("fsXs", { weight: "600" });
+    const name = V.show === "all" ? M.PREDICTORS[key].label : "guess";
+    text(name, P, y + RH / 2 + 4, { size: "fsXs", fill: T.ink1, weight: "600" });
+    for (let i = 0; i < V.n; i += 1) {
+      const x = x0 + i * cw;
+      if (i >= k) { rect(x, y, cellW, RH, { stroke: T.grid }); continue; }
+      ctx.globalAlpha = real ? (i === cur ? fade() : 1) : 0;
+      const s = steps[i];
+      if (s.guess === null) {
+        rect(x, y, cellW, RH, { fill: T.surface3 });
+        if (letters) text("·", x + cellW / 2, y + RH / 2 + 5, { mono: true, fill: T.ink3, align: "center" });
+      } else {
+        rect(x, y, cellW, RH, { fill: s.right ? RIGHT() : WRONG() });
+        if (letters) text(TN(s.guess), x + cellW / 2, y + RH / 2 + 5, { mono: true, weight: "600", fill: T.surface, align: "center" });
+      }
+      ctx.globalAlpha = real ? 1 : 0;
+    }
+    /* the count */
+    const lost = M.lostOf(key, steps, V.depth, k);
+    const wrong = M.wrongOf(steps, k);
+    const cx = x0 + V.n * cw + 10;
+    text(key === "none" ? `waited ${k}` : `wrong ${wrong} of ${k}`, cx, y + 10, { size: "fsXs", mono: true, fill: T.ink1 });
+    text(`${lost} cycles lost`, cx, y + 22, { size: "fsXs", mono: true, fill: lost ? WRONG() : T.ink3 });
+    y += RH + 6;
+  }
+  y += 6;
+
+  /* One: the instructions in flight behind this branch */
+  if (V.show === "one" && k > 0) y = drawFlight(y, W, cur);
+
+  /* the cost bars */
+  y += 6;
+  text(`Cycles for ${k} time${k === 1 ? "" : "s"} round the loop: ${M.WORK} of work each, plus ${M.penaltyOf(V.depth)} lost per ${V.show === "all" ? "wrong guess (or wait)" : V.pred === "none" ? "wait" : "wrong guess"}`, P, y + 12, { size: "fsXs", fill: T.ink2 });
+  y += 20;
+  const maxC = V.n * M.WORK + V.n * M.penaltyOf(V.depth);
+  const bw = W - 2 * P - labelW - 120;
+  for (const key of rows) {
+    const work = k * M.WORK, lost = M.lostOf(key, A.rows[key], V.depth, k);
+    if (V.show === "all") text(M.PREDICTORS[key].label, P, y + 12, { size: "fsXs", fill: T.ink1 });
+    else text("cycles", P, y + 12, { size: "fsXs", fill: T.ink1 });
+    rect(x0, y + 2, Math.max(0, (work / maxC) * bw), 13, { fill: T.ink3, r: 2 });
+    if (lost) rect(x0 + (work / maxC) * bw, y + 2, (lost / maxC) * bw, 13, { fill: WRONG(), r: 2 });
+    text(`${work} + ${lost} = ${work + lost}`, x0 + ((work + lost) / maxC) * bw + 6, y + 13, { size: "fsXs", mono: true, fill: T.ink1 });
+    y += 19;
+  }
+
+  /* what to notice */
+  y += 10;
+  if (k >= V.n) {
+    for (const line of wrap(notice(), W - 2 * P)) { text(line, P, y + 12, { fill: T.ink1 }); y += 19; }
+  }
+  ctx.globalAlpha = save;
+  return y + P;
+}
+
+/* what the predictor remembers, before this branch's guess and after */
+function drawMemory(x, y, w, cur) {
+  const k = V.k;
+  const s = k > 0 ? A.rows[V.pred][cur] : null;
+  const st = s ? (V.t >= FADE * 1.5 || V.mode === "run" ? s.after : s.before) : null;
+  text("What it remembers", x, y + 12, { size: "fsXs", fill: T.ink2, weight: "600" });
+  y += 20;
+  const NAMES = ["strongly N", "weakly N", "weakly T", "strongly T"];
+  const counter = (cx, cy, c, hi, label) => {
+    const cw = 62;
+    if (label) text(label, cx, cy + 15, { size: "fsXs", mono: true, fill: hi ? T.ink1 : T.ink3 });
+    const ox = cx + (label ? 34 : 0);
+    for (let j = 0; j < 4; j += 1) {
+      const on = j === c;
+      rect(ox + j * cw, cy, cw - 4, 22, on ? { fill: hi ? T.highlight : T.ink3 } : { stroke: T.grid });
+      text(NAMES[j], ox + j * cw + (cw - 4) / 2, cy + 15, { size: "fsXs", fill: on ? T.surface : T.ink3, align: "center" });
+    }
+  };
+  switch (V.pred) {
+    case "none": text("Nothing: it does not guess.", x, y + 12, { fill: T.ink2 }); break;
+    case "static": text("Nothing: the guess is always N.", x, y + 12, { fill: T.ink2 }); break;
+    case "last": {
+      const v = st ? st.last : false;
+      text("last time:", x, y + 15, { size: "fsXs", fill: T.ink2 });
+      rect(x + 66, y, 26, 22, v ? { fill: T.highlight } : { stroke: T.highlight, lw: 1.5 });
+      text(TN(v), x + 79, y + 15, { mono: true, weight: "600", fill: v ? T.surface : T.ink1, align: "center" });
+      text("guess the same again", x + 104, y + 15, { size: "fsXs", fill: T.ink3 });
+      break;
+    }
+    case "counter": counter(x, y, st ? st.c : 1, true, null); break;
+    case "history": {
+      const h = st ? st.h : [false, false], c = st ? st.c : [1, 1, 1, 1];
+      text(`last two: ${TN(h[0])}${TN(h[1])}`, x, y + 12, { size: "fsXs", mono: true, fill: T.ink1 });
+      y += 18;
+      ["NN", "NT", "TN", "TT"].forEach((lab, j) => counter(x, y + j * 25, c[j], j === M.idxOf(h), lab));
+      return y + 4 * 25;
+    }
+  }
+  return y + 24;
+}
+
+/* the instructions fetched behind this branch, kept or thrown away */
+function drawFlight(y, W, cur) {
+  const P = 16, s = A.rows[V.pred][cur], pen = M.penaltyOf(V.depth);
+  const p = M.PATTERNS[V.pat], v = p.data ? "data[i]" : "i";
+  const guessPath = (g) => (g ? [`sum += ${v}`, "++i", `i < ${V.n}`, `if`] : [`sum -= ${v}`, "++i", `i < ${V.n}`, `if`]);
+  const lead = s.guess === null
+    ? `No guess: fetching waits ${pen} cycles until the branch is decided.`
+    : s.right
+      ? `Guessed ${TN(s.guess)} and fetched on; it was ${TN(s.taken)}, so the ${pen} instructions behind it are kept.`
+      : `Guessed ${TN(s.guess)} and fetched on; it was ${TN(s.taken)}, so the ${pen} instructions behind it are thrown away and fetching starts again.`;
+  text("Behind this branch", P, y + 12, { size: "fsXs", fill: T.ink2, weight: "600" });
+  text(lead, P + 130, y + 12, { size: "fsXs", fill: T.ink1 });
+  y += 20;
+  const path = s.guess === null ? [] : guessPath(s.guess);
+  const bw = pen <= 4 ? 92 : Math.max(26, Math.floor((W - 2 * P - 40) / pen) - 4);
+  for (let j = 0; j < pen; j += 1) {
+    const x = P + j * (bw + 4);
+    if (s.guess === null) { rect(x, y, bw, 24, { stroke: T.ink3, dash: [3, 3] }); if (bw > 40) text("wait", x + bw / 2, y + 16, { size: "fsXs", fill: T.ink3, align: "center" }); continue; }
+    rect(x, y, bw, 24, { fill: T.fetch });
+    if (bw > 60) text(path[j % path.length], x + bw / 2, y + 16, { size: "fsXs", mono: true, fill: T.surface, align: "center" });
+    if (!s.right) {
+      ctx.strokeStyle = WRONG(); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + bw - 3, y + 21); ctx.moveTo(x + bw - 3, y + 3); ctx.lineTo(x + 3, y + 21); ctx.stroke();
+    }
+  }
+  return y + 34;
+}
+
+function notice() {
+  const r = (key) => M.wrongOf(A.rows[key]);
+  if (V.show === "one") {
+    const w = r(V.pred);
+    if (V.pred === "none") return `Every branch waited ${M.penaltyOf(V.depth)} cycles, right or wrong: ${M.lostOf("none", A.rows.none, V.depth)} cycles lost, the most any predictor can lose.`;
+    return `${M.PREDICTORS[V.pred].label} guessed wrong ${w} times in ${V.n}. Each wrong guess cost ${M.penaltyOf(V.depth)} cycles.`;
+  }
+  switch (V.pat) {
+    case "half": return `One change, half way: Last outcome and the counter are wrong only where the condition turns false. Always not taken is wrong for the whole first half. The counter per pattern takes longer to learn (${r("history")} wrong), because it has four counters to fill.`;
+    case "alt": return `Changing every time is not the same as unpredictable. Last outcome and the counter are wrong on every branch, but the counter per pattern learns T after N and N after T, and is wrong only ${r("history")} times.`;
+    case "third": return `Always not taken is wrong on every T (${r("static")}). Last outcome is wrong twice in each three (${r("last")}); the counter, not moved by one surprise, only once (${r("counter")}). The counter per pattern learns the whole cycle (${r("history")}).`;
+    case "random": return `No pattern to learn: every predictor that guesses is wrong about half the time (${M.PREDICTOR_ORDER.slice(1).map(r).join(", ")}), however clever. Try sorting the same data.`;
+    case "sorted": return `The same values, sorted: the condition is N until the data passes 128 and T after, one change, and every predictor that learns is wrong only around it (${["last", "counter", "history"].map(r).join(", ")}).`;
+  }
+  return "";
+}
+
+rebuild();
+</script>
+</body>
+</html>

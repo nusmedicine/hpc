@@ -225,6 +225,20 @@
       ],
       "arc": 16,
       "status": "shipped"
+    },
+    {
+      "slug": "branches",
+      "title": "Branch Prediction: Guesses, Patterns and Wrong Turns",
+      "blurb": "How a CPU guesses which way an if will go, which branches it gets wrong, and what a wrong guess costs.",
+      "course": "HPC",
+      "topics": [
+        "CPU",
+        "pipelining",
+        "branch prediction",
+        "performance"
+      ],
+      "arc": 17,
+      "status": "draft"
     }
   ]
 }

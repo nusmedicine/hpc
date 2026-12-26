@@ -58,8 +58,24 @@ session; move the old one to `docs/archive/` when it stops being current.
   match too. Two colour roles, `--c-granted` and `--c-denied` (aqua and
   orange, the cache widget's hit and miss), with `env.js`. The full
   fingerprint suite was run after: 104 of 104 match.
-- **Linux series (notebooks 01–07) read.** Other candidates after
-  permissions: PATH and compression, both optional.
+- **`branches` (slot 17) BUILT AS A DRAFT 2026-12-26**, branch prediction
+  from notebook 02-2, on "Approve, build it" (11 calls, catalogue § Slot 17).
+  Model in `branches/model.js` (five predictors over a loop's outcomes),
+  figure in `branches/figure.js`, 13,651 checks in
+  `_lab/branches-verify.mjs`: every guess against a second implementation,
+  the closed forms the sentences state, every view drawn. The mock
+  (`_lab/branches-mock.html`) imports the widget's model. The notes for the
+  notebook's author were measured in WSL (g++ 13.3): example 2's loop is ten
+  times example 1's, which is all of their timing difference. **Not yet
+  reviewed by Kenneth; no fingerprint states.**
+- **Core changed for it:** two colour roles, `--c-guess-right` and
+  `--c-guess-wrong` (aqua and orange again), with `env.js`; and a `select`
+  now renders its own `detail`, which it never had, so placement's "or click
+  a core or a socket in the figure" shows for the first time. The full
+  fingerprint suite was run after: 115 of 115 match (in the front tab; a
+  run in a background tab gave five false pixel differences).
+- **Linux series (notebooks 01–07) read.** Other candidates: PATH and
+  compression, both optional.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

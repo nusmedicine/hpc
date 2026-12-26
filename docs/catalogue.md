@@ -30,7 +30,8 @@ widget teaches the real system rather than an invented one (prd §5).
 | 13 | `expansion` | Shell Expansion and Quoting | Linux 03 · Shell Expansion | **shipped** 2026-12-25 |
 | 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **shipped** 2026-12-25 |
 | 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | **shipped** 2026-12-25 |
-| 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | shipped 2026-12-26 |
+| 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | **shipped** 2026-12-26 |
+| 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | draft 2026-12-26 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -237,8 +238,7 @@ and superscaling? and are both combined?":
    nothing while it costs the pipeline 2 cycles;
 11. an empty stage a "bubble" when pipelined, "idle" when not.
 
-From notebook 02-2, still to design: branch prediction (proposed as the
-second widget). Its timed loops: example 1 never uses `sum`, so a compiler
+From notebook 02-2, branch prediction is slot 17 (draft 2026-12-26). Its timed loops: example 1 never uses `sum`, so a compiler
 may delete the loop; example 2's alternating `i % 2` is learned by modern
 predictors and may be compiled branchless, where sorted against unsorted
 random data shows the gap reliably; and 500000000 against 50000000 is a typo.
@@ -1077,3 +1077,66 @@ may read, never reached. Then the same with user's home at 750. Then amy's
 - it says x on a directory lets you "traverse" it; the widget says "pass
   through", and also shows that r without x lists names but nothing about
   them.
+
+---
+
+## Slot 17 · `branches` · Branch Prediction: Guesses, Patterns and Wrong Turns
+
+**Notebook.** 02-2 CPU · Instruction Parallelism, its control hazards and
+branch prediction: static and dynamic prediction, and two timed loops,
+`if (i < 50000000)` (predictable) and `if (i % 2 == 0)` (said to be hard).
+
+**Misconception.** A branch that changes often is hard to predict, and so
+slow. A branch costs time only when it is guessed wrong, and what makes it
+hard to guess is having no pattern, not changing often. The notebook's own
+alternating branch fools the simplest predictors every time and is learned
+by a modern one within a few branches; a branch on data in no order is
+wrong about half the time whatever the predictor, and sorting the same data
+first makes it nearly free.
+
+**What the student does.** Picks the loop's `if` and runs it one branch at
+a time, all five predictors racing on the same outcomes (or one, with what
+it remembers drawn, and the instructions a wrong guess throws away), and
+watches the cycles lost add up, on 3 stages or 15.
+
+**Source.** The predictors are the textbook ones, in `branches/model.js`,
+asserted in `widgets/_lab/branches-verify.mjs` (13,651 checks): every guess
+against a second, independently written implementation; the closed forms the
+figure's sentences state (Last outcome and the two-bit counter wrong on every
+alternating branch, the counter per pattern twice and then never, Always not
+taken wrong exactly on the true branches, about half wrong on random data);
+costs, data, and every view drawn. Timings of the notebook's programs
+measured on this machine for the notes below.
+
+**Design**, from `_lab/branches-mock.html`, round 1, every call the
+recommendation (2026-12-26, "Approve, build it"):
+1. scope: control hazards and prediction, the cost as instructions thrown
+   away; data hazards stay in pipelining;
+2. a strip, one cell per time round the loop: the condition, then each
+   predictor's guess, right or wrong; the code above with the current `i`;
+3. Show: All five (the race, default) or One (its memory, and what a wrong
+   guess throws away);
+4. five predictors, all starting from not taken: None (wait), Always not
+   taken, Last outcome, Two-bit counter, Counter per pattern (two outcomes
+   of history, four counters);
+5. five branches: `i < n / 2`, `i % 2 == 0`, `i % 3 == 0`, and
+   `data[i] >= 128` on random and on sorted data;
+6. the notebook's words: taken means the condition was true; T and N;
+7. a wrong guess costs one cycle per stage behind the branch, 2 on 3
+   stages, 14 on 15; 4 cycles of work per time round; a bar per predictor;
+8. 8 to 64 times round, default 32; data seeded (default 17: 16 of 32 true);
+9. counters start weakly not taken;
+10. two new roles, `--c-guess-right` and `--c-guess-wrong`; the fetch colour
+    for the instructions in flight;
+11. the title above; slug `branches`.
+
+**Notes on the notebook**, for its author (g++ 13.3, Ryzen 9 9950X3D, WSL):
+- example 2 loops 1,000,000,000 times, example 1 100,000,000; that is all of
+  the difference in their timings (0.37 s against 0.04 s at -O0). At the
+  same length the alternating branch costs nothing extra (0.04 s);
+- example 1 never uses `sum`, so at -O2 the loop is deleted;
+- the explanation under example 1 says `500000000` where the code has
+  `50000000`;
+- random against sorted data (`data[i] >= 128`, 32,768 values, 20,000
+  passes) shows the effect at -O0, 0.68 s against 0.36 s; at -O2 both take
+  0.12 s, the branch replaced by a conditional move.
