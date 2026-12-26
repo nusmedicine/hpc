@@ -31,7 +31,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 14 | `redirection` | Redirection and Pipes | Linux 03 · Redirection and Pipes | **shipped** 2026-12-25 |
 | 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | **shipped** 2026-12-25 |
 | 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | **shipped** 2026-12-26 |
-| 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | draft 2026-12-26 |
+| 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-26 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -238,7 +238,7 @@ and superscaling? and are both combined?":
    nothing while it costs the pipeline 2 cycles;
 11. an empty stage a "bubble" when pipelined, "idle" when not.
 
-From notebook 02-2, branch prediction is slot 17 (draft 2026-12-26). Its timed loops: example 1 never uses `sum`, so a compiler
+From notebook 02-2, branch prediction is slot 17 (shipped 2026-12-26). Its timed loops: example 1 never uses `sum`, so a compiler
 may delete the loop; example 2's alternating `i % 2` is learned by modern
 predictors and may be compiled branchless, where sorted against unsorted
 random data shows the gap reliably; and 500000000 against 50000000 is a typo.

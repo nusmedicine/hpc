@@ -941,6 +941,100 @@
       },
       "px": "437f39e4",
       "tx": "fa44a28a"
+    },
+    {
+      "$note": "nothing run: the code and the empty strip",
+      "slug": "branches",
+      "state": "?theme=light&shown=0",
+      "px": "7ae39be3",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "i % 2 == 0, all five finished: Last outcome and the counter wrong every time, the counter per pattern twice",
+      "slug": "branches",
+      "state": "?theme=light&shown=32",
+      "px": "2ae3907d",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "dark, i % 3 == 0, all five finished: static a third, Last outcome two thirds, the counter a third, per pattern once",
+      "slug": "branches",
+      "state": "?theme=dark&pat=third&shown=32",
+      "px": "0e2aa648",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "random data on 15 stages, all five finished: the data bars over 128, every guesser about half wrong",
+      "slug": "branches",
+      "state": "?theme=light&pat=random&depth=15&shown=32",
+      "px": "d031fe65",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "dark, sorted data, all five finished: wrong only around the change",
+      "slug": "branches",
+      "state": "?theme=dark&pat=sorted&shown=32",
+      "px": "593f3d30",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "One, Last outcome, i < n / 2, at the change: the two instructions behind it struck out",
+      "slug": "branches",
+      "state": "?theme=light&show=one&pat=half&shown=17",
+      "px": "e064bf4d",
+      "tx": "a9bbfd6d"
+    },
+    {
+      "$note": "One, counter per pattern, i % 3 == 0, ten done: the four counters, the one used marked",
+      "slug": "branches",
+      "state": "?theme=light&show=one&pred=history&pat=third&shown=10",
+      "px": "3a58e5e6",
+      "tx": "a9bbfd6d"
+    },
+    {
+      "$note": "dark, One, two-bit counter, random data, 15 stages, finished: fourteen instructions thrown away",
+      "slug": "branches",
+      "state": "?theme=dark&show=one&pred=counter&pat=random&depth=15&shown=32",
+      "px": "8cc3da11",
+      "tx": "a9bbfd6d"
+    },
+    {
+      "$note": "One, None, n = 8, finished: every branch waits",
+      "slug": "branches",
+      "state": "?theme=light&show=one&pred=none&n=8&shown=8",
+      "px": "9c0c3e91",
+      "tx": "a9bbfd6d"
+    },
+    {
+      "$note": "i < n / 2, n = 64, forty done: cells too narrow for letters",
+      "slug": "branches",
+      "state": "?theme=light&pat=half&n=64&shown=40",
+      "px": "2584bdea",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "Run, i % 2 == 0: the sixth column fading in",
+      "slug": "branches",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 27,
+        "dt": 32
+      },
+      "px": "bf444b0a",
+      "tx": "c8fe35d7"
+    },
+    {
+      "$note": "One, counter per pattern, i % 3 == 0, Next branch once: the first column fading in, the memory it guessed from",
+      "slug": "branches",
+      "state": "?theme=light&show=one&pred=history&pat=third",
+      "drive": {
+        "click": "step",
+        "frames": 6,
+        "dt": 32
+      },
+      "px": "c1d87c3d",
+      "tx": "a9bbfd6d"
     }
   ]
 }

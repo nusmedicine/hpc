@@ -1,5 +1,5 @@
 /* permissions — slot 16, "File Permissions: Owner, Group and Others".
- * DRAFT 2026-12-26, for Linux notebook 02 (Files and Permissions), its
+ * SHIPPED 2026-12-26, for Linux notebook 02 (Files and Permissions), its
  * Permissions section: the three classes, r w x on files and directories, the
  * ten characters of `ls -l`, chmod both ways, and what chown cannot do.
  *

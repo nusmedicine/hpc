@@ -58,16 +58,17 @@ session; move the old one to `docs/archive/` when it stops being current.
   match too. Two colour roles, `--c-granted` and `--c-denied` (aqua and
   orange, the cache widget's hit and miss), with `env.js`. The full
   fingerprint suite was run after: 104 of 104 match.
-- **`branches` (slot 17) BUILT AS A DRAFT 2026-12-26**, branch prediction
-  from notebook 02-2, on "Approve, build it" (11 calls, catalogue § Slot 17).
+- **`branches` (slot 17) SHIPPED 2026-12-26**, branch prediction, built the
+  same day from notebook 02-2, on "Approve, build it" (11 calls, catalogue § Slot 17).
   Model in `branches/model.js` (five predictors over a loop's outcomes),
   figure in `branches/figure.js`, 13,651 checks in
   `_lab/branches-verify.mjs`: every guess against a second implementation,
   the closed forms the sentences state, every view drawn. The mock
   (`_lab/branches-mock.html`) imports the widget's model. The notes for the
   notebook's author were measured in WSL (g++ 13.3): example 2's loop is ten
-  times example 1's, which is all of their timing difference. **Not yet
-  reviewed by Kenneth; no fingerprint states.**
+  times example 1's, which is all of their timing difference. Shipped on
+  Kenneth's word ("ship it") with twelve fingerprint states, ten settled and
+  two driven (each caught mid-fade), identical across three runs.
 - **Core changed for it:** two colour roles, `--c-guess-right` and
   `--c-guess-wrong` (aqua and orange again), with `env.js`; and a `select`
   now renders its own `detail`, which it never had, so placement's "or click

@@ -1,5 +1,5 @@
 /* branches — slot 17, "Branch Prediction: Guesses, Patterns and Wrong Turns".
- * DRAFT 2026-12-26, for notebook 02-2 (CPU · Instruction Parallelism), its
+ * SHIPPED 2026-12-26, for notebook 02-2 (CPU · Instruction Parallelism), its
  * control hazards and branch prediction: static and dynamic predictors, and
  * the two timed loops, `if (i < 50000000)` and `if (i % 2 == 0)`.
  *
@@ -51,7 +51,6 @@ defineWidget({
     + "guesses which way the if will go. A right guess costs nothing; a wrong one throws away everything "
     + "fetched behind the branch.",
   layout: "side",
-  status: "draft",
   height: (v) => layout(v, v.w ?? 760).H,
 
   params: {
