@@ -1,0 +1,555 @@
+{
+ "scenarios": [
+  {
+   "host": "known",
+   "key": "none",
+   "phrase": false,
+   "screen": [
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "copied",
+   "phrase": false,
+   "screen": [
+    "logged-in"
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "key-ok",
+    "authenticated"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "copied",
+   "phrase": true,
+   "screen": [
+    "Enter passphrase for key '/home/you/.ssh/id_rsa': ",
+    "logged-in"
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "key-ok",
+    "ask-passphrase",
+    "authenticated"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "missing",
+   "phrase": false,
+   "screen": [
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "missing",
+   "phrase": true,
+   "screen": [
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "writable",
+   "phrase": false,
+   "screen": [
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "known",
+   "key": "writable",
+   "phrase": true,
+   "screen": [
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "host-known",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "none",
+   "phrase": false,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "copied",
+   "phrase": false,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "logged-in"
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "key-ok",
+    "authenticated"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "copied",
+   "phrase": true,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "Enter passphrase for key '/home/you/.ssh/id_rsa': ",
+    "logged-in"
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "key-ok",
+    "ask-passphrase",
+    "authenticated"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "missing",
+   "phrase": false,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "missing",
+   "phrase": true,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "writable",
+   "phrase": false,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "first",
+   "key": "writable",
+   "phrase": true,
+   "screen": [
+    "The authenticity of host 'atlas9.nus.edu.sg (192.0.2.10)' can't be established.",
+    "ED25519 key fingerprint is SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "This key is not known by any other names.",
+    "Are you sure you want to continue connecting (yes/no/[fingerprint])? yes",
+    "Warning: Permanently added 'atlas9.nus.edu.sg' (ED25519) to the list of known hosts.",
+    "e0123456@atlas9.nus.edu.sg's password: ",
+    "e0123456@atlas9.nus.edu.sg: Permission denied (publickey,password)."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "ask-host",
+    "encrypted",
+    "try-key",
+    "offer",
+    "try-password",
+    "ask-password"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "none",
+   "phrase": false,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "copied",
+   "phrase": false,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "copied",
+   "phrase": true,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "missing",
+   "phrase": false,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "missing",
+   "phrase": true,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "writable",
+   "phrase": false,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  },
+  {
+   "host": "changed",
+   "key": "writable",
+   "phrase": true,
+   "screen": [
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @",
+    "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@",
+    "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!",
+    "Someone could be eavesdropping on you right now (man-in-the-middle attack)!",
+    "It is also possible that a host key has just been changed.",
+    "The fingerprint for the ED25519 key sent by the remote host is",
+    "SHA256:Ow0kq2mYg7Xb8pZ0QxkV3c1oF9h5Dn2YtR4uJvLsE6A.",
+    "Please contact your system administrator.",
+    "Add correct host key in /home/you/.ssh/known_hosts to get rid of this message.",
+    "Offending ED25519 key in /home/you/.ssh/known_hosts:1",
+    "  remove with:",
+    "  ssh-keygen -f '/home/you/.ssh/known_hosts' -R 'atlas9.nus.edu.sg'",
+    "Host key for atlas9.nus.edu.sg has changed and you have requested strict checking.",
+    "Host key verification failed."
+   ],
+   "events": [
+    "connect",
+    "kexinit",
+    "kex-sent",
+    "kex-reply",
+    "host-key",
+    "warn-changed"
+   ]
+  }
+ ],
+ "openssh": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024",
+ "note": "Where the widget's password is accepted, the lab's sshd (not root) cannot check one; compare up to the password prompt."
+}

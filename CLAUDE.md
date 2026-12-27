@@ -97,6 +97,9 @@ change.
      in (strings widget).
    - 2026-12-27: `--c-success`, `--c-failure`, a command's exit status, 0 or
      anything else (exitstatus widget).
+   - 2026-12-28: `--c-laptop`, `--c-server`, `--c-session`, whose key pair a
+     key or signature belongs to, and the session key both sides share (ssh
+     widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

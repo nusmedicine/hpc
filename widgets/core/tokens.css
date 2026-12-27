@@ -433,6 +433,17 @@
   --c-success:     var(--series-3);  /* exit status 0                          */
   --c-failure:     var(--series-2);  /* any other exit status                  */
 
+  /* Whose key and which key (widget 20, ssh, 2026-12-28). Colour says whose:
+     blue for the key pair of your laptop, magenta for the server's; the
+     figure backs it with a letter, L or S, and fills a private key and
+     outlines a public one. The session key is shared by both and belongs to
+     neither pair, so it wears amber, clear of both. A small mark in the key's
+     ring did the owner's job first and could not be read at the size drawn
+     (_lab/ssh-keyglyph-mock.html). */
+  --c-laptop:      var(--series-1);  /* your laptop's key pair, its secret     */
+  --c-server:      var(--series-5);  /* the server's key pair, its secret      */
+  --c-session:     var(--series-4);  /* the session key both sides share       */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · ssh — handshake (sequence) diagram variations</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1300px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h3 { font-size: var(--fs-md); margin: 0 0 4px; }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 110ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin: var(--sp-3) 0; padding: var(--sp-2) var(--sp-3);
+    background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); position: sticky; top: 0; z-index: 2; }
+  .seg { display: inline-flex; gap: 2px; }
+  button { font: inherit; font-size: var(--fs-sm); padding: 5px 10px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  #where { font-size: var(--fs-sm); color: var(--ink-2); min-width: 9ch; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+  @media (max-width: 1000px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); }
+  .card p.note { min-height: 3.6em; }
+  canvas { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>ssh · handshake diagram variations (slot 20, Linux notebook 09) · round 5</h1>
+  <p class="note">This kind of figure is a <b>sequence diagram</b>, also called a ladder diagram or, for a login like this one, a
+    handshake diagram: one vertical line per machine, time running down, an arrow for each message. Four ways to draw it, all
+    showing the same rows. The SSH login follows the order captured from a real OpenSSH server; the digital-signatures concept shows
+    how the concepts would look in the same form. Step through with <b>Next row</b> to see how each builds up.</p>
+  <div class="bar">
+    <span class="seg" id="seq"></span>
+    <span><button id="prev">‹ Previous row</button> <button id="nextrow">Next row ›</button> <button id="all">Show all</button></span>
+    <span id="where"></span>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="note" style="margin-top: var(--sp-4)"><b>Left out of all four:</b> the first message pair, where the two sides agree on an SSH
+    version and which algorithms to use. It is real but teaches nothing about keys. The listener is not drawn: every arrow is what
+    anyone listening sees, and the widget would say so once, in the sentence for the first arrow and in a closing line.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "./ssh-model.mjs";
+
+const $ = (id) => document.getElementById(id);
+let T = readTokens();
+let ctx = null;
+/* stand-ins for the new roles */
+const ROLE = { public: () => T.local, private: () => T.stderr, session: () => T.prior };
+
+const key = (role, label, note, pair) => ({ kind: "key", role, label, note, pair });
+const sig = (label, note, pair) => ({ kind: "sig", role: "private", label, note, pair });
+const chal = (label, note) => ({ kind: "chal", label, note });
+const num = (value, role, label, note) => ({ kind: "num", value, role, label, note });
+const box = (role, label, note, pair) => ({ kind: "box", role, label, note, pair });
+
+/* ---------------- the two sequences ----------------
+   msg    an arrow from one side to the other
+   local  something one side (or both) does without sending anything
+   switch from here on, everything is locked with the session key
+   phase  a heading for the rows that follow (variation C shows it) */
+const SEQ = {
+  login: {
+    title: "The SSH login",
+    holds: {
+      L: [key("private", "your private key", "id_rsa", "you"), key("public", "server's public key", "known_hosts", "srv")],
+      S: [key("private", "server's private key", "host key", "srv"), key("public", "your public key", "authorized_keys", "you")],
+    },
+    events: [
+      { t: "phase", label: "Key exchange" },
+      { t: "msg", from: "L", label: "laptop's half", plain: "laptop's half (8)", chips: [num("8", "public")], model: ["kex-out"],
+        cap: "A number made from a secret number the laptop keeps." },
+      { t: "msg", from: "S", label: "server's half, public key, signature", plain: "server's half (19), host key, signature", chips: [num("19", "public"), key("public", "", "", "srv"), sig("", "", "srv")], model: ["kex-in"],
+        cap: "The server signs the exchange with its private key ◆." },
+      { t: "local", at: "both", label: "compute the session key", chips: [key("session")],
+        cap: "Each side combines the other's half with its own secret number. Same key on both sides; never sent." },
+      { t: "phase", label: "The server proves who it is" },
+      { t: "local", at: "L", label: "check with known_hosts", chips: [key("public", "", "", "srv")], ok: true, model: ["host"],
+        cap: "The ◆ public key checks the signature: only the server's private key could have made it." },
+      { t: "switch", label: "locked with the session key from here on", model: ["encrypt"],
+        cap: "Everything after this is locked with the session key." },
+      { t: "phase", label: "You prove who you are" },
+      { t: "msg", from: "L", label: "your public key", chips: [key("public", "", "", "you")], locked: true, model: ["offer"],
+        cap: "Which key you will sign with." },
+      { t: "local", at: "S", label: "in authorized_keys", ok: true, model: ["lookup"] },
+      { t: "msg", from: "S", label: "key accepted", chips: [], locked: true, model: ["key-ok"], cap: "Go ahead and sign." },
+      { t: "msg", from: "L", label: "your signature", chips: [sig("", "", "you")], locked: true, model: ["sign"],
+        cap: "Made with your private key ●, which never leaves the laptop." },
+      { t: "local", at: "S", label: "check with your public key", chips: [key("public", "", "", "you")], ok: true, model: ["verify"],
+        cap: "The ● public key checks the signature: it is you." },
+      { t: "phase", label: "Logged in" },
+      { t: "msg", from: "S", label: "logged in: a shell starts", chips: [], locked: true, model: ["in"],
+        cap: "Everything you type and see from now on, locked." },
+    ],
+  },
+  sign: {
+    title: "Digital signatures",
+    holds: { L: [key("private", "your private key", "id_rsa", "you"), key("public", "your public key", "id_rsa.pub", "you")], S: [] },
+    events: [
+      { t: "phase", label: "Once, setting up key login" },
+      { t: "msg", from: "L", label: "your public key", chips: [key("public", "", "", "you")], cap: "ssh-copy-id saves it in authorized_keys. Anyone may see it." },
+      { t: "phase", label: "Each login" },
+      { t: "local", at: "S", label: "make a random challenge", chips: [chal()], cap: "New every time." },
+      { t: "msg", from: "S", label: "challenge 7f3a9c", chips: [chal()] },
+      { t: "local", at: "L", label: "sign it with your private key", chips: [key("private", "", "", "you")], cap: "Only the ● private key can make this signature." },
+      { t: "msg", from: "L", label: "signature", chips: [sig("", "", "you")], cap: "The private key itself never leaves the laptop." },
+      { t: "local", at: "S", label: "check it with your public key", chips: [key("public", "", "", "you")], ok: true, cap: "It matches, so whoever answered holds your private key." },
+    ],
+  },
+};
+
+/* the login must follow the checked order */
+{
+  const ids = M.login({ host: "known", setup: "copied", phrase: false, writable: false }).steps.map((s) => s.id);
+  const grouped = SEQ.login.events.flatMap((e) => e.model ?? []);
+  if (JSON.stringify(ids) !== JSON.stringify(grouped)) console.error("the login does not match the model", ids, grouped);
+}
+
+/* ---------------- the four variations ---------------- */
+const VARIANTS = [
+  { id: "A", title: "A · Plain ladder", text: "Textbook style: two lifelines, time running down, a labelled arrow per message, what each side does on its own written beside its lifeline. Words only; the encrypted part is a bracket.",
+    glyphs: false, band: "bracket" },
+  { id: "B", title: "B · Ladder with keys", text: "The same ladder, but each arrow carries what crosses as the glyphs from the concepts (numbers, keys with their pair marks, signatures), locked messages get a padlock, and the encrypted part is a shaded band.",
+    glyphs: true, band: "shade" },
+  { id: "C", title: "C · Ladder with phases and keys held", text: "B, plus what each side holds before it starts (under its name) and the phases of the login named in the left margin.",
+    glyphs: true, band: "shade", phases: true, holds: true },
+  { id: "D", title: "D · Annotated ladder", text: "B, with a one-line explanation beside every row on the right, so the reading goes across: arrow, then why. No separate sentence panel.",
+    glyphs: true, band: "shade", captions: true },
+];
+
+/* ---------------- drawing helpers ---------------- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function fit(s, maxW, font) { if (!s) return ""; if (tw(s, font) <= maxW) return s; while (s.length > 1 && tw(s + "…", font) > maxW) s = s.slice(0, -1); return s + "…"; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 4 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function emblem(pair, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  if (pair === "srv") { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r, y); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, 7);
+  ctx.fill();
+}
+function glyph(it, x, y) {
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (it.kind === "key") {
+    const c = ROLE[it.role]();
+    ctx.strokeStyle = c; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x - 6, y, 7, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 1, y); ctx.lineTo(x + 15, y); ctx.moveTo(x + 10, y); ctx.lineTo(x + 10, y + 5); ctx.moveTo(x + 14, y); ctx.lineTo(x + 14, y + 4); ctx.stroke();
+    if (it.pair) emblem(it.pair, x - 6, y, 3.2, T.ink1);
+  } else if (it.kind === "box") {
+    const c = ROLE[it.role]();
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 3, 4, Math.PI, 0); ctx.stroke();
+    rect(x - 6, y - 3, 12, 10, { fill: c, r: 2 });
+  } else if (it.kind === "sig") {
+    const c = ROLE.private();
+    rect(x - 10, y - 10, 20, 20, { fill: T.surface, stroke: c, lw: 2, r: 10 });
+    ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(x - 6, y + 2); ctx.bezierCurveTo(x - 3, y - 7, x - 1, y + 7, x + 1, y - 1); ctx.bezierCurveTo(x + 3, y - 6, x + 4, y + 4, x + 7, y - 2); ctx.stroke();
+    if (it.pair) { ctx.beginPath(); ctx.arc(x + 9, y + 8, 5, 0, 7); ctx.fillStyle = T.surface; ctx.fill(); emblem(it.pair, x + 9, y + 8, 3, T.ink1); }
+  } else if (it.kind === "chal") {
+    rect(x - 12, y - 8, 24, 16, { fill: T.surface, stroke: T.ink2, lw: 1.2, r: 3 });
+    text("?", x, y + 4.5, { font: F("fsXs", true, "700"), fill: T.ink2, align: "center" });
+  } else if (it.kind === "num") {
+    const c = ROLE[it.role](), f = F("fsXs", true, "700"), w = Math.max(22, tw(it.value, f) + 10);
+    rect(x - w / 2, y - 9, w, 18, { fill: T.surface, stroke: c, lw: 2, r: 4 });
+    text(it.value, x, y + 4, { font: f, fill: c, align: "center" });
+  }
+}
+const gw = (it) => (it.kind === "num" ? Math.max(22, tw(it.value, F("fsXs", true, "700")) + 10) : it.kind === "key" ? 32 : it.kind === "box" ? 16 : 24);
+function chips(list, cx, cy, bg = true) {
+  const ws = list.map(gw), total = ws.reduce((s, w) => s + w, 0) + 6 * (list.length - 1);
+  if (bg && list.length) rect(cx - total / 2 - 5, cy - 12, total + 10, 24, { fill: T.surface, r: 6 });
+  let x = cx - total / 2;
+  list.forEach((it, i) => { glyph(it, x + ws[i] / 2 + (it.kind === "key" ? -1 : 0), cy); x += ws[i] + 6; });
+  return total;
+}
+
+/* ---------------- one ladder ---------------- */
+const ROW = { msg: 50, local: 34, switch: 30, phase: 0 };
+function ladder(real, W, seq, v, n) {
+  ctx.globalAlpha = real ? 1 : 0;
+  ctx.clearRect(0, 0, W, 6000);
+  const P = 12, ML = v.phases ? 128 : 14, CW = v.captions ? Math.round(W * 0.3) : 0;
+  const x0 = ML, x1 = W - P - CW - (v.band === "bracket" ? 26 : 0);
+  const Lx = x0 + 46, Sx = x1 - 46, mid = (Lx + Sx) / 2;
+  let y = P;
+  /* heads */
+  for (const [x, name] of [[Lx, "Your laptop"], [Sx, "Server"]]) {
+    const w = tw(name, F("fsSm", false, "600")) + 18;
+    rect(x - w / 2, y, w, 26, { fill: T.surface2, stroke: T.grid, r: 6 });
+    text(name, x, y + 17, { font: F("fsSm", false, "600"), align: "center" });
+  }
+  y += 34;
+  if (v.holds) {
+    const nH = Math.max(seq.holds.L.length, seq.holds.S.length, 1);
+    for (const [side, x, align] of [["L", Lx, "left"], ["S", Sx, "right"]]) {
+      seq.holds[side].forEach((it, j) => {
+        const yy = y + j * 24 + 12;
+        if (align === "left") { glyph(it, x - 30 + 16, yy); text(fit(`${it.label} · ${it.note}`, (Sx - Lx) / 2 + 10, F("fsXs")), x + 6, yy + 4, { font: F("fsXs"), fill: T.ink2 }); }
+        else { glyph(it, x + 30 - 16 + 2, yy); text(fit(`${it.label} · ${it.note}`, (Sx - Lx) / 2 + 10, F("fsXs")), x - 14, yy + 4, { font: F("fsXs"), fill: T.ink2, align: "right" }); }
+      });
+      if (!seq.holds[side].length) text("nothing yet", side === "L" ? x + 6 : x - 6, y + 16, { font: F("fsXs"), fill: T.ink3, align: side === "L" ? "left" : "right" });
+    }
+    text("holds", P, y + 16, { font: F("fsXs"), fill: T.ink3 });
+    y += nH * 24 + 10;
+  }
+  /* row positions for every event, so the figure keeps its full height */
+  const evs = seq.events, ys = []; let yy = y + 6;
+  /* an annotated row is as tall as its explanation */
+  const capLines = (e) => (v.captions && e.cap ? wrap(e.cap, CW - 16, F("fsXs")).length : 0);
+  const rowH = (e) => Math.max(ROW[e.t], capLines(e) * 14 + 10);
+  for (const e of evs) { ys.push(yy); yy += rowH(e) + (e.t === "phase" && v.phases ? 6 : 0); }
+  const bottom = yy + 6;
+  /* lifelines */
+  ctx.strokeStyle = T.axis; ctx.lineWidth = 1.5;
+  for (const x of [Lx, Sx]) { ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x, bottom); ctx.stroke(); }
+  /* how many events are shown: n counts the visible rows (phases are free) */
+  let shown = 0; const vis = evs.map((e) => (e.t === "phase" ? shown < n : ++shown <= n));
+  const lastVis = vis.lastIndexOf(true);
+  const curIdx = (() => { for (let i = lastVis; i >= 0; i--) if (evs[i].t !== "phase") return i; return -1; })();
+  /* the encrypted part */
+  const sw = evs.findIndex((e) => e.t === "switch");
+  if (sw >= 0 && vis[sw]) {
+    const top = ys[sw] + 14, end = ys[lastVis] + rowH(evs[lastVis]);
+    if (v.band === "shade") {
+      ctx.save(); ctx.globalAlpha = real ? 0.13 : 0; rect(Lx, top, Sx - Lx, Math.max(0, end - top), { fill: ROLE.session(), r: 0 }); ctx.restore();
+    } else {
+      ctx.strokeStyle = T.ink2; ctx.lineWidth = 1.2; const bx = Sx + 18;
+      ctx.beginPath(); ctx.moveTo(bx - 5, top); ctx.lineTo(bx, top); ctx.lineTo(bx, end); ctx.lineTo(bx - 5, end); ctx.stroke();
+      ctx.save(); ctx.translate(bx + 12, (top + end) / 2); ctx.rotate(Math.PI / 2); text("encrypted", 0, 0, { font: F("fsXs"), fill: T.ink2, align: "center" }); ctx.restore();
+    }
+  }
+  /* phases, in the left margin */
+  if (v.phases) {
+    evs.forEach((e, i) => {
+      if (e.t !== "phase" || !vis[i]) return;
+      let j = i + 1; while (j < evs.length && evs[j].t !== "phase") j++;
+      let k = j - 1; while (k > i && !vis[k]) k--;
+      if (k <= i) return;
+      const top = ys[i] + 4, end = ys[k] + rowH(evs[k]) - 4;
+      ctx.strokeStyle = T.ink3; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(ML - 6, top); ctx.lineTo(ML - 10, top); ctx.lineTo(ML - 10, end); ctx.lineTo(ML - 6, end); ctx.stroke();
+      wrap(e.label, ML - 24, F("fsXs", false, "600")).forEach((l, m) => text(l, ML - 16, top + 12 + m * 14, { font: F("fsXs", false, "600"), fill: T.ink2, align: "right" }));
+    });
+  }
+  /* the rows */
+  evs.forEach((e, i) => {
+    if (!vis[i] || e.t === "phase") return;
+    const ry = ys[i], now = i === curIdx, ink = now ? T.highlight : T.axis;
+    if (e.t === "msg") {
+      const xa = e.from === "L" ? Lx : Sx, xb = e.from === "L" ? Sx : Lx, ya = ry + 20, yb = ry + 40;
+      ctx.strokeStyle = ink; ctx.lineWidth = now ? 2 : 1.5;
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke();
+      const ang = Math.atan2(yb - ya, xb - xa);
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(xb, yb);
+      ctx.lineTo(xb - 10 * Math.cos(ang - 0.4), yb - 10 * Math.sin(ang - 0.4)); ctx.lineTo(xb - 10 * Math.cos(ang + 0.4), yb - 10 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill();
+      const lab = v.glyphs ? e.label : (e.plain ?? e.label);
+      const lf = F("fsXs", false, now ? "700" : "600");
+      if (v.glyphs) {
+        const list = [...(e.locked ? [box("session")] : []), ...e.chips];
+        const tx = mid, ty = ry + 14;
+        text(fit(lab, Sx - Lx - 20, lf), tx, ty, { font: lf, fill: T.ink1, align: "center" });
+        if (list.length) chips(list, mid, (ya + yb) / 2);
+      } else {
+        text(fit(lab, Sx - Lx - 20, lf), mid, ry + 22, { font: lf, fill: T.ink1, align: "center" });
+      }
+    } else if (e.t === "local") {
+      const sides = e.at === "both" ? ["L", "S"] : [e.at];
+      for (const side of sides) {
+        const lf = F("fsXs", false, now ? "700" : "");
+        const list = v.glyphs ? e.chips ?? [] : [];
+        const cw = list.length ? list.reduce((s, it) => s + gw(it) + 6, 0) : 0;
+        const label = e.label + (e.ok ? "  ✓" : "");
+        const w = Math.min((Sx - Lx) / (sides.length === 2 ? 2 : 1) - 16, tw(label, lf) + cw + 16);
+        const bx = side === "L" ? Lx + 6 : Sx - 6 - w, cy = ry + 17;
+        rect(bx, ry + 5, w, 24, { fill: T.surface2, stroke: now ? T.highlight : T.grid, lw: now ? 1.5 : 1, r: 6 });
+        let x = bx + 8;
+        if (list.length) { chips(list, x + (cw - 6) / 2, cy, false); x += cw; }
+        text(fit(e.label, bx + w - x - (e.ok ? 18 : 6), lf), x, cy + 4, { font: lf, fill: T.ink1 });
+        if (e.ok) text("✓", bx + w - 8, cy + 5, { font: F("fsSm", false, "700"), fill: T.granted, align: "right" });
+      }
+    } else if (e.t === "switch") {
+      const cy = ry + 15, lf = F("fsXs", false, "600");
+      ctx.strokeStyle = ROLE.session(); ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(Lx, cy); ctx.lineTo(Sx, cy); ctx.stroke(); ctx.setLineDash([]);
+      const lab = v.glyphs ? e.label : "switch to encrypted";
+      const w = tw(lab, lf) + (v.glyphs ? 40 : 16);
+      rect(mid - w / 2, cy - 10, w, 20, { fill: T.surface, stroke: ROLE.session(), lw: 1.5, r: 10 });
+      if (v.glyphs) glyph(key("session"), mid - w / 2 + 18, cy);
+      text(lab, mid - w / 2 + (v.glyphs ? 34 : 8), cy + 4, { font: lf, fill: T.ink1 });
+    }
+    /* the explanation beside the row */
+    if (v.captions && e.cap) {
+      const cx = W - P - CW + 14, cf = F("fsXs");
+      wrap(e.cap, CW - 16, cf).forEach((l, m) => text(l, cx, ry + 16 + m * 14, { font: cf, fill: now ? T.ink1 : T.ink3 }));
+    }
+  });
+  if (v.captions) { ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W - P - CW + 4, y); ctx.lineTo(W - P - CW + 4, bottom); ctx.stroke(); }
+  return bottom + P;
+}
+
+/* ---------------- the page ---------------- */
+const V = { seq: "login", n: 99 };
+const total = () => SEQ[V.seq].events.filter((e) => e.t !== "phase").length;
+function controls() {
+  const seg = $("seq"); seg.innerHTML = "";
+  for (const [k, l] of [["login", "The SSH login"], ["sign", "Digital signatures"]]) {
+    const b = document.createElement("button"); b.textContent = l; b.className = V.seq === k ? "on" : "";
+    b.onclick = () => { V.seq = k; V.n = 99; controls(); paintAll(); }; seg.appendChild(b);
+  }
+  $("where").textContent = V.n >= total() ? `all ${total()} rows` : `row ${V.n} of ${total()}`;
+}
+$("prev").onclick = () => { V.n = Math.max(0, Math.min(V.n, total()) - 1); controls(); paintAll(); };
+$("nextrow").onclick = () => { V.n = Math.min(total(), V.n >= total() ? 1 : V.n + 1); controls(); paintAll(); };
+$("all").onclick = () => { V.n = 99; controls(); paintAll(); };
+
+const cards = $("cards");
+for (const v of VARIANTS) {
+  const d = document.createElement("div"); d.className = "card";
+  d.innerHTML = `<h3>${v.title}</h3><p class="note">${v.text}</p><canvas></canvas>`;
+  cards.appendChild(d); v.canvas = d.querySelector("canvas");
+}
+function paintAll() {
+  T = readTokens();
+  for (const v of VARIANTS) {
+    const c = v.canvas; ctx = c.getContext("2d");
+    const W = c.clientWidth, dpr = devicePixelRatio || 1;
+    const H = ladder(false, W, SEQ[V.seq], v, V.n);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.height = `${H}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ladder(true, W, SEQ[V.seq], v, V.n);
+  }
+}
+const qs = new URLSearchParams(location.search);
+if (qs.get("seq") === "sign") V.seq = "sign";
+if (qs.has("n")) V.n = +qs.get("n");
+controls(); paintAll();
+addEventListener("resize", paintAll);
+</script>
+</body>
+</html>

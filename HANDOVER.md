@@ -110,8 +110,17 @@ session; move the old one to `docs/archive/` when it stops being current.
   fingerprint suite 140/140 match). Shipped on Kenneth's word ("ship it")
   with fourteen fingerprint states, twelve settled and two driven (Run
   caught as the skipped echo fades in, Next step as the test's status
-  fades in), identical across three runs. Next from 09: SSH key login, if
-  wanted.
+  fades in), identical across three runs.
+- **ssh (slot 20) built as a DRAFT 2026-12-28** from Linux notebook 09, on
+  "Yes, build it", after twelve rounds of mocks ending in
+  `_lab/ssh-lanes-mock.html` (catalogue § Slot 20 has the eleven calls).
+  `widgets/ssh/` (model.js, figure.js, main.js). `_lab/ssh-model.mjs` is now
+  a re-export of `ssh/model.js` so the old mocks still load.
+  `_lab/ssh-verify.mjs` (808 checks) is registered in `scripts/verify.mjs`.
+  Three new roles, `--c-laptop`, `--c-server`, `--c-session` (core change:
+  `tokens.css`, `env.js`); full fingerprint suite after, 154/154 match. Not committed. Next: Kenneth reviews it; on "ship it", add states
+  (settled per chapter plus a driven one caught mid-message and one
+  mid-card), three runs, baseline, mark shipped.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

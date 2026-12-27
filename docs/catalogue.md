@@ -34,6 +34,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-26 |
 | 18 | `strings` | String Operations: Prefixes, Suffixes and Patterns | Linux 08-2 · Scripting: Variables, Parameters and Operators | **shipped** 2026-12-27 |
 | 19 | `exitstatus` | Exit Status: Success, Failure, && and \|\| | Linux 08-3 and 08-5 · Scripting: Conditionals, Functions | **shipped** 2026-12-27 |
+| 20 | `ssh` | SSH Login: Encryption, Key Exchange and Signatures | Linux 09 · Tools: Connecting to Servers | draft 2026-12-28 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -1267,3 +1268,64 @@ recommendation (approved 2026-12-27):
   broken cell; typos "wiil" and "ndicates";
 - 08-5: `return` keeps only the last 8 bits (`return 300` gives 44), and
   count_files prints 1 when nothing matches, since `echo "" | wc -l` is 1.
+
+---
+
+## Slot 20 · `ssh` · SSH Login: Encryption, Key Exchange and Signatures
+
+**Notebook.** Linux 09 · Tools: Connecting to Servers, its key pairs,
+`ssh-keygen`, `ssh-copy-id`, `known_hosts` and `authorized_keys`.
+
+**Misconception.** A key login sends the private key, or the password, or
+works by the server encrypting a challenge with your public key for you to
+decrypt. In current SSH (SSH-2, OpenSSH 9.6) the key pairs only sign. A key
+exchange makes a session key that both sides compute and neither sends; the
+server signs the exchange with its host key, which the laptop checks
+against the key saved in `known_hosts`; you sign the same exchange with your
+private key, and the server checks that against the public key listed in
+`authorized_keys`. Nothing secret crosses the network, and everything after
+the key exchange is encrypted with the session key.
+
+**What the student does.** Picks one of four chapters, each answering the
+question the one before leaves open (symmetric encryption, key exchange,
+digital signatures, the SSH login), and steps through it one row at a time.
+Three lanes: your laptop, the network ("anyone can listen") and the server.
+Each machine's actions are cards in its own lane and play as they happen
+(copies of the inputs slide into the output's place; a check's ✓ appears
+after); a message starts in the sender's lane and lands in the receiver's.
+What each side holds at the start is drawn at the top with where it lives.
+The sentence for each row sits beside it.
+
+**Source.** `ssh/model.js`: `login()` is one login as OpenSSH 9.6 does it,
+and its steps and terminal lines are asserted in `_lab/ssh-verify.mjs`
+(808 checks) against a real ssh and sshd in WSL (`_lab/ssh-openssh.mjs`,
+`_lab/ssh-reference.json`), for 21 settings. The login chapter's rows name
+`login()`'s steps and are checked to follow them in order; no message in
+any chapter carries a private key or a secret; in the login, every message
+after the switch is encrypted and none before it.
+
+**Design**, from `_lab/ssh-lanes-mock.html` after twelve rounds (approved
+2026-12-28; the mock's calls table is the record):
+1. four chapters for current SSH; public-key encryption left out, since
+   SSH-2 never uses it;
+2. swimlanes rather than lifelines;
+3. key pairs already exist; no step makes them;
+4. the key exchange is conceptual (secret, half, combine), with no
+   arithmetic and no paint mixing;
+5. a message's glyphs start in the sender's lane and land in the
+   receiver's; an encrypted message shows the box crossing in the middle;
+6. encrypting, signing and checking are cards, played as they happen; the
+   switch row says once that everything after is encrypted;
+7. the legend lists only the glyphs the chapter uses;
+8. no "anyone listening" rows (Kenneth will explain it separately);
+9. keys: colour says whose, a letter (L or S) backs it up, filled is
+   private and outlined public (style D of `_lab/ssh-keyglyph-mock.html`);
+   secrets and halves follow the same rule;
+10. three new roles, `--c-laptop`, `--c-server`, `--c-session`;
+11. user authentication signs the two halves, which are new each
+    connection and so serve as the challenge.
+
+**Note on the notebook**, for its author: it describes the SSH-1 method,
+where the server encrypts a challenge with your public key and you decrypt
+it. SSH-2 signs instead, which is what the widget draws.
+

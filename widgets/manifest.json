@@ -267,6 +267,20 @@
       ],
       "arc": 19,
       "status": "shipped"
+    },
+    {
+      "slug": "ssh",
+      "title": "SSH Login: Encryption, Key Exchange and Signatures",
+      "blurb": "How ssh makes a session key over an open network, checks the server's key, and logs in by signing with a private key.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "remote access",
+        "SSH",
+        "cryptography"
+      ],
+      "arc": 20,
+      "status": "draft"
     }
   ]
 }

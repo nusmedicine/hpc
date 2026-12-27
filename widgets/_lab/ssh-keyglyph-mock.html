@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · ssh — telling the keys apart</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 940px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .list { display: grid; gap: 3px; }
+  .list button { font: inherit; font-size: var(--fs-sm); text-align: left; padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .list button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .list button span { color: var(--ink-3); margin-right: 6px; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--grid); margin: 0 0 -1px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: var(--fs-sm); padding: 7px 12px; border: 1px solid transparent; border-bottom: none; background: none; color: var(--ink-2); border-radius: var(--radius) var(--radius) 0 0; cursor: pointer; }
+  .tabs button.on { border-color: var(--grid); background: var(--surface-1); color: var(--ink-1); font-weight: 600; }
+  .tabs button span { color: var(--ink-3); margin-right: 5px; font-weight: normal; }
+  .pager { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+  .pager .where { font-size: var(--fs-sm); text-align: center; }
+  .pager .where small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
+  .list button small { display: block; color: var(--ink-3); font-size: var(--fs-xs); margin-left: 16px; }
+  .navpick { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle; }
+  .navpick button { font: inherit; font-size: var(--fs-xs); padding: 3px 10px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .navpick button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+  .seg { display: grid; grid-template-columns: 1fr; gap: 3px; }
+  .seg button { font: inherit; font-size: var(--fs-xs); text-align: left; padding: 5px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>ssh · telling the four keys apart (slot 20) · round 12</h1>
+  <p class="note">Four keys appear in the login: your private and public key, and the server's private and public key. Until now
+    colour said <b>public or private</b> and a mark the size of a full stop in the key's ring said <b>whose</b>, ● yours and ◆ the
+    server's. At the size the figure draws them the mark is nearly invisible, so the two public keys look the same, and so do the two
+    private keys. Below, the same glyphs and two cards from the login, drawn at the size the widget uses, in four ways.</p>
+  <canvas id="fig" style="width:100%;display:block"></canvas>
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>variation</th><th>whose</th><th>public or private</th><th>for</th><th>against</th></tr>
+    <tr><td>A</td><td>Now</td><td>a tiny ● or ◆ in the ring</td><td>colour: blue public, red private</td><td>nothing new</td><td>"whose" is unreadable at this size, and whose key it is decides which signature it can check</td></tr>
+    <tr><td>B</td><td>Letter in the ring</td><td>a bold L (laptop) or S (server) in a larger ring, the same letter on the signature</td><td>colour, as now</td><td>keeps the colours already taught; the letters match the lane headings</td><td>a letter has to be read, not just seen</td></tr>
+    <tr><td>C</td><td>Colour is the owner</td><td>colour: one hue for your pair, another for the server's; the signature takes its pair's hue</td><td>a private key has a solid ring, a public key a hollow one</td><td>pairs are seen at a glance, which is what "only the same pair's public key accepts" needs; solid for the one you keep, hollow for the one you hand out</td><td>public versus private now rides on fill, a weaker cue than colour</td></tr>
+    <tr><td>D</td><td>C plus the letter</td><td>colour and the letter</td><td>solid or hollow ring</td><td>two cues for whose (also works in greyscale and for colour-blind readers), one clear cue for which</td><td>the busiest glyph</td></tr>
+  </table>
+  <p class="note">The session key keeps its own colour in every variation: it belongs to neither pair.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+const canvas = document.getElementById("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+/* stand-ins: type colours as in the lanes mock; owner colours for C and D */
+const C = { public: () => T.local, private: () => T.stderr, session: () => T.prior, you: () => T.local, srv: () => T.series[4] };  // server: magenta, clear of the session key's amber
+const F = (size = "fsSm", w = "") => `${w} ${T[size]} ${T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function rect(x, y, w, h, { fill, stroke, lw = 1, r = 4, dash } = {}) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); } }
+function emblem(pair, x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); if (pair === "srv") { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r, y); ctx.closePath(); } else ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+const LET = { you: "L", srv: "S" };
+
+/* one key in variation v: role public|private|session, pair you|srv */
+function keyG(v, role, pair, x, y) {
+  const owner = v === "C" || v === "D";
+  const col = role === "session" ? C.session() : owner ? C[pair]() : C[role]();
+  const big = v === "B" || v === "D", R = big ? 8.5 : 7, bx = x - (big ? 8 : 6);
+  ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = 3;
+  const solid = owner && role === "private";
+  ctx.beginPath(); ctx.arc(bx, y, R, 0, 7);
+  if (solid) { ctx.fillStyle = col; ctx.fill(); } else ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx + R, y); ctx.lineTo(x + 16, y); ctx.moveTo(x + 11, y); ctx.lineTo(x + 11, y + 5); ctx.moveTo(x + 15, y); ctx.lineTo(x + 15, y + 4); ctx.stroke();
+  if (role === "session") return;
+  if (v === "A") emblem(pair, bx, y, 3.2, T.ink1);
+  if (big) text(LET[pair], bx, y + 4.5, { font: F("fsXs", "800"), fill: solid ? T.surface : T.ink1, align: "center" });
+}
+function sigG(v, pair, x, y) {
+  const owner = v === "C" || v === "D", col = owner ? C[pair]() : C.private();
+  rect(x - 11, y - 11, 22, 22, { fill: T.surface, stroke: col, lw: 2, r: 11 });
+  ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+  ctx.moveTo(x - 6, y + 2); ctx.bezierCurveTo(x - 3, y - 7, x - 1, y + 7, x + 1, y - 1); ctx.bezierCurveTo(x + 3, y - 6, x + 4, y + 4, x + 7, y - 2); ctx.stroke();
+  if (v === "A") { ctx.beginPath(); ctx.arc(x + 10, y + 9, 5, 0, 7); ctx.fillStyle = T.surface; ctx.fill(); emblem(pair, x + 10, y + 9, 3, T.ink1); }
+  if (v === "B" || v === "D") { ctx.beginPath(); ctx.arc(x + 11, y + 10, 7, 0, 7); ctx.fillStyle = owner ? C[pair]() : T.ink2; ctx.fill(); text(LET[pair], x + 11, y + 14, { font: F("fsXs", "800"), fill: T.surface, align: "center" }); }
+}
+function numG(val, secret, x, y) {
+  const col = secret ? C.private() : C.public(), w = 22;
+  rect(x - w / 2, y - 9, w, 18, { fill: T.surface, stroke: T.ink2, lw: 1.6, r: 4, dash: secret ? [3, 2] : null });
+  text(val, x, y + 4, { font: F("fsXs", "700"), fill: T.ink1, align: "center" });
+}
+const W0 = (it) => it[0] === "key" ? (it[3] ? 36 : 32) : it[0] === "sig" ? 30 : it[0] === "arrow" ? 16 : 24;
+function draw(v, it, x, y) {
+  if (it[0] === "key") keyG(v, it[1], it[2], x, y);
+  else if (it[0] === "sig") sigG(v, it[1], x, y);
+  else if (it[0] === "num") numG(it[1], it[2], x, y);
+  else if (it[0] === "arrow") text("\u2192", x, y + 5, { font: F("fsSm", "700"), fill: T.ink2, align: "center" });
+}
+function row(v, list, x, y) { for (const it of list) { const w = W0(it) + (v === "B" || v === "D" ? 4 : 0); draw(v, it, x + w / 2, y); x += w + 8; } return x; }
+function card(v, list, label, x, y, w, ok) {
+  rect(x, y, w, 40, { fill: T.surface, stroke: T.grid, r: 6 });
+  const e = row(v, list, x + 12, y + 20);
+  text(label, e + 2, y + 24, { font: F("fsXs", "700"), fill: T.ink1 });
+  if (ok) text("\u2713", x + w - 10, y + 25, { font: F("fsSm", "700"), fill: T.granted, align: "right" });
+}
+function paint() {
+  T = readTokens();
+  const Wd = canvas.clientWidth, dpr = devicePixelRatio || 1, rowH = 150, H = 40 + 4 * rowH;
+  canvas.width = Wd * dpr; canvas.height = H * dpr; canvas.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, Wd, H);
+  const cols = [["your private", ["key", "private", "you"]], ["your public", ["key", "public", "you"]], ["server private", ["key", "private", "srv"]],
+    ["server public", ["key", "public", "srv"]], ["your signature", ["sig", "you"]], ["server signature", ["sig", "srv"]], ["session key", ["key", "session"]]];
+  const names = { A: "A · now", B: "B · letter in the ring", C: "C · colour is the owner", D: "D · C plus the letter" };
+  ["A", "B", "C", "D"].forEach((v, i) => {
+    const y = 20 + i * rowH;
+    rect(0, y - 6, Wd, rowH - 12, { fill: T.surface2, r: 8 });
+    text(names[v], 14, y + 16, { font: F("fsSm", "700") });
+    cols.forEach(([lab, it], j) => {
+      const x = 40 + j * Math.min(120, (Wd - 80) / 7);
+      draw(v, it, x + 20, y + 48);
+      text(lab, x + 20, y + 76, { font: F("fsXs"), fill: T.ink2, align: "center" });
+    });
+    const cw = Math.min(330, (Wd - 50) / 2);
+    card(v, [["num", "A", false], ["num", "B", false], ["key", "private", "you"], ["arrow"], ["sig", "you"]], "sign the halves", 14, y + 90, cw);
+    card(v, [["sig", "srv"], ["key", "public", "srv"]], "check with known_hosts key", 28 + cw, y + 90, cw, true);
+  });
+}
+paint(); addEventListener("resize", paint);
+</script>
+</body>
+</html>

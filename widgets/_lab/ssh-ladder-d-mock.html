@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · ssh — annotated sequence diagram</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 940px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .list { display: grid; gap: 3px; }
+  .list button { font: inherit; font-size: var(--fs-sm); text-align: left; padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .list button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .list button span { color: var(--ink-3); margin-right: 6px; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--grid); margin: 0 0 -1px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: var(--fs-sm); padding: 7px 12px; border: 1px solid transparent; border-bottom: none; background: none; color: var(--ink-2); border-radius: var(--radius) var(--radius) 0 0; cursor: pointer; }
+  .tabs button.on { border-color: var(--grid); background: var(--surface-1); color: var(--ink-1); font-weight: 600; }
+  .tabs button span { color: var(--ink-3); margin-right: 5px; font-weight: normal; }
+  .pager { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+  .pager .where { font-size: var(--fs-sm); text-align: center; }
+  .pager .where small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
+  .list button small { display: block; color: var(--ink-3); font-size: var(--fs-xs); margin-left: 16px; }
+  .navpick { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle; }
+  .navpick button { font: inherit; font-size: var(--fs-xs); padding: 3px 10px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .navpick button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .act:disabled { opacity: 0.45; cursor: default; }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>ssh · annotated sequence diagram (slot 20, Linux notebook 09) · round 6</h1>
+  <p class="note">Variation D from <a href="ssh-ladder-mock.html">round 5</a>, with horizontal arrows, at full width and for all five
+    concepts. Two lifelines, your laptop and the server; one row per press of <b>Next step</b>, each with its explanation beside
+    it on the right. The first row says what each side starts with. Each concept closes with a row saying what anyone listening
+    saw and what it can do with it.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lbl">Concept</span>
+        <div class="list" id="concepts"></div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="run">Play</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommended</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>The figure</td><td>an annotated sequence diagram: two lifelines, time running down, horizontal arrows for messages, boxes on a lifeline for what one side does alone, and the explanation for each row beside it in a right-hand column</td><td>the stage (round 3), the timeline (round 4), variations A to C (round 5)</td></tr>
+    <tr><td>2</td><td>Concepts</td><td>symmetric encryption, public-key encryption, digital signatures, key exchange, the SSH login, as a list in the rail labelled "Concept"</td><td>drop public-key encryption (SSH does not use it)</td></tr>
+    <tr><td>3</td><td>What crosses</td><td>each arrow carries its contents as glyphs: keys with their pair marks (◆ the server's, ● yours), padlocks, signatures, numbers; a message sent after the switch carries a padlock in the session-key colour and sits in a shaded band</td><td>words only (variation A)</td></tr>
+    <tr><td>4</td><td>Motion</td><td>Next step adds one row: the arrow draws across with its contents riding it to the middle, and the row and its explanation are in the highlight colour until the next press. The figure is full height from the start, so nothing below moves</td><td>all rows at once</td></tr>
+    <tr><td>5</td><td>Anyone listening</td><td>not drawn as a third lifeline; every arrow is what it sees. Each concept's last row says what it saw and what that lets it do, marked from your point of view: ✗ (red) when it can read your data, ✓ (green) when it cannot</td><td>a third lifeline down the middle</td></tr>
+    <tr><td>6</td><td>The SSH login</td><td>12 rows following the order captured from a real OpenSSH server (asserted on load against the model). The opening version and algorithm exchange is left out</td><td></td></tr>
+    <tr><td>7</td><td>Colours</td><td>three roles, public, private and session key (stand-ins: <code>--c-local</code>, <code>--c-stderr</code>, <code>--c-prior</code>); a secret number has a dashed outline</td><td></td></tr>
+    <tr><td>8</td><td>Title</td><td>"SSH: Symmetric Keys, Key Pairs and Key Exchange"</td><td>"Public and Private Keys: How SSH Logs You In"</td></tr>
+  </table>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "./ssh-model.mjs";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+/* stand-ins for the new roles */
+const ROLE = { public: () => T.local, private: () => T.stderr, session: () => T.prior };
+
+const key = (role, pair) => ({ kind: "key", role, pair });
+const sig = (pair) => ({ kind: "sig", pair });
+const chal = () => ({ kind: "chal" });
+const num = (value, role) => ({ kind: "num", value, role });
+const lock = (role, pair) => ({ kind: "lock", role, pair });
+const data = (leak = false) => ({ kind: "data", leak });
+
+/* ---------------- the five concepts, each a ladder ----------------
+   holds  what each side has before the first row
+   msg    a horizontal arrow from one side to the other, carrying chips
+   local  something one side does without sending anything (at: L, S or both;
+          labelS/chipsS when the server's half of a "both" row differs)
+   switch from here on everything is locked with the session key
+   listen the closing row: what anyone listening saw, and what it can do
+   cap    the explanation beside the row */
+const CONCEPTS = [
+  {
+    term: "Symmetric encryption",
+    gloss: "One key both locks and unlocks.",
+    holds: { L: [[data(), "your data"], [key("session"), "shared key"]], S: [] },
+    intro: "The laptop has data to send and a key to lock it with. The server has nothing yet.",
+    events: [
+      { t: "msg", from: "L", label: "a copy of the shared key", chips: [key("session")], cap: "The server needs the same key to unlock anything the laptop locks." },
+      { t: "local", at: "L", label: "lock the data with the key", chips: [key("session"), lock("session")], cap: "Locked, the data is scrambled bytes." },
+      { t: "msg", from: "L", label: "locked data", chips: [lock("session")], cap: "The locked data crosses the network." },
+      { t: "local", at: "S", label: "unlock with its copy of the key", chips: [key("session"), data()], cap: "The same key that locked it unlocks it." },
+      { t: "listen", chips: [key("session"), lock("session")], result: "unlocks the data too", ok: false, cap: "Anyone listening saw both arrows, the key included. A shared key is only as secret as the way it reached the other side." },
+    ],
+  },
+  {
+    term: "Public-key encryption",
+    gloss: "A key pair: two keys made together. What the public key locks, only the private key of the same pair opens.",
+    holds: { L: [[key("session"), "shared key, to send"]], S: [] },
+    intro: "The laptop wants to get its shared key to the server without anyone listening learning it.",
+    events: [
+      { t: "local", at: "S", label: "pick a private key at random", chips: [key("private", "srv")], cap: "It never leaves the server." },
+      { t: "local", at: "S", label: "compute the public key from it", chips: [key("public", "srv")], cap: "The two belong together as a key pair, and both carry its mark, ◆. Working back from the public key to the private key is impractical." },
+      { t: "msg", from: "S", label: "server's public key", chips: [key("public", "srv")], cap: "Anyone may see it; that is what public means." },
+      { t: "local", at: "L", label: "lock the shared key with it", chips: [key("public", "srv"), lock("public", "srv")], cap: "The padlock carries the mark ◆: only the private key of the ◆ pair opens it." },
+      { t: "msg", from: "L", label: "locked shared key", chips: [lock("public", "srv")], cap: "The locked key crosses the network." },
+      { t: "local", at: "S", label: "unlock with the private key", chips: [key("private", "srv"), key("session")], ok: true, cap: "Both sides now have the shared key." },
+      { t: "listen", chips: [key("public", "srv"), lock("public", "srv")], result: "cannot unlock it", ok: true, cap: "Anyone listening has the public key and the locked key, but a public key only locks." },
+    ],
+  },
+  {
+    term: "Digital signatures",
+    gloss: "What the private key signs, only the public key of the same pair checks.",
+    holds: { L: [[key("private", "you"), "your private key · id_rsa"], [key("public", "you"), "your public key · id_rsa.pub"]], S: [] },
+    intro: "ssh-keygen made you a key pair the same way: a private key at random and a public key computed from it. Your pair's mark is ●.",
+    events: [
+      { t: "msg", from: "L", label: "your public key (once, at set-up)", chips: [key("public", "you")], cap: "ssh-copy-id saves it in the server's authorized_keys." },
+      { t: "local", at: "S", label: "make a random challenge", chips: [chal()], cap: "New for every login." },
+      { t: "msg", from: "S", label: "challenge 7f3a9c", chips: [chal()] },
+      { t: "local", at: "L", label: "sign it with your private key", chips: [key("private", "you"), sig("you")], cap: "Only the ● private key can make this signature." },
+      { t: "msg", from: "L", label: "signature", chips: [sig("you")], cap: "The private key itself never leaves the laptop." },
+      { t: "local", at: "S", label: "check it with your public key", chips: [key("public", "you")], ok: true, cap: "It matches, so whoever answered holds your private key." },
+      { t: "listen", chips: [key("public", "you"), chal(), sig("you")], result: "cannot sign a new challenge", ok: true, cap: "The next login brings a new challenge. The old signature does not fit it, and a public key cannot make a new one." },
+    ],
+  },
+  {
+    term: "Key exchange",
+    gloss: "Both sides compute the same key, and it is never sent.",
+    holds: { L: [[num("5, 23", "public"), "public numbers"], [num("6", "private"), "secret number"]], S: [[num("15", "private"), "secret number"]] },
+    intro: "Each side picks a secret number. mod 23 means the remainder after dividing by 23.",
+    events: [
+      { t: "msg", from: "L", label: "public numbers", chips: [num("5, 23", "public")], cap: "Chosen in the open." },
+      { t: "local", at: "both", label: "5⁶ mod 23 = 8", chips: [num("8", "public")], labelS: "5¹⁵ mod 23 = 19", chipsS: [num("19", "public")], cap: "Each side raises 5 to its secret number. The result is a half it can send; the secret stays behind." },
+      { t: "msg", from: "L", label: "laptop's half", chips: [num("8", "public")] },
+      { t: "msg", from: "S", label: "server's half", chips: [num("19", "public")] },
+      { t: "local", at: "both", label: "19⁶ mod 23 = 2", chips: [num("2", "session")], labelS: "8¹⁵ mod 23 = 2", chipsS: [num("2", "session")], cap: "Each raises the half it received to its own secret number. Both get 2; neither sent it." },
+      { t: "local", at: "both", label: "make the session key", chips: [key("session")], cap: "The shared number becomes the session key." },
+      { t: "listen", chips: [num("5, 23", "public"), num("8", "public"), num("19", "public")], result: "cannot find a secret", ok: true, cap: "With numbers this small, trying each power of 5 until one gives 8 finds the secret 6. SSH uses numbers about 77 digits long: far too many to try." },
+    ],
+  },
+  {
+    term: "The SSH login",
+    gloss: "A key exchange, a signature from each side, and everything after locked with the session key.",
+    holds: { L: [[key("private", "you"), "your private key · id_rsa"], [key("public", "srv"), "server's public key · known_hosts"]],
+      S: [[key("private", "srv"), "server's private key · host key"], [key("public", "you"), "your public key · authorized_keys"]] },
+    intro: "You type ssh user@server. Each side holds its own private key and the other side's public key: ● is your pair, ◆ the server's.",
+    events: [
+      { t: "msg", from: "L", label: "laptop's half", chips: [num("8", "public")], model: ["kex-out"], cap: "Key exchange: a half made from a secret number." },
+      { t: "msg", from: "S", label: "server's half, public key, signature", chips: [num("19", "public"), key("public", "srv"), sig("srv")], model: ["kex-in"], cap: "The server signs the exchange with its private key ◆." },
+      { t: "local", at: "both", label: "compute the session key", chips: [key("session")], cap: "The same key on both sides, never sent." },
+      { t: "local", at: "L", label: "check with known_hosts", chips: [key("public", "srv")], ok: true, model: ["host"], cap: "The ◆ public key checks the signature: this is the right server." },
+      { t: "switch", label: "locked with the session key from here on", model: ["encrypt"], cap: "Everything after this line crosses locked." },
+      { t: "msg", from: "L", label: "your public key", chips: [key("public", "you")], locked: true, model: ["offer"], cap: "Which key you will sign with." },
+      { t: "local", at: "S", label: "found in authorized_keys", ok: true, model: ["lookup"] },
+      { t: "msg", from: "S", label: "key accepted", chips: [], locked: true, model: ["key-ok"] },
+      { t: "msg", from: "L", label: "your signature", chips: [sig("you")], locked: true, model: ["sign"], cap: "Made with your private key ●, which never leaves the laptop." },
+      { t: "local", at: "S", label: "check with your public key", chips: [key("public", "you")], ok: true, model: ["verify"], cap: "The ● public key checks the signature: it is you." },
+      { t: "msg", from: "S", label: "logged in: a shell starts", chips: [], locked: true, model: ["in"], cap: "Everything you type and see from now on, locked." },
+      { t: "listen", chips: [num("8", "public"), num("19", "public"), sig("srv"), lock("session")], result: "no private key, no session key", ok: true, cap: "Never sent: either private key, or the session key." },
+    ],
+  },
+];
+
+/* the login must follow the checked order */
+{
+  const ids = M.login({ host: "known", setup: "copied", phrase: false, writable: false }).steps.map((s) => s.id);
+  const grouped = CONCEPTS[4].events.flatMap((e) => e.model ?? []);
+  if (JSON.stringify(ids) !== JSON.stringify(grouped)) console.error("the login does not match the model", ids, grouped);
+}
+{
+  const mp = (b, e, m) => { let r = 1; for (let i = 0; i < e; i++) r = (r * b) % m; return r; };
+  if (!(mp(5, 6, 23) === 8 && mp(5, 15, 23) === 19 && mp(19, 6, 23) === 2 && mp(8, 15, 23) === 2)) console.error("key exchange numbers are wrong");
+}
+
+/* ---------------- drawing helpers ---------------- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function fit(s, maxW, font) { if (!s) return ""; if (tw(s, font) <= maxW) return s; while (s.length > 1 && tw(s + "…", font) > maxW) s = s.slice(0, -1); return s + "…"; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 4 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function emblem(pair, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  if (pair === "srv") { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r, y); ctx.closePath(); }
+  else ctx.arc(x, y, r, 0, 7);
+  ctx.fill();
+}
+function glyph(it, x, y) {
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (it.kind === "key") {
+    const c = ROLE[it.role]();
+    ctx.strokeStyle = c; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x - 6, y, 7, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 1, y); ctx.lineTo(x + 15, y); ctx.moveTo(x + 10, y); ctx.lineTo(x + 10, y + 5); ctx.moveTo(x + 14, y); ctx.lineTo(x + 14, y + 4); ctx.stroke();
+    if (it.pair) emblem(it.pair, x - 6, y, 3.2, T.ink1);
+  } else if (it.kind === "lock") {
+    const c = ROLE[it.role]();
+    ctx.strokeStyle = c; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y - 3, 4.5, Math.PI, 0); ctx.stroke();
+    rect(x - 7, y - 3, 14, 11, { fill: c, r: 2 });
+    if (it.pair) emblem(it.pair, x, y + 2.5, 2.6, T.surface);
+  } else if (it.kind === "data") {
+    const c = it.leak ? T.denied : T.ink2;
+    rect(x - 8, y - 10, 16, 20, { fill: T.surface, stroke: c, lw: 1.2, r: 2 });
+    ctx.strokeStyle = T.ink3; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - 4, y - 5 + i * 4); ctx.lineTo(x + 4, y - 5 + i * 4); ctx.stroke(); }
+  } else if (it.kind === "sig") {
+    const c = ROLE.private();
+    rect(x - 10, y - 10, 20, 20, { fill: T.surface, stroke: c, lw: 2, r: 10 });
+    ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(x - 6, y + 2); ctx.bezierCurveTo(x - 3, y - 7, x - 1, y + 7, x + 1, y - 1); ctx.bezierCurveTo(x + 3, y - 6, x + 4, y + 4, x + 7, y - 2); ctx.stroke();
+    if (it.pair) { ctx.beginPath(); ctx.arc(x + 9, y + 8, 5, 0, 7); ctx.fillStyle = T.surface; ctx.fill(); emblem(it.pair, x + 9, y + 8, 3, T.ink1); }
+  } else if (it.kind === "chal") {
+    rect(x - 12, y - 8, 24, 16, { fill: T.surface, stroke: T.ink2, lw: 1.2, r: 3 });
+    text("?", x, y + 4.5, { font: F("fsXs", true, "700"), fill: T.ink2, align: "center" });
+  } else if (it.kind === "num") {
+    const c = ROLE[it.role](), f = F("fsXs", true, "700"), w = Math.max(22, tw(it.value, f) + 10);
+    rect(x - w / 2, y - 9, w, 18, { fill: T.surface, stroke: c, lw: 2, r: 4, dash: it.role === "private" ? [3, 2] : null });
+    text(it.value, x, y + 4, { font: f, fill: c, align: "center" });
+  }
+}
+const gw = (it) => (it.kind === "num" ? Math.max(22, tw(it.value, F("fsXs", true, "700")) + 10) : it.kind === "key" ? 32 : it.kind === "lock" ? 16 : it.kind === "data" ? 18 : 24);
+/* a row of chips centred on cx (or starting at x when left is true); returns the width */
+function chips(list, cx, cy, { bg = true, left = false } = {}) {
+  const ws = list.map(gw), total = ws.reduce((s, w) => s + w, 0) + 6 * Math.max(0, list.length - 1);
+  const x0 = left ? cx : cx - total / 2;
+  if (bg && list.length) rect(x0 - 5, cy - 12, total + 10, 24, { fill: T.surface, r: 6 });
+  let x = x0;
+  list.forEach((it, i) => { glyph(it, x + ws[i] / 2 + (it.kind === "key" ? -1 : 0), cy); x += ws[i] + 6; });
+  return total;
+}
+
+/* ---------------- the clock ---------------- */
+const V = { c: 0, k: 0, t: 1, playing: false, mode: "step" };
+const STEP = 700, PAUSE = 500;
+const nRows = () => CONCEPTS[V.c].events.length;
+function rail() {
+  const el = $("concepts"); el.innerHTML = "";
+  CONCEPTS.forEach((c, i) => {
+    const b = document.createElement("button"); b.innerHTML = `<span>${i + 1}</span>${c.term}`; b.className = V.c === i ? "on" : "";
+    b.onclick = () => { V.c = i; V.k = 0; V.t = 1; V.playing = false; rail(); paint(); }; el.appendChild(b);
+  });
+  $("next").disabled = V.k >= nRows();
+}
+$("next").onclick = () => { if (V.k >= nRows()) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (V.k >= nRows()) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 1; V.playing = false; rail(); paint(); };
+let last = 0, hold = 0;
+function play() { rail(); if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  const dt = Math.min(64, now - last); last = now;
+  if (V.t < 1) V.t = Math.min(1, V.t + dt / STEP);
+  else if (V.mode === "run" && V.k < nRows()) { hold += dt; if (hold > PAUSE) { hold = 0; V.k += 1; V.t = 0; rail(); } }
+  else V.playing = false;
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+
+/* ---------------- the ladder ---------------- */
+const ROW = { msg: 46, local: 34, switch: 30, listen: 40 };
+function paint() {
+  T = readTokens();
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(false, W);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(true, W);
+}
+function draw(real, W) {
+  const A = (a) => { ctx.globalAlpha = real ? a : 0; };
+  A(1); ctx.clearRect(0, 0, W, 6000);
+  const c = CONCEPTS[V.c], evs = c.events, k = V.k, t = k > 0 ? V.t : 1, settled = t >= 1;
+  const P = 14, CW = Math.round(W * 0.32), x1 = W - P - CW - 10;
+  const Lx = P + 40, Sx = x1 - 40, mid = (Lx + Sx) / 2;
+  const cf = F("fsXs"), capW = CW - 14;
+  let y = P;
+
+  text(c.term, P, y + 14, { font: F("fsMd", false, "700") });
+  text(`row ${k} of ${evs.length}`, W - P, y + 14, { font: F("fsXs"), fill: T.ink3, align: "right" });
+  const gl = wrap(c.gloss, W - 2 * P, F("fsSm"));
+  gl.forEach((l, j) => text(l, P, y + 34 + j * 18, { font: F("fsSm"), fill: T.ink2 }));
+  y += 34 + gl.length * 18 + 8;
+
+  /* heads */
+  for (const [x, name] of [[Lx, "Your laptop"], [Sx, "Server"]]) {
+    const w = tw(name, F("fsSm", false, "600")) + 18;
+    rect(x - w / 2, y, w, 26, { fill: T.surface2, stroke: T.grid, r: 6 });
+    text(name, x, y + 17, { font: F("fsSm", false, "600"), align: "center" });
+  }
+  y += 34;
+  const top = y;
+  const capX = W - P - CW + 4;
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+
+  /* row 0: what each side starts with, and the intro beside it */
+  const nH = Math.max(c.holds.L.length, c.holds.S.length, 1);
+  const introL = wrap(c.intro, capW, cf);
+  const h0 = Math.max(nH * 26 + 6, introL.length * 15 + 8);
+  for (const [side, x] of [["L", Lx], ["S", Sx]]) {
+    const list = c.holds[side];
+    list.forEach(([it, lab], j) => {
+      const yy = y + j * 26 + 14, w = gw(it);
+      if (side === "L") { chips([it], x + 8, yy, { left: true }); text(fit(lab, mid - x - w - 20, F("fsXs")), x + 16 + w, yy + 4, { font: F("fsXs"), fill: T.ink2 }); }
+      else { chips([it], x - 8 - w, yy, { left: true }); text(fit(lab, x - mid - w - 20, F("fsXs")), x - 16 - w, yy + 4, { font: F("fsXs"), fill: T.ink2, align: "right" }); }
+    });
+    if (!list.length) text("nothing yet", side === "L" ? x + 8 : x - 8, y + 18, { font: F("fsXs"), fill: T.ink3, align: side === "L" ? "left" : "right" });
+  }
+  introL.forEach((l, j) => text(l, capX + 10, y + 14 + j * 15, { font: cf, fill: k === 0 ? T.ink1 : T.ink3 }));
+  y += h0;
+  ctx.strokeStyle = T.grid; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(P, y + 2); ctx.lineTo(W - P, y + 2); ctx.stroke(); ctx.setLineDash([]);
+  y += 8;
+
+  /* every row's place, so the figure keeps its full height from the start */
+  const rowH = (e) => Math.max(ROW[e.t], (e.cap ? wrap(e.cap, capW, cf).length : 0) * 15 + 10);
+  const ys = []; let yy = y;
+  for (const e of evs) { ys.push(yy); yy += rowH(e); }
+  const bottom = yy + 4;
+
+  /* lifelines and the explanation column's rule */
+  ctx.strokeStyle = T.axis; ctx.lineWidth = 1.5;
+  for (const x of [Lx, Sx]) { ctx.beginPath(); ctx.moveTo(x, top - 8); ctx.lineTo(x, bottom); ctx.stroke(); }
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(capX, top - 8); ctx.lineTo(capX, bottom); ctx.stroke();
+
+  /* the locked part */
+  const sw = evs.findIndex((e) => e.t === "switch");
+  if (sw >= 0 && k > sw) {
+    const lastRow = Math.min(k, evs.length) - 1, a = ys[sw] + 15, b = ys[lastRow] + rowH(evs[lastRow]);
+    ctx.save(); A(0.13); rect(Lx, a, Sx - Lx, Math.max(0, b - a), { fill: ROLE.session(), r: 0 }); ctx.restore(); A(1);
+  }
+
+  evs.forEach((e, i) => {
+    if (i >= k) return;
+    const ry = ys[i], now = i === k - 1, p = now ? t : 1, ink = now ? T.highlight : T.axis;
+    A(now ? clamp(p * 2) : 1);
+    if (e.t === "msg") {
+      /* a horizontal arrow; the chips ride it to the middle */
+      const xa = e.from === "L" ? Lx : Sx, xb = e.from === "L" ? Sx : Lx, cy = ry + 30, dir = Math.sign(xb - xa);
+      const reach = lerp(xa, xb, ease(clamp(p / 0.8)));
+      ctx.strokeStyle = ink; ctx.lineWidth = now ? 2 : 1.5;
+      ctx.beginPath(); ctx.moveTo(xa, cy); ctx.lineTo(reach, cy); ctx.stroke();
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(reach, cy); ctx.lineTo(reach - dir * 10, cy - 5); ctx.lineTo(reach - dir * 10, cy + 5); ctx.closePath(); ctx.fill();
+      const lf = F("fsXs", false, now ? "700" : "600");
+      text(fit(e.label, Sx - Lx - 24, lf), mid, ry + 14, { font: lf, fill: T.ink1, align: "center" });
+      const list = [...(e.locked ? [lock("session")] : []), ...e.chips];
+      if (list.length) chips(list, lerp(xa, mid, ease(clamp(p / 0.8))) , cy);
+    } else if (e.t === "local") {
+      const sides = e.at === "both" ? ["L", "S"] : [e.at];
+      for (const side of sides) {
+        const lf = F("fsXs", false, now ? "700" : "");
+        const label = side === "S" && e.labelS ? e.labelS : e.label;
+        const list = side === "S" && e.chipsS ? e.chipsS : e.chips ?? [];
+        const cw = list.length ? list.reduce((s, it) => s + gw(it) + 6, 0) : 0;
+        const maxW = (Sx - Lx) / (sides.length === 2 ? 2 : 1) - 14;
+        const w = Math.min(maxW, tw(label, lf) + cw + 18 + (e.ok ? 16 : 0));
+        const bx = side === "L" ? Lx + 6 : Sx - 6 - w, cy = ry + 17;
+        rect(bx, ry + 5, w, 24, { fill: T.surface2, stroke: now ? T.highlight : T.grid, lw: now ? 1.5 : 1, r: 6 });
+        let x = bx + 8;
+        if (list.length) { chips(list, x, cy, { bg: false, left: true }); x += cw; }
+        text(fit(label, bx + w - x - (e.ok ? 20 : 6), lf), x, cy + 4, { font: lf, fill: T.ink1 });
+        if (e.ok) text("✓", bx + w - 8, cy + 5, { font: F("fsSm", false, "700"), fill: T.granted, align: "right" });
+      }
+    } else if (e.t === "switch") {
+      const cy = ry + 15, lf = F("fsXs", false, "600");
+      ctx.strokeStyle = ROLE.session(); ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(Lx, cy); ctx.lineTo(Sx, cy); ctx.stroke(); ctx.setLineDash([]);
+      const w = tw(e.label, lf) + 44;
+      rect(mid - w / 2, cy - 11, w, 22, { fill: T.surface, stroke: ROLE.session(), lw: 1.5, r: 11 });
+      glyph(key("session"), mid - w / 2 + 18, cy);
+      text(e.label, mid - w / 2 + 36, cy + 4, { font: lf, fill: T.ink1 });
+    } else if (e.t === "listen") {
+      const lf = F("fsXs", false, "600"), cy = ry + 20;
+      rect(Lx - 30, ry + 4, Sx - Lx + 60, 32, { fill: T.surface2, stroke: now ? T.highlight : T.grid, lw: now ? 1.5 : 1, dash: [4, 3], r: 6 });
+      let x = Lx - 20;
+      text("Anyone listening saw", x, cy + 4, { font: lf, fill: T.ink2 }); x += tw("Anyone listening saw", lf) + 10;
+      x += chips(e.chips, x, cy, { bg: false, left: true }) + 10;
+      text("→", x, cy + 5, { font: F("fsSm", false, "700"), fill: T.ink2 }); x += 18;
+      const fill = e.ok ? T.granted : T.denied;
+      text(e.ok ? "✓" : "✗", x, cy + 5, { font: F("fsSm", false, "700"), fill }); x += 16;
+      text(fit(e.result, Sx + 24 - x, lf), x, cy + 4, { font: lf, fill });
+    }
+    A(1);
+    if (e.cap) wrap(e.cap, capW, cf).forEach((l, m) => text(l, capX + 10, ry + 16 + m * 15, { font: cf, fill: now ? T.ink1 : T.ink3 }));
+  });
+  return bottom + P;
+}
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ease = (p) => p * p * (3 - 2 * p);
+const lerp = (a, b, p) => a + (b - a) * p;
+
+const qs = new URLSearchParams(location.search);
+if (qs.has("c")) V.c = Math.max(0, Math.min(CONCEPTS.length - 1, +qs.get("c") - 1));
+if (qs.has("k")) V.k = Math.max(0, Math.min(nRows(), +qs.get("k")));
+rail(); paint();
+addEventListener("resize", paint);
+</script>
+</body>
+</html>

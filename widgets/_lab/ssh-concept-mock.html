@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · ssh — who knows what (conceptual version)</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .seg button { font: inherit; font-size: var(--fs-sm); padding: 5px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>ssh · who knows what (slot 20, Linux notebook 09) · conceptual version</h1>
+  <p class="note">The same login as <a href="ssh-mock.html">round 2</a>, told by idea rather than by scenario. Three columns: what
+    your laptop holds, what anyone listening on the network sees, and what atlas9 holds. The login goes in five stages, and at each
+    one things appear in the columns. Two ideas are named at the top and light up when a stage uses them: a <b>session key</b>
+    (symmetric: one key, the same on both sides) and a <b>key pair</b> (asymmetric: the private half signs, the public half checks).
+    One choice compares proving who you are with a key pair and with a password.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lbl">You prove who you are with</span>
+        <div class="seg" id="how"></div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next stage</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>The idea</h2>
+  <p class="note">SSH uses two kinds of key for two jobs. A <b>session key</b> encrypts the connection: one key that both locks and
+    unlocks, which both machines compute from the key exchange and which is never sent. <b>Key pairs</b> prove identity: atlas9
+    proves which server it is with its host key pair, and you prove who you are with yours, each by signing something the other
+    checks with the public half. Followed column by column, the login shows that someone listening sees only public halves and
+    scrambled bytes, and that with a key pair the server never learns a secret of yours. With a password it does: the password
+    reaches the server, encrypted on the way.</p>
+
+  <h2>The calls, where they differ from round 2</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>this version</th><th>round 2</th></tr>
+    <tr><td>A</td><td>What it is organised by</td><td>the concepts: who holds what, in three columns, and the two kinds of key named at the top</td><td>seven scenarios of setting up key login and what goes wrong</td></tr>
+    <tr><td>B</td><td>The control</td><td>one choice, key pair or password, so the one comparison that matters is a click</td><td>a list of seven scenarios</td></tr>
+    <tr><td>C</td><td>Steps</td><td>five stages: agree a session key, atlas9 proves which server it is, switch to the session key, you prove who you are, logged in. Each stage groups the messages round 2 shows one at a time (the grouping is checked against the same model, so the order is still OpenSSH's)</td><td>one press per message or check, 3 to 11</td></tr>
+    <tr><td>D</td><td>The key exchange</td><td>each side makes a secret number and sends a half made from it; each computes the session key from its own secret and the other's half; someone listening has both halves and neither secret. No arithmetic</td><td>two arrows and a sentence</td></tr>
+    <tr><td>E</td><td>The network column</td><td>everything sent, as someone listening records it: public halves and the host key in the clear, then only "encrypted" boxes once the session key is on. What is inside each box shows in the server's column</td><td>arrows between two lifelines</td></tr>
+    <tr><td>F</td><td>Left out</td><td>known_hosts' first-login question and the changed-host warning, ssh-keygen and ssh-copy-id, the passphrase, the writable authorized_keys: the practical cases, which round 2 covers and this version only names in the sentences. The terminal is gone too</td><td>all of them, with ssh's real messages</td></tr>
+    <tr><td>G</td><td>Colours</td><td>three roles: public, private and session key (stand-ins here: <code>--c-local</code>, <code>--c-stderr</code>, <code>--c-prior</code>); an encrypted box in grey</td><td>two roles, public and private</td></tr>
+    <tr><td>H</td><td>Title</td><td>"SSH Login: Session Keys, Key Pairs and What Crosses the Network"</td><td>"SSH Login: Host Keys, Key Pairs and Passwords"</td></tr>
+  </table>
+  <p class="note"><b>Both at once</b> is possible: this version as the widget, with round 2's seven scenarios kept for a second
+    widget on setting up key login and troubleshooting it, or as a gate ("Show the messages") that opens round 2's sequence diagram
+    under the columns.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "./ssh-model.mjs";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+/* stand-ins for three new roles */
+const ROLE = { public: () => T.local, private: () => T.stderr, session: () => T.prior, plain: () => T.ink2, enc: () => T.ink3 };
+const V = { how: "key", k: 0, t: 0, playing: false, mode: "step" };
+const STEP = 900;
+
+const pub = (text, note) => ({ text, note, role: "public" });
+const priv = (text, note) => ({ text, note, role: "private" });
+const sess = (text, note) => ({ text, note, role: "session" });
+const plain = (text, note) => ({ text, note, role: "plain" });
+const enc = (note) => ({ text: "encrypted", note, role: "enc" });
+
+/* What each machine holds before the login. */
+const START = {
+  key: {
+    laptop: [priv("id_rsa", "your private key"), pub("id_rsa.pub", "your public key"), pub("known_hosts", "atlas9's host key, saved on an earlier login")],
+    server: [priv("host private key", "atlas9's"), pub("host public key", "atlas9's"), pub("authorized_keys", "your public key, put there by ssh-copy-id")],
+  },
+  password: {
+    laptop: [priv("your password", "you type it"), pub("known_hosts", "atlas9's host key, saved on an earlier login")],
+    server: [priv("host private key", "atlas9's"), pub("host public key", "atlas9's"), plain("/etc/shadow", "a hash of your password, not the password")],
+  },
+};
+
+/* The five stages. `steps` names the model's steps each stage groups, so the order stays the checked one. */
+const STAGES = (how) => [
+  { title: "Agree a session key", uses: ["session"], steps: ["kex-out", "kex-in"],
+    laptop: [priv("laptop's secret number", "made for this connection; never sent"), sess("session key", "computed, never sent")],
+    net: [pub("laptop's half", "made from its secret number"), pub("atlas9's half", "made from its secret number")],
+    server: [priv("atlas9's secret number", "made for this connection; never sent"), sess("session key", "the same one, computed, never sent")],
+    sentence: "Each side makes a secret number and sends a half made from it. From its own secret number and the other's half, each side computes the same session key. Someone listening has both halves but neither secret number, so cannot compute the session key." },
+  { title: "atlas9 proves which server it is", uses: ["pair"], steps: ["host"],
+    laptop: [plain("✓ host key matches known_hosts", "the signature checks with the host public key")],
+    net: [pub("host public key", "atlas9's"), plain("signature", "made with the host private key")],
+    server: [],
+    sentence: "atlas9 sends its host public key and a signature made with its host private key. The laptop checks the signature with the public key, and checks the key against the one saved in known_hosts. Only the holder of the host private key could make that signature, so this is atlas9." },
+  { title: "Switch to the session key", uses: ["session"], steps: ["encrypt"],
+    laptop: [], net: [plain("from here on: encrypted", "scrambled with the session key")], server: [],
+    sentence: "Both sides now encrypt everything with the session key, which locks and unlocks with the same key. Someone listening sees only scrambled bytes from here on." },
+  how === "key"
+    ? { title: "You prove who you are", uses: ["pair"], steps: ["offer", "lookup", "key-ok", "sign", "verify"],
+        laptop: [plain("signs with id_rsa", "the private key stays on the laptop")],
+        net: [enc("your user name and public key"), enc("a signature")],
+        server: [pub("your public key", "found in authorized_keys"), plain("signature", "of this connection's session; checks with your public key"), plain("✓ it is you", "")],
+        sentence: "The laptop sends your user name and public key, and the server finds that key in authorized_keys. The laptop then signs data unique to this connection with the private key, and the server checks the signature with the public key. The signature is no use on another connection, and the private key never leaves the laptop." }
+    : { title: "You prove who you are", uses: [], steps: ["ask-password", "password", "check-password"],
+        laptop: [],
+        net: [enc("your password")],
+        server: [priv("your password", "the password itself"), plain("✓ it is you", "its hash matches /etc/shadow")],
+        sentence: "You type your password and the laptop sends it, encrypted with the session key. Someone listening sees only scrambled bytes, but the server receives the password itself and checks it against the stored hash." },
+  { title: "Logged in", uses: [], steps: ["in"],
+    laptop: [], net: [enc("your shell session")], server: [],
+    sentence: how === "key"
+      ? "The server starts a shell. The server never received a secret of yours, and someone listening never saw one."
+      : "The server starts a shell. Someone listening never saw your password, but the server did: a password works only if the server is trusted with it." },
+];
+
+/* the stages must cover the checked login in order */
+for (const how of ["key", "password"]) {
+  const ids = M.login({ host: "known", setup: how === "key" ? "copied" : "none", phrase: false, writable: false }).steps.map((s) => s.id);
+  const grouped = STAGES(how).flatMap((s) => s.steps);
+  if (JSON.stringify(ids) !== JSON.stringify(grouped)) console.error("stages do not match the model", how, ids, grouped);
+}
+
+const CARDS = [
+  { key: "session", role: "session", title: "Session key (symmetric)", body: "One key locks and unlocks. Both sides need the same key, so it is computed on each side, never sent." },
+  { key: "pair", role: "public", title: "Key pair (asymmetric)", body: "The private half signs; the public half checks. The public half can be given to anyone; it cannot make a signature." },
+];
+
+/* ---- the rail ---- */
+function seg() {
+  const el = $("how"); el.innerHTML = "";
+  for (const [key, label] of [["key", "a key pair"], ["password", "a password"]]) {
+    const b = document.createElement("button"); b.textContent = label; b.className = V.how === key ? "on" : "";
+    b.onclick = () => { V.how = key; V.k = 0; seg(); V.t = STEP; paint(); }; el.appendChild(b);
+  }
+}
+const N = 5;
+$("next").onclick = () => { if (V.k >= N) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (V.k >= N) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  if (V.t >= STEP) { if (V.mode === "run" && V.k < N) { V.k += 1; V.t = 0; } else { V.t = STEP; V.playing = false; } }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+
+/* ---- drawing helpers ---- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function fit(s, maxW, font) { if (tw(s, font) <= maxW) return s; while (s.length > 1 && tw(s + "…", font) > maxW) s = s.slice(0, -1); return s + "…"; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 4 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function paint() {
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(false, W);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(true, W);
+}
+
+function draw(real, W) {
+  const P = 14, GAP = 10;
+  ctx.globalAlpha = real ? 1 : 0;
+  ctx.clearRect(0, 0, W, 5000);
+  const S = STAGES(V.how), k = V.k, fade = Math.min(1, V.t / 300);
+  let y = P;
+
+  /* ---- the two ideas ---- */
+  const cw = (W - 2 * P - GAP) / 2;
+  const used = k > 0 ? S[k - 1].uses : [];
+  const cardLines = CARDS.map((c) => wrap(c.body, cw - 20, F("fsXs")));
+  const ch = Math.max(...cardLines.map((l) => l.length)) * 15 + 34;
+  CARDS.forEach((c, i) => {
+    const x = P + i * (cw + GAP), on = used.includes(c.key);
+    rect(x, y, cw, ch, { fill: T.surface2, stroke: on ? T.highlight : T.grid, lw: on ? 2 : 1 });
+    ctx.fillStyle = ROLE[c.role](); ctx.beginPath(); ctx.arc(x + 14, y + 15, 4.5, 0, 7); ctx.fill();
+    if (c.key === "pair") { ctx.fillStyle = ROLE.private(); ctx.beginPath(); ctx.arc(x + 26, y + 15, 4.5, 0, 7); ctx.fill(); }
+    text(c.title, x + (c.key === "pair" ? 36 : 24), y + 19, { font: F("fsSm", false, "600") });
+    cardLines[i].forEach((l, j) => text(l, x + 10, y + 36 + j * 15, { font: F("fsXs"), fill: T.ink2 }));
+  });
+  y += ch + 14;
+
+  /* ---- the stages, as a strip ---- */
+  const sw = (W - 2 * P) / N;
+  S.forEach((s, i) => {
+    const x = P + i * sw, done = i < k, now = i === k - 1;
+    rect(x + 2, y, sw - 4, 4, { fill: now ? T.highlight : done ? T.ink2 : T.grid, r: 2 });
+    for (const [j, l] of wrap(`${i + 1}. ${s.title}`, sw - 8, F("fsXs", false, now ? "600" : "")).entries())
+      text(l, x + 3, y + 18 + j * 14, { font: F("fsXs", false, now ? "600" : ""), fill: done ? T.ink1 : T.ink3 });
+  });
+  y += 18 + 28 + 6;
+
+  /* ---- the three columns ---- */
+  const colW = (W - 2 * P - 2 * GAP) / 3;
+  const cols = [["laptop", "Your laptop holds"], ["net", "Anyone listening sees"], ["server", "atlas9 holds"]];
+  const start = START[V.how];
+  const items = (c, upto) => [...(start[c] ?? []).map((it) => ({ ...it, at: 0 })), ...S.slice(0, upto).flatMap((s, i) => (s[c] ?? []).map((it) => ({ ...it, at: i + 1 })))];
+  const ROWH = 34;
+  const most = Math.max(...cols.map(([c]) => items(c, N).length));
+  const top = y;
+  cols.forEach(([c, title], i) => {
+    const x = P + i * (colW + GAP);
+    rect(x, top, colW, 26 + most * ROWH + 8, { fill: c === "net" ? T.surface2 : null, stroke: T.grid });
+    text(title, x + 10, top + 17, { font: F("fsSm", false, "600") });
+    items(c, k).forEach((it, j) => {
+      const yy = top + 26 + j * ROWH, isNow = it.at === k && k > 0;
+      ctx.globalAlpha = real ? (isNow ? fade : 1) : 0;
+      const col = ROLE[it.role](), font = F("fsXs", true, "600");
+      const label = fit(it.text, colW - 34, font), w = tw(label, font) + 14;
+      rect(x + 8, yy + 2, w, 16, { fill: it.role === "enc" ? T.surface3 : T.surface, stroke: isNow ? T.highlight : col, lw: isNow ? 2 : 1.5, r: 8, dash: it.role === "enc" ? [3, 2] : null });
+      text(label, x + 15, yy + 14, { font, fill: it.role === "enc" ? T.ink2 : col });
+      if (it.note) text(fit(it.note, colW - 20, F("fsXs")), x + 10, yy + 30, { font: F("fsXs"), fill: T.ink3 });
+      ctx.globalAlpha = real ? 1 : 0;
+    });
+  });
+  y = top + 26 + most * ROWH + 8 + 14;
+
+  /* ---- the sentence ---- */
+  const font = F("fsSm");
+  const intro = V.how === "key"
+    ? "Before the login: you have run ssh-keygen and ssh-copy-id, so your public key is on atlas9. Press Next stage."
+    : "Before the login: you have no key pair, so you will type your password. Press Next stage.";
+  const lines = (j) => wrap(j === 0 ? intro : S[j - 1].sentence, W - 2 * P, font);
+  const most2 = Math.max(...[0, 1, 2, 3, 4, 5].map((j) => lines(j).length));
+  lines(k).forEach((l, j) => text(l, P, y + 14 + j * 19, { font, fill: T.ink1 }));
+  y += most2 * 19 + 10;
+
+  /* ---- what never moved ---- */
+  const tally = V.how === "key"
+    ? "Never left the laptop: id_rsa and the laptop's secret number. Never sent by anyone: the session key. Secrets the server learned: none."
+    : "Never sent by anyone: the session key. Secrets the server learned: your password.";
+  const tl = wrap(tally, W - 2 * P, F("fsXs", false, "600"));
+  if (k === N) tl.forEach((l, j) => text(l, P, y + 12 + j * 16, { font: F("fsXs", false, "600"), fill: V.how === "key" ? T.ink2 : ROLE.private() }));
+  y += tl.length * 16 + 6;
+  return y + P;
+}
+
+const qs = new URLSearchParams(location.search);
+if (qs.get("how") === "password") V.how = "password";
+seg(); V.t = STEP;
+if (qs.has("k")) V.k = Math.min(N, +qs.get("k"));
+paint();
+addEventListener("resize", paint);
+</script>
+</body>
+</html>

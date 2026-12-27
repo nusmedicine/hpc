@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · ssh — host keys, key pairs and passwords</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 270px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label, .fld > .lbl { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .seg { display: grid; gap: 2px; }
+  .seg button { font: inherit; font-size: var(--fs-sm); text-align: left; padding: 5px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .seg button.on { border-color: var(--c-highlight); background: color-mix(in srgb, var(--c-highlight) 18%, var(--surface-1)); }
+  .seg .grp { font-size: var(--fs-xs); color: var(--ink-3); margin: 6px 0 2px; }
+  .seg .grp:first-child { margin-top: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--fs-xs); color: var(--ink-2); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .legend i.band { width: 18px; border-radius: 2px; background: var(--surface-3); border: 1px solid var(--grid); }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>ssh · host keys, key pairs and passwords (slot 20, Linux notebook 09) · round 2</h1>
+  <p class="note">Pick a scenario, then step through one <code>ssh e0123456@atlas9.nus.edu.sg</code>, a message or a check at a
+    time. Scenarios 1 to 5 set up key login in the order the notebook does, each changing one thing from the one before; 6 and 7
+    are the two ways it most often goes wrong. Each arrow is something sent across the network, with what it carries drawn on it.
+    A check happens on one machine and sends nothing. The terminal below shows what ssh prints.</p>
+  <p class="note"><b>Round 2</b>, after round 1's four controls (21 combinations) proved too many to teach from: one list of seven
+    scenarios instead, and opening the connection folded into the first key-exchange step, so a login is 3 to 11 presses. The
+    session key and the key pairs are named in the legend.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <span class="lbl">Scenario</span>
+        <div class="seg" id="scen"></div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <div>
+      <canvas id="fig"></canvas>
+      <div class="legend">
+        <span><i id="lgPub"></i>public half of a key pair: may be given to anyone</span>
+        <span><i id="lgPriv"></i>secret: a private half, which never leaves its machine, or a password</span>
+        <span><i class="band"></i>encrypted with the session key: the same key on both sides, made for this connection, never sent</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> With key login, nothing secret crosses the network: the private key and its passphrase stay
+    on the laptop, and the server receives only the public key and a signature that the public key can check. With a password, the
+    password itself goes to the server, encrypted. Before either, the laptop checks the <i>server</i>: its host key against
+    <code>known_hosts</code>, which is what the "authenticity of host" question and the "REMOTE HOST IDENTIFICATION HAS CHANGED"
+    warning are about. Students meet this as "ssh-copy-id sent my private key", as "the passphrase is my password on the server",
+    as typing yes without reading, and as "I copied my key and it still asks for my password".</p>
+  <table class="seq">
+    <tr><th>scenario</th><th>changes from the one before</th><th>the student learns</th></tr>
+    <tr><td>1 First login, with a password</td><td>(the start: no key pair, atlas9 not in known_hosts)</td><td>ssh first checks the server: it shows the host key's fingerprint and asks. The password crosses the network, inside the encryption</td></tr>
+    <tr><td>2 The next login</td><td>atlas9 is in known_hosts</td><td>no question: the saved host key matched. The password still crosses</td></tr>
+    <tr><td>3 After ssh-keygen</td><td>a key pair on the laptop</td><td>making a key pair does not tell the server about it: the key is refused and ssh falls back to the password</td></tr>
+    <tr><td>4 After ssh-copy-id</td><td>the public key in authorized_keys on atlas9</td><td>key login: the laptop signs, the server checks with the public key; no secret crosses the network</td></tr>
+    <tr><td>5 A key with a passphrase</td><td>id_rsa locked by a passphrase</td><td>the passphrase unlocks the file on the laptop, after the server accepts the key, and is never sent</td></tr>
+    <tr><td>6 Copied, but it still asks for the password</td><td>(from 4) authorized_keys writable by other users</td><td>sshd ignores the file, and ssh does not say why; chmod 600 fixes it</td></tr>
+    <tr><td>7 The server's host key changed</td><td>(from 4) a different host key</td><td>ssh stops before your user name is sent; the warning is about the server, not you</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>one <code>ssh</code> login: the connection, the key exchange, the host key check, the switch to encryption, then key login or password login. <code>scp</code> and <code>ssh host command</code> log in the same way, which the subtitle says</td><td>a third control choosing ssh, ssh with a command, or scp, which changes only the last step</td></tr>
+    <tr><td>2</td><td>How the key proves itself</td><td>as OpenSSH does it (SSH-2): the laptop <b>signs</b> data unique to the connection with the private key, and the server checks the signature with the public key. The notebook describes a challenge encrypted with the public key and decrypted with the private key; that was SSH-1 with RSA, which OpenSSH removed in 2017</td><td>draw the notebook's encrypt-and-decrypt challenge</td></tr>
+    <tr><td>3</td><td>The control</td><td>one list of seven scenarios in two groups, "Setting up key login" (1 to 5, the notebook's order, each one change from the one before) and "When it goes wrong" (6 and 7, each one change from 4). Before the first step the sentence says what this scenario changes; after the last it says what that change did</td><td>round 1's four controls, 21 combinations: too many to teach from</td></tr>
+    <tr><td>4</td><td>The picture</td><td>the two machines at the top with the files that matter (<code>id_rsa</code>, <code>id_rsa.pub</code>, <code>known_hosts</code>; the host key and <code>authorized_keys</code>); below, a sequence diagram: an arrow per message, with what it carries drawn on it, and a check or prompt drawn on one machine's line; the encrypted part shaded; the terminal under it</td><td>an animation of packets flying between two boxes, with no history</td></tr>
+    <tr><td>5</td><td>Steps</td><td>one press per message or check, 3 to 11 a login, with opening the connection folded into the first key-exchange step; the sentence says what was sent or checked and what that means; the last step names what crossed the network and what never did</td><td>one press per phase: key exchange, host check, authentication</td></tr>
+    <tr><td>6</td><td>Symmetric and asymmetric</td><td>named, not taught: the legend says what the session key is (one key, the same on both sides, made for this connection, never sent; it encrypts the connection) and what a key pair is (a public half that may be given out, a private half that never leaves its machine; used here only to prove which server and which user). The key exchange is two arrows and a sentence, with no arithmetic</td><td>a section on the two kinds of encryption; Diffie-Hellman with small numbers, which is a widget of its own</td></tr>
+    <tr><td>7</td><td>Key type and names</td><td>RSA, <code>id_rsa</code>, as the notebook's <code>ssh-keygen -t rsa -b 4096</code> makes it; the server's host key Ed25519, as OpenSSH prefers. User <code>e0123456</code> on <code>atlas9.nus.edu.sg</code>; the fingerprints are made up, the messages are OpenSSH 9.6's word for word</td><td>Ed25519 for both, today's default for ssh-keygen</td></tr>
+    <tr><td>8</td><td>Colours</td><td>two new roles: public (anything that may be shown to anyone: public keys, the exchange halves) and private (anything that must stay secret: private keys, the passphrase, a password); checks in the permissions widget's granted and denied; the encrypted part a neutral shading; the current step in <code>--c-highlight</code>. Drawn here with <code>--c-local</code> and <code>--c-stderr</code> as stand-ins</td><td>granted and denied for public and private too</td></tr>
+    <tr><td>9</td><td>Where it opens</td><td>scenario 1, the first login with a password, at step 0</td><td>scenario 4, key login, the notebook's end point</td></tr>
+    <tr><td>10</td><td>Title and slug</td><td>"SSH Login: Host Keys, Key Pairs and Passwords", slug <code>ssh</code></td><td>"SSH Key Login: What Crosses the Network"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against OpenSSH.</b> A throwaway sshd ran in WSL (OpenSSH 9.6p1, Ubuntu 24.04) with its own host key,
+    and ssh logged in to it once for each of the 21 settings, in a pseudo-terminal, answering yes, the passphrase and a password as a
+    person would. For every setting the model names the same <code>ssh -v</code> events in the same order (key exchange, host key,
+    the question, the switch to encryption, the key offered, accepted or not, the passphrase, the password) and the terminal shows
+    exactly ssh's lines (<code>_lab/ssh-openssh.mjs</code>, <code>ssh-reference.json</code>, <code>ssh-verify.mjs</code>, 604 checks); the seven scenarios are seven of those settings.
+    A sshd not running as root cannot check a password, so the reference stops at the password prompt.</p>
+  <p class="note"><b>Notes for the notebook's author.</b> The authentication section describes the server encrypting a challenge with
+    the public key and the client decrypting it; SSH-2 has the client sign instead, and the user's keys never encrypt the session,
+    which is encrypted with a session key from the key exchange. "Public key … is used for encrypting data" is true of RSA in
+    general but not of what SSH does with it. The passphrase that ssh-keygen asks for is worth a sentence: it locks the private key
+    file and is never sent. sshd ignores <code>authorized_keys</code> if other users can write to it or to <code>~/.ssh</code>,
+    which is the usual reason a copied key "does not work". Since OpenSSH 9.5, ssh-keygen with no <code>-t</code> makes an
+    Ed25519 key.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "./ssh-model.mjs";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+const ROLE = { public: () => T.local, private: () => T.stderr, plain: () => T.ink2 };   // stand-ins for the two new roles
+const V = { scen: 1, k: 0, t: 0, playing: false, mode: "step" };
+let L = null;
+const STEP = 700;
+
+/* ---- the rail ---- */
+const SC = () => M.SCENARIOS[V.scen - 1];
+function seg() {
+  const el = $("scen"); el.innerHTML = ""; let g = null;
+  for (const sc of M.SCENARIOS) {
+    if (sc.group !== g) { g = sc.group; const d = document.createElement("div"); d.className = "grp"; d.textContent = g; el.appendChild(d); }
+    const b = document.createElement("button"); b.textContent = `${sc.n}  ${sc.title}`; b.className = V.scen === sc.n ? "on" : "";
+    b.onclick = () => { V.scen = sc.n; V.k = 0; rebuild(); }; el.appendChild(b);
+  }
+}
+$("next").onclick = () => { if (V.k >= L.steps.length) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (V.k >= L.steps.length) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  if (V.t >= STEP) { if (V.mode === "run" && V.k < L.steps.length) { V.k += 1; V.t = 0; } else { V.t = STEP; V.playing = false; } }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+function rebuild() {
+  seg();
+  L = M.login(SC().settings);
+  $("lgPub").style.background = ROLE.public(); $("lgPriv").style.background = ROLE.private();
+  V.t = STEP; paint();
+}
+
+/* ---- drawing helpers ---- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function fit(s, maxW, font) { if (tw(s, font) <= maxW) return s; while (s.length > 1 && tw(s + "…", font) > maxW) s = s.slice(0, -1); return s + "…"; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 4 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function arrow(x0, x1, y, col, lw = 1.5) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  const d = Math.sign(x1 - x0) || 1;
+  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x1 - d * 8, y - 4.5); ctx.lineTo(x1 - d * 8, y + 4.5); ctx.closePath(); ctx.fill();
+}
+
+function paint() {
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(false, W);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(true, W);
+}
+
+/* the terminal always reserves the lines of the whole login, and the sentence the largest over all steps */
+function draw(real, W) {
+  const P = 14, ROW = 34;
+  ctx.globalAlpha = real ? 1 : 0;
+  ctx.clearRect(0, 0, W, 5000);
+  const k = V.k, fade = Math.min(1, V.t / 250), grow = Math.min(1, V.t / (STEP * 0.7));
+  const n = L.steps.length;
+  const colW = Math.min(300, (W - 2 * P - 24) / 2);
+  const xL = P, xR = W - P - colW, lifeL = xL + colW / 2, lifeR = xR + colW / 2;
+  let y = P;
+
+  /* ---- the two machines ---- */
+  const hostDone = L.steps.slice(0, k).some((s) => s.saves === "known");
+  const panel = (x, title, files) => {
+    let yy = y;
+    text(title, x, yy + 12, { font: F("fsSm", false, "600") }); yy += 20;
+    for (const f of files) {
+      let note = f.note, fresh = false;
+      if (f.id === "known" && SC().settings.host === "first" && hostDone) { note = `atlas9: ${M.short(M.FP_HOST)}`; fresh = true; }
+      ctx.fillStyle = ROLE[f.role](); ctx.beginPath(); ctx.arc(x + 4, yy + 7, 4, 0, 7); ctx.fill();
+      text(fit(f.name, colW - 14, F("fsXs", true)), x + 14, yy + 11, { font: F("fsXs", true) });
+      text(fit(note, colW - 14, F("fsXs")), x + 14, yy + 25, { font: F("fsXs"), fill: fresh ? T.highlight : T.ink3 });
+      yy += 32;
+    }
+    return yy;
+  };
+  const files = L.files;
+  const yy = Math.max(panel(xL, "Your laptop", files.laptop), panel(xR, M.HOST, files.server));
+  y = yy + 6;
+
+  /* ---- the sequence ---- */
+  const top = y, laneH = n * ROW + 8;
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 2;
+  for (const x of [lifeL, lifeR]) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + laneH); ctx.stroke(); }
+  const sw = L.steps.findIndex((s) => s.id === "encrypt");
+  if (sw >= 0 && k > sw) {
+    const y0 = top + sw * ROW + ROW / 2 + 4;
+    ctx.globalAlpha = real ? (k === sw + 1 ? fade : 1) : 0;
+    rect(lifeL, y0, lifeR - lifeL, top + laneH - y0, { fill: T.surface3, r: 0 });
+    text("encrypted with the session key", lifeR - 6, y0 + 13, { font: F("fsXs", false, "600"), fill: T.ink3, align: "right" });
+    ctx.globalAlpha = real ? 1 : 0;
+  }
+  L.steps.forEach((s, i) => {
+    if (i >= k) return;
+    const now = i === k - 1, a = now ? fade : 1, yr = top + i * ROW;
+    ctx.globalAlpha = real ? a : 0;
+    const col = now ? T.highlight : T.ink2;
+    if (s.kind === "send") {
+      const [x0, x1] = s.from === "laptop" ? [lifeL + 4, lifeR - 4] : [lifeR - 4, lifeL + 4];
+      const xe = x0 + (x1 - x0) * (now ? grow : 1);
+      text(fit(s.label, lifeR - lifeL - 16, F("fsXs")), (lifeL + lifeR) / 2, yr + 12, { font: F("fsXs"), fill: now ? T.ink1 : T.ink2, align: "center" });
+      arrow(x0, xe, yr + 24, col, now ? 2 : 1.5);
+      /* what it carries, riding on the arrow */
+      if (s.items.length) {
+        const font = F("fsXs", true);
+        const ws = s.items.map((it) => tw(it.text, font) + 12), tot = ws.reduce((p, q) => p + q, 0) + 6 * (ws.length - 1);
+        let cx = (lifeL + lifeR) / 2 - tot / 2;
+        s.items.forEach((it, j) => {
+          rect(cx, yr + 17, ws[j], 14, { fill: T.surface, stroke: ROLE[it.role](), lw: 1.5, r: 7 });
+          text(it.text, cx + ws[j] / 2, yr + 28, { font, fill: ROLE[it.role](), align: "center" });
+          cx += ws[j] + 6;
+        });
+      }
+    } else if (s.kind === "switch") {
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(lifeL, yr + 20); ctx.lineTo(lifeR, yr + 20); ctx.stroke(); ctx.setLineDash([]);
+      text(s.label, (lifeL + lifeR) / 2, yr + 14, { font: F("fsXs", false, "600"), fill: now ? T.ink1 : T.ink2, align: "center" });
+    } else {
+      const mark = s.result === "granted" ? "✓ " : s.result === "denied" ? "✗ " : "? ";
+      const font = F("fsXs");
+      const label = fit(mark + s.label, W - 2 * P - 40, font), w = tw(label, font) + 16;
+      const x = s.at === "laptop" ? Math.max(P, lifeL - 16) : Math.min(W - P - w, lifeR + 16 - w);
+      const stroke = s.result === "granted" ? T.granted : s.result === "denied" ? T.denied : T.ink3;
+      rect(x, yr + 8, w, 20, { fill: T.surface, stroke: now ? T.highlight : stroke, lw: now ? 2 : 1.5, dash: s.kind === "prompt" ? [3, 2] : null, r: 10 });
+      text(label, x + 8, yr + 22, { font, fill: s.result ? stroke : T.ink1 });
+    }
+    ctx.globalAlpha = real ? 1 : 0;
+  });
+  y = top + laneH + 8;
+
+  /* ---- the sentence ---- */
+  const font = F("fsSm");
+  const lines = (j) => j === 0 ? wrap(`${SC().n}. ${SC().intro}`, W - 2 * P, font) : wrap(L.steps[j - 1].sentence, W - 2 * P, font);
+  const sentH = Math.max(...Array.from({ length: n + 1 }, (_, j) => lines(j).length)) * 19;
+  lines(k).forEach((l, j) => text(l, P, y + 14 + j * 19, { font, fill: T.ink1 }));
+  y += sentH + 8;
+  /* the last step: what this scenario's change did, and what crossed the network */
+  const bf = F("fsSm", false, "600"), sf = F("fsXs");
+  const lesson = wrap(SC().lesson, W - 2 * P, bf);
+  const sent = L.secrets.length ? `${L.secrets.join(", ")} (encrypted)` : "none";
+  const tally = wrap(`Secrets sent across the network: ${sent}. Never sent: ${L.stayed.join(", ")}.`, W - 2 * P, sf);
+  if (k === n) {
+    lesson.forEach((l, j) => text(l, P, y + 14 + j * 19, { font: bf, fill: T.ink1 }));
+    tally.forEach((l, j) => text(l, P, y + 14 + lesson.length * 19 + 4 + j * 16, { font: sf, fill: L.secrets.length ? T.stderr : T.ink2 }));
+  }
+  y += lesson.length * 19 + tally.length * 16 + 14;
+
+  /* ---- the terminal ---- */
+  const all = L.steps.flatMap((s) => s.screen);
+  const shown = L.steps.slice(0, k).flatMap((s) => s.screen);
+  const tf = F("fsXs", true), lh = 16;
+  rect(P, y, W - 2 * P, (all.length + 1) * lh + 14, { fill: T.surface2, stroke: T.grid });
+  text(fit(`you@laptop:~$ ${M.COMMAND}`, W - 2 * P - 20, tf), P + 10, y + 7 + 12, { font: tf });
+  shown.forEach((l, j) => text(fit(l, W - 2 * P - 20, tf), P + 10, y + 7 + 12 + (j + 1) * lh, { font: tf, fill: T.ink1 }));
+  y += (all.length + 1) * lh + 14;
+  return y + P;
+}
+
+/* ?s=N opens scenario N, &k=K at step K */
+const qs = new URLSearchParams(location.search);
+if (qs.has("s") && M.SCENARIOS[+qs.get("s") - 1]) V.scen = +qs.get("s");
+rebuild();
+if (qs.has("k")) { V.k = Math.min(L.steps.length, +qs.get("k")); V.t = 10000; paint(); }
+addEventListener("resize", paint);
+</script>
+</body>
+</html>

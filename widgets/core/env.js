@@ -210,6 +210,10 @@ export function readTokens() {
     /* a command's exit status: 0, or anything else */
     success: v("--c-success"),
     failure: v("--c-failure"),
+    /* ssh: whose key pair, and the shared session key */
+    laptop: v("--c-laptop"),
+    server: v("--c-server"),
+    session: v("--c-session"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),
