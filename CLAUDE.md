@@ -95,6 +95,8 @@ change.
    - 2026-12-26: `--c-matched`, `--c-replacement`, the part of a value a
      pattern matched (removed or replaced) and the text a replacement puts
      in (strings widget).
+   - 2026-12-27: `--c-success`, `--c-failure`, a command's exit status, 0 or
+     anything else (exitstatus widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

@@ -97,8 +97,17 @@ session; move the old one to `docs/archive/` when it stops being current.
   with thirteen fingerprint states, eleven settled and two driven (Run
   caught as step 2 fades in, Next step halfway through step 1), identical
   across three runs. `strings-bash.mjs` reruns bash after editing
-  `strings-cases.mjs`. Next from 08: exit status and `&&` / `||`, or SSH
-  key login, if wanted.
+  `strings-cases.mjs`.
+- **exitstatus (slot 19) DRAFT 2026-12-27**, built from
+  `_lab/exitstatus-mock.html` with every call as recommended:
+  `widgets/exitstatus/` (model.js, figure.js, main.js), verified by
+  `_lab/exitstatus-verify.mjs` (4,310 checks: 304 lines against bash 5.2.21
+  and coreutils, 200 of them seeded random chains; && || ; and if checked on
+  the trace; refusals; every step drawn inside its height and width). The
+  model is a small shell over a fixed home directory; `exitstatus-bash.mjs`
+  rebuilds that directory in a temporary HOME in WSL and reruns every case.
+  Two new roles, `--c-success` and `--c-failure` (core change). Next:
+  Kenneth reviews; then ship. Next from 09: SSH key login, if wanted.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

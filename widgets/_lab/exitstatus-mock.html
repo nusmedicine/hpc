@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · exitstatus — exit status, $?, && and ||</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-extreme); }
+  select, textarea { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  textarea { resize: none; line-height: 1.4; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>exitstatus · exit status, $?, &amp;&amp; and || (slot 19, Linux notebooks 08-3 and 08-5) · round 1</h1>
+  <p class="note">Type a line of shell, or pick an example, and step through it one command at a time. Each command that runs
+    leaves an exit status in <code>$?</code>; <code>&amp;&amp;</code> and <code>||</code> look at <code>$?</code> to decide whether the
+    next command runs, and a command that does not run leaves <code>$?</code> as it was. Every line starts in the same directory,
+    drawn at the top.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"><option value="" hidden>(your own)</option></select>
+      </div>
+      <div class="fld">
+        <label for="line">Command line</label>
+        <textarea id="line" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <div class="detail" id="hint"></div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> Every command ends with a number, its exit status: 0 for success and anything else for
+    failure. <code>$?</code> holds the status of the last command that ran. <code>&amp;&amp;</code> runs the next command only if
+    <code>$?</code> is 0, <code>||</code> only if it is not, and <code>;</code> whatever it is. A command that is skipped sets nothing,
+    so <code>||</code> at the end of <code>A &amp;&amp; B || C</code> reads whichever of A or B ran last. Students meet this as
+    <code>A &amp;&amp; B || C</code> taken for if … else, as <code>echo</code> wiping out the status they meant to test, and as
+    grep's "no match" being a failure.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 &amp;&amp; and ||</td><td>the notebook's four mkdir lines: success runs the &amp;&amp; side, failure the || side</td><td>mkdir's status under it; the command it decides about run or skipped</td></tr>
+    <tr><td>2 Running a command twice</td><td>the same mkdir succeeds, then fails, because the first changed the directory</td><td>results appearing in the directory strip; the second mkdir's "File exists"</td></tr>
+    <tr><td>3 Not the same as if … else</td><td>in <code>A &amp;&amp; B || C</code>, C also runs when B fails; <code>if</code> chooses from the test alone</td><td>grep -c printing 0 and exiting with 1, then echo "No variants file" though the file is there; the if form skipping it</td></tr>
+    <tr><td>4 $? holds the last status</td><td>the notebook's is_even cells: echo overwrites $?; save it straight away; [[ ]] is a command too</td><td>the $? register changing at every command that runs</td></tr>
+    <tr><td>5 grep's three statuses</td><td>0 found, 1 not found, 2 error</td><td>three lines ending in echo $?</td></tr>
+    <tr><td>6 ; or &amp;&amp;</td><td><code>cd results; ls</code> lists the wrong directory; <code>&amp;&amp;</code> stops it</td><td>the directory strip still showing project after cd fails</td></tr>
+    <tr><td>7 Tests</td><td>[[ ]] gives 0 or 1 like any command; &amp;&amp; inside [[ ]] joins tests, &amp;&amp; after it chains commands; !</td><td>the test's facts in the sentence; one box for the whole test</td></tr>
+    <tr><td>8 Read left to right</td><td>&amp;&amp; and || have equal precedence: <code>A || B &amp;&amp; C</code> is <code>(A || B) &amp;&amp; C</code></td><td>"Done" printed after "Failed"</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td><code>&amp;&amp;</code>, <code>||</code> and <code>;</code> between commands; <code>if … then … elif … else … fi</code> on one line; <code>$?</code> and saving it in a variable; <code>[[ ]]</code> and <code>[ ]</code> with the notebook's string, number and file tests, and <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> inside; <code>is_even</code>'s return. Commands: echo, true, false, mkdir (-p), rmdir, cd, ls, cat, grep (-q -c -i -v), touch, rm. Refused by name: pipes, redirection, wildcards, loops, case, exit, $( ), and any other command (saying bash would give 127)</td><td>add pipes and <code>set -o pipefail</code>, which the notebooks do not teach</td></tr>
+    <tr><td>2</td><td>Input</td><td>one command line, as typed at the prompt. A <code>;</code> ends a command just as a new line does, so the figure draws each <code>;</code>-part on a row of its own, which is how the notebook's multi-line cells look. 22 examples in eight groups</td><td>four boxes, one per line of a script</td></tr>
+    <tr><td>3</td><td>The directory</td><td>fixed and drawn at the top: <code>/home/user/project</code> with <code>variants.txt</code> (its three lines shown, so grep's answers can be checked), <code>samples/</code> and a read-only <code>reference.fa</code>; you are not root, so <code>/</code> is not writable. Every line starts from it; what the line changes (mkdir, touch, rm, rmdir, cd) shows as it happens</td><td>switches such as "my_directory exists", which make a second control for what the command line can already say</td></tr>
+    <tr><td>4</td><td>The picture</td><td>each command a box; once it has run, its exit status under it (0 in one colour, anything else in another); a skipped command greyed, dashed and marked "skipped"; <code>$?</code> as a box at the right that changes only when a command runs; the output below as a terminal, error messages in the stderr colour</td><td>a flowchart with a success arrow and a failure arrow out of every command</td></tr>
+    <tr><td>5</td><td>Steps</td><td>one press per command, run or skipped, in the order written; the sentence names the rule used (&amp;&amp; needs 0, || needs anything else, ; ignores $?) and what the command did. The last step adds what to notice</td><td>one press for the whole line</td></tr>
+    <tr><td>6</td><td>What a status means</td><td>the number alone under the box; the sentence says what it means for that command (grep: 1 no match, 2 an error; mkdir: 1 with the reason)</td><td>a table of every command's statuses</td></tr>
+    <tr><td>7</td><td>if beside &amp;&amp; … ||</td><td>both forms among the examples with the same test and grep, so the one difference is seen</td><td>leave if to the lesson</td></tr>
+    <tr><td>8</td><td>Colours</td><td>two new roles, success (status 0) and failure (any other); output in <code>--c-stdout</code> and <code>--c-stderr</code>, the redirection widget's roles; the current command outlined in <code>--c-highlight</code> (drawn here with the permissions widget's granted and denied as stand-ins)</td><td>reuse granted and denied, which mean a permission check</td></tr>
+    <tr><td>9</td><td>Where it opens</td><td>the notebook's failing mkdir with both &amp;&amp; and || (example 4), at step 0</td><td>the BRCA1 line, the misconception itself</td></tr>
+    <tr><td>10</td><td>Title and slug</td><td>"Exit Status: Success, Failure, &amp;&amp; and ||", slug <code>exitstatus</code></td><td>"Command Chaining and $?"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against bash.</b> The model gives the same output, the same error messages and the same final status as
+    bash 5.2.21 with GNU coreutils (Ubuntu 24.04 in WSL, a normal user) for all 22 examples and 82 more cases: each command's
+    failures, chains, if with and without else, every test, word splitting and quoting
+    (<code>_lab/exitstatus-cases.mjs</code>, <code>exitstatus-bash.mjs</code>, <code>exitstatus-reference.json</code>).</p>
+  <p class="note"><b>Notes for the notebooks' author.</b> 08-3 shows <code>mkdir … &amp;&amp; echo "Directory created." || echo
+    "Directory creation failed."</code> as success-or-failure; the third command also runs when the second fails, which echo never
+    does but most commands can: <code>[[ -f variants.txt ]] &amp;&amp; grep -c BRCA1 variants.txt || echo "No variants file"</code>
+    prints 0 and then "No variants file". A sentence saying so would help. Its <code>||</code> test example (NUM=15) prints nothing,
+    which may read as a broken cell. In 08-5, <code>return</code> keeps only the last 8 bits (<code>return 300</code> gives 44), and
+    count_files prints 1 when nothing matches, because <code>echo "" | wc -l</code> is 1. Typos in 08-3: "wiil", "ndicates".</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "../exitstatus/model.js";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+const OK = () => T.granted, BAD = () => T.denied;     // stand-ins for the two new roles
+const DEFAULT = 3;
+const V = { line: M.PRESETS[DEFAULT].line, k: 0, t: 0, playing: false, mode: "step" };
+let S = null;
+const STEP = 600;
+const HINT = "Commands: echo, true, false, mkdir, rmdir, cd, ls, cat, grep, touch, rm, is_even N, [[ ]] tests and NAME=value. A ; works as a new line. Press Enter to run your own.";
+
+/* ---- the rail ---- */
+const ex = $("ex");
+let og = null;
+M.PRESETS.forEach((p, i) => {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  og.appendChild(new Option(p.line, String(i)));
+});
+ex.onchange = () => { V.line = M.PRESETS[+ex.value].line; V.k = 0; rebuild(); };
+$("line").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); V.line = $("line").value; V.k = 0; rebuild(); } });
+$("line").addEventListener("change", () => { V.line = $("line").value; V.k = 0; rebuild(); });
+$("next").onclick = () => { if (!S.ok || V.k >= S.n) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (!S.ok) return; if (V.k >= S.n) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  if (V.t >= STEP) { if (V.mode === "run" && V.k < S.n) { V.k += 1; V.t = 0; } else { V.t = STEP; V.playing = false; } }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { T = readTokens(); paint(); });
+addEventListener("resize", () => paint());
+
+function rebuild() {
+  const r = M.evaluate(V.line);
+  S = r.error ? { ok: false, error: r.error } : { ok: true, ...r, n: r.events.length };
+  const p = M.PRESETS.findIndex((q) => q.line === V.line.trim());
+  ex.value = p >= 0 ? String(p) : "";
+  S.point = p >= 0 ? M.PRESETS[p].point : null;
+  $("line").value = V.line;
+  $("hint").textContent = S.ok ? HINT : S.error;
+  $("hint").classList.toggle("err", !S.ok);
+  paint();
+}
+
+/* ---- words for a step ---- */
+function nameOf(cmd) { return cmd.type === "test" ? "the test" : cmd.type === "assign" ? "the assignment" : cmd.type; }
+function ruleOf(e, k) {
+  const b = e.before, name = nameOf(e.cmd);
+  switch (e.why.via) {
+    case "start": return "";
+    case ";": return k > 1 ? "After ;, the next command runs whatever $? is." : "";
+    case "&&": return e.ran ? `&& runs the next command only if $? is 0, and it is ${b}.` : `&& runs the next command only if $? is 0. It is ${b}, so ${name} is skipped and $? stays ${b}.`;
+    case "||": return e.ran ? `|| runs the next command only if $? is not 0, and it is ${b}.` : `|| runs the next command only if $? is not 0. It is 0, so ${name} is skipped and $? stays 0.`;
+    case "if": return e.ran ? "if runs the command after it and looks at its exit status." : `The whole if is skipped, and $? stays ${b}.`;
+    case "elif": return "The test before it failed, so elif runs its own.";
+    case "then": return "The test succeeded, with 0, so bash runs the then part.";
+    case "then-skip": return `The test failed, with ${b}, so bash skips the then part.`;
+    case "else": return "No test succeeded, so bash runs the else part.";
+    case "else-skip": return "A test succeeded, so the else part is skipped.";
+    case "branch": return "An earlier test succeeded, so this part is skipped.";
+  }
+  return "";
+}
+function outcomeOf(e) {
+  if (!e.ran) return "";
+  const s = e.status, name = nameOf(e.cmd);
+  if (e.test) {
+    const facts = e.test.facts.map((f) => (f.neg ? `${f.say}, and ! turns that round` : f.say)).join("; ");
+    return `The test finds ${facts}: it is ${e.test.v ? "true, so it exits with 0" : "false, so it exits with 1"}, and $? is now ${s}.`;
+  }
+  if (e.cmd.type === "assign") return `The assignment ${e.what}. An assignment exits with 0, so $? is now 0.`;
+  const what = e.what.startsWith("cannot: ") ? `fails because ${e.what.slice(8)}` : e.what;
+  return `${name} ${what}, and its exit status is ${s}; $? is now ${s}.`;
+}
+function sentence(k) {
+  if (k === 0) return "Press Next step to run the line one command at a time. In a new shell, $? is 0.";
+  const e = S.events[k - 1];
+  let s = [ruleOf(e, k), outcomeOf(e)].filter(Boolean).join(" ");
+  if (k === S.n) s += ` The line has finished, and $? is ${S.status}.`;
+  return s;
+}
+
+/* ---- rows: what is drawn on each line of the figure ---- */
+function rowsOf(items) {
+  const rows = [];
+  const list = (it, lead, indent) => {
+    const row = { lead, indent, cells: [] };
+    it.nodes.forEach((n, j) => {
+      if (n.cmd.kind === "if") { if (row.cells.length || lead) rows.push(row); ifRows(n.cmd, indent, j ? n.op : null); return; }
+      if (j) row.cells.push({ op: n.op });
+      row.cells.push({ cmd: n.cmd });
+    });
+    rows.push(row);
+  };
+  const ifRows = (node, indent, opBefore) => {
+    node.branches.forEach((b) => {
+      b.cond.forEach((c, j) => list(c, j ? "" : (opBefore && b.key === "if" ? `${opBefore} if` : b.key), indent));
+      b.body.forEach((c, j) => list(c, j ? "" : "then", indent + 1));
+    });
+    (node.els ?? []).forEach((c, j) => list(c, j ? "" : "else", indent + 1));
+    rows.push({ lead: "fi", indent, cells: [] });
+  };
+  items.forEach((it) => (it.kind === "list" ? list(it, "", 0) : ifRows(it, 0, null)));
+  return rows;
+}
+/* the directory as it stands after k steps */
+function worldAt(k) {
+  const fs = M.startFs();
+  let cwd = M.START;
+  const fresh = new Set();
+  S.events.slice(0, k).forEach((e, j) => {
+    for (const c of e.changes ?? []) {
+      if (c.kind === "made") { fs.set(c.path, { type: c.type, perm: c.type === "dir" ? "rwx" : "rw-" }); if (j === k - 1) fresh.add(c.path); }
+      if (c.kind === "removed") fs.delete(c.path);
+      if (c.kind === "cwd") cwd = c.to;
+    }
+  });
+  const kids = [...fs.keys()].filter((p) => p !== cwd && p.slice(0, p.lastIndexOf("/")) === cwd).sort();
+  return { cwd, kids: kids.map((p) => ({ name: p.slice(cwd.length + 1), entry: fs.get(p), fresh: fresh.has(p) })) };
+}
+
+/* ---- drawing helpers ---- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 4 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+
+function paint() {
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(false, W);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(true, W);
+}
+
+function draw(real, W) {
+  const P = 14;
+  const A = (a) => { ctx.globalAlpha = real ? a : 0; };
+  A(1);
+  ctx.clearRect(0, 0, W, 5000);
+  let y = P;
+  if (!S.ok) {
+    for (const line of wrap(S.error, W - 2 * P)) { text(line, P, y + 14, { fill: T.denied }); y += 20; }
+    return y + P;
+  }
+  const k = V.k, fade = Math.min(1, V.t / 250);
+  const stepOf = new Map(S.events.map((e, j) => [e.cmd.id, j + 1]));
+  const eventOf = new Map(S.events.map((e) => [e.cmd.id, e]));
+
+  /* ---- the directory ---- */
+  const world = worldAt(k);
+  text("Working directory", P, y + 11, { font: F("fsXs", false, "600"), fill: T.ink2 });
+  text(world.cwd, P + tw("Working directory", F("fsXs", false, "600")) + 8, y + 11, { font: F("fsXs", true), fill: T.ink1 });
+  y += 18;
+  let x = P;
+  const chipF = F("fsXs", true);
+  for (const kid of world.kids) {
+    const label = kid.name + (kid.entry.type === "dir" ? "/" : "") + (kid.entry.perm === "r--" ? "  read-only" : "");
+    const w = tw(label, chipF) + 14;
+    if (x + w > W - P) { x = P; y += 24; }
+    rect(x, y, w, 19, { fill: T.surface2, stroke: kid.fresh ? T.highlight : T.grid, lw: kid.fresh ? 2 : 1 });
+    text(label, x + 7, y + 13.5, { font: chipF, fill: T.ink1 });
+    x += w + 6;
+  }
+  if (!world.kids.length) text("(empty)", x, y + 13.5, { font: chipF, fill: T.ink3 });
+  y += 26;
+  for (const l of wrap(`variants.txt holds: ${M.VARIANTS.join("  ·  ")}`, W - 2 * P, F("fsXs", true))) {
+    text(l, P, y + 11, { font: F("fsXs", true), fill: T.ink3 }); y += 16;
+  }
+  y += 8;
+
+  /* ---- the command rows, and $? at the right ---- */
+  const regW = 92, rowR = W - P - regW - 12;
+  const regY = y;
+  const rows = rowsOf(S.items);
+  const cmdF = F("fsSm", true), opF = F("fsSm", true, "700"), leadF = F("fsSm", true, "700");
+  const boxH = 26, badgeH = 18, rowH = boxH + badgeH + 10;
+  for (const row of rows) {
+    let x = P + row.indent * 28;
+    if (row.lead) { text(row.lead, x, y + 17.5, { font: leadF, fill: T.ink2 }); x += tw(row.lead, leadF) + 10; }
+    const x0 = x;
+    for (const c of row.cells) {
+      if (c.op) {
+        const w = tw(c.op, opF);
+        if (x + w + 10 > rowR) { x = x0; y += rowH; }
+        text(c.op, x, y + 17.5, { font: opF, fill: T.ink2 }); x += w + 10; continue;
+      }
+      const cmd = c.cmd, st = stepOf.get(cmd.id), ev = eventOf.get(cmd.id);
+      const w = tw(cmd.raw, cmdF) + 16;
+      if (x + w > rowR && x > x0) { x = x0; y += rowH; }
+      const reached = k >= st, now = k === st, a = now ? fade : 1;
+      const skipped = reached && !ev.ran;
+      rect(x, y, w, boxH, {
+        fill: T.surface2,
+        stroke: now ? T.highlight : skipped ? T.ink3 : T.grid,
+        lw: now ? 2.5 : 1, dash: skipped ? [4, 3] : null,
+      });
+      text(cmd.raw, x + 8, y + 17.5, { font: cmdF, fill: skipped ? T.ink3 : T.ink1 });
+      if (reached) {
+        A(a);
+        if (ev.ran) {
+          const label = `status ${ev.status}`, bw = tw(label, F("fsXs", true, "600")) + 12;
+          rect(x, y + boxH + 4, bw, badgeH, { fill: ev.status === 0 ? OK() : BAD() });
+          text(label, x + 6, y + boxH + 16.5, { font: F("fsXs", true, "600"), fill: T.surface });
+        } else {
+          text("skipped", x, y + boxH + 16, { font: F("fsXs"), fill: T.ink3 });
+        }
+        A(1);
+      }
+      x += w + 10;
+    }
+    y += row.cells.length ? rowH : 28;
+  }
+  /* $?: the status of the last command that ran */
+  const ran = S.events.slice(0, k).filter((e) => e.ran);
+  const cur = ran.length ? ran[ran.length - 1] : null, q = cur ? cur.status : 0;
+  const changed = k > 0 && S.events[k - 1].ran;
+  const rx = W - P - regW;
+  rect(rx, regY, regW, 66, { fill: T.surface2, stroke: changed && fade < 1 ? T.highlight : T.grid, lw: changed && fade < 1 ? 2.5 : 1 });
+  text("$?", rx + regW / 2, regY + 16, { font: F("fsXs", true, "600"), fill: T.ink2, align: "center" });
+  text(String(q), rx + regW / 2, regY + 44, { font: `700 28px ${T.mono}`, fill: cur ? (q === 0 ? OK() : BAD()) : T.ink2, align: "center" });
+  const from = cur ? `from ${nameOf(cur.cmd)}` : "new shell";
+  text(from.length > 16 ? from.slice(0, 15) + "…" : from, rx + regW / 2, regY + 60, { font: F("fsXs"), fill: T.ink3, align: "center" });
+  y = Math.max(y, regY + 74) + 4;
+
+  /* ---- the terminal ---- */
+  const lines = S.out, shownN = S.events.slice(0, k).reduce((n, e) => n + (e.out?.length ?? 0), 0);
+  const newN = k ? (S.events[k - 1].out?.length ?? 0) : 0;
+  const lineH = 19, termH = 26 + Math.max(1, lines.length) * lineH + 8;
+  rect(P, y, W - 2 * P, termH, { fill: T.surface2, stroke: T.grid });
+  text("Terminal", P + 10, y + 17, { font: F("fsXs", false, "600"), fill: T.ink2 });
+  lines.slice(0, shownN).forEach((l, j) => {
+    A(j >= shownN - newN ? fade : 1);
+    const s = l.text.length > 90 ? l.text.slice(0, 88) + "…" : l.text;
+    text(s === "" ? " " : s, P + 10, y + 26 + j * lineH + 14, { font: F("fsSm", true), fill: l.s === "err" ? T.stderr : T.stdout });
+    A(1);
+  });
+  if (!lines.length && k === S.n) text("(nothing printed)", P + 10, y + 26 + 14, { font: F("fsSm", true), fill: T.ink3 });
+  y += termH + 14;
+
+  /* ---- the sentence: room for the longest, so nothing moves ---- */
+  const maxLines = Math.max(...Array.from({ length: S.n + 1 }, (_, j) => wrap(sentence(j), W - 2 * P).length));
+  const said = wrap(sentence(k), W - 2 * P);
+  A(k ? fade : 1);
+  said.forEach((l, j) => text(l, P, y + 15 + j * 20, { fill: T.ink1 }));
+  A(1);
+  y += maxLines * 20 + 6;
+  const pointLines = S.point ? wrap(S.point, W - 2 * P, F("fsSm", false, "600")) : [];
+  if (k === S.n && S.point) { A(fade); pointLines.forEach((l, j) => text(l, P, y + 15 + j * 20, { font: F("fsSm", false, "600") })); A(1); }
+  y += pointLines.length * 20;
+  return y + P;
+}
+
+/* ?ex=N opens example N, ?k=K at step K */
+const qs = new URLSearchParams(location.search);
+if (qs.has("ex") && M.PRESETS[+qs.get("ex")]) V.line = M.PRESETS[+qs.get("ex")].line;
+rebuild();
+if (qs.has("k") && S.ok) { V.k = Math.min(S.n, +qs.get("k")); V.t = 10000; paint(); }
+</script>
+</body>
+</html>

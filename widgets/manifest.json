@@ -253,6 +253,20 @@
       ],
       "arc": 18,
       "status": "shipped"
+    },
+    {
+      "slug": "exitstatus",
+      "title": "Exit Status: Success, Failure, && and ||",
+      "blurb": "How a command's exit status sets $?, and how && and || use it to run or skip the next command.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "shell",
+        "scripting",
+        "exit status"
+      ],
+      "arc": 19,
+      "status": "draft"
     }
   ]
 }

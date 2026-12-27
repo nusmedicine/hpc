@@ -424,6 +424,15 @@
   --c-matched:     var(--series-2);  /* matched by the pattern: removed or replaced */
   --c-replacement: var(--series-3);  /* put in by a replacement                    */
 
+  /* A command's exit status (widget 19, exitstatus, 2026-12-27): 0 for
+     success, anything else for failure. Aqua and orange again, the pairing of
+     a check passed or refused; separate roles because a status is not a
+     permission. Neither is the red --c-stderr of the message a failing
+     command prints, nor the blue --c-stdout of its output, both drawn beside
+     it in the same figure. */
+  --c-success:     var(--series-3);  /* exit status 0                          */
+  --c-failure:     var(--series-2);  /* any other exit status                  */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

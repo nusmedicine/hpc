@@ -33,6 +33,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | **shipped** 2026-12-26 |
 | 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-26 |
 | 18 | `strings` | String Operations: Prefixes, Suffixes and Patterns | Linux 08-2 · Scripting: Variables, Parameters and Operators | **shipped** 2026-12-27 |
+| 19 | `exitstatus` | Exit Status: Success, Failure, && and \|\| | Linux 08-3 and 08-5 · Scripting: Conditionals, Functions | draft 2026-12-27 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -1202,3 +1203,67 @@ recommendation (approved 2026-12-26):
 - `NAME=Alice Chan` does not set NAME; it runs `Chan` with NAME=Alice for
   that command only. The "Alice" printed after it was left from the cell
   before; in a fresh shell NAME is empty.
+
+## Slot 19 · `exitstatus` · Exit Status: Success, Failure, && and ||
+
+**Notebooks.** Linux 08-3 · Scripting: Conditionals, its command chaining
+with `&&` and `||` and `if` on a command's status; and 08-5 · Scripting:
+Functions, `return`, `$?` and saving it.
+
+**Misconception.** `A && B || C` is if … else. Every command ends with an
+exit status, 0 for success and anything else for failure, and `$?` holds the
+status of the last command that ran. `&&` runs the next command only if
+`$?` is 0, `||` only if it is not, `;` whatever it is, and a skipped command
+sets nothing, so the `||` reads whichever of A or B ran last and C runs when
+B fails too. Students meet this as `[[ -f variants.txt ]] && grep -c BRCA1
+variants.txt || echo "No variants file"` printing "No variants file" for a
+file that is there (grep's "no match" is a status of 1), as `echo` wiping
+out the status they meant to test, and as `cd results; rm …` running in the
+wrong directory.
+
+**What the student does.** Picks one of 22 examples in eight groups, or
+types a command line, then steps through it one command at a time. Each
+command is a box; once it has run its exit status shows under it, and a
+skipped one is greyed and marked. `$?` has a box of its own that changes
+only when a command runs; the output builds up in a terminal, error messages
+in the stderr colour; the working directory at the top shows what the line
+changes. The sentence names the rule that decided each step.
+
+**Source.** `exitstatus/model.js`, a small shell over a fixed home
+directory (`/home/user/project` with `variants.txt`, `samples/` and a
+read-only `reference.fa`; `/` not writable), asserted in
+`widgets/_lab/exitstatus-verify.mjs` (4,310 checks) against bash 5.2.21 and
+GNU coreutils (WSL, a normal user): all 22 examples, 82 hand-written cases
+and 200 seeded random lines give exactly bash's output, in order and by
+stream, and its final status (`_lab/exitstatus-cases.mjs`,
+`exitstatus-bash.mjs`, `exitstatus-reference.json`). Commands: echo, true,
+false, mkdir (-p), rmdir, cd, ls, cat, grep (-q -c -i -v), touch, rm,
+is_even, `[[ ]]` and `[ ]` tests, NAME=value. Refused by name: pipes,
+redirection, wildcards, loops, case, exit, `$( )`, paths outside the home
+directory, and any other command (saying bash would give 127).
+
+**Design**, from `_lab/exitstatus-mock.html`, round 1, every call the
+recommendation (approved 2026-12-27):
+1. `&&` `||` `;` and `if … elif … else … fi`; `$?` and saving it; tests;
+   is_even; the commands above; the rest refused by name;
+2. one command line, each part between semicolons on a row of its own, and
+   22 examples in eight groups;
+3. a fixed working directory drawn at the top, every line starting from it;
+4. a box per command with its status under it once run, a skipped one
+   greyed and dashed; `$?` in a box of its own; the output as a terminal;
+5. one step per command, run or skipped, the sentence naming the rule;
+6. the number alone under the box, its meaning in the sentence;
+7. `if … else` beside `&& … ||` among the examples;
+8. two new roles, `--c-success` and `--c-failure`; output in `--c-stdout`
+   and `--c-stderr`; the command now in `--c-highlight`;
+9. opens on the failing mkdir with `&&` and `||`, at step 0;
+10. the title above; slug `exitstatus`.
+
+**Notes on the notebooks**, for their author (bash 5.2.21):
+- 08-3 shows `mkdir … && echo "Directory created." || echo "Directory
+  creation failed."` as success-or-failure; the third command also runs
+  when the second fails, which echo never does but most commands can;
+- 08-3's `||` test example (NUM=15) prints nothing, which may read as a
+  broken cell; typos "wiil" and "ndicates";
+- 08-5: `return` keeps only the last 8 bits (`return 300` gives 44), and
+  count_files prints 1 when nothing matches, since `echo "" | wc -l` is 1.

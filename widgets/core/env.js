@@ -207,6 +207,9 @@ export function readTokens() {
     guessWrong: v("--c-guess-wrong"),
     matched: v("--c-matched"),
     replacement: v("--c-replacement"),
+    /* a command's exit status: 0, or anything else */
+    success: v("--c-success"),
+    failure: v("--c-failure"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

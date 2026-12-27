@@ -1,0 +1,3643 @@
+{
+ "bash": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)",
+ "cases": [
+  {
+   "line": "mkdir my_directory && echo \"Directory created successfully.\"",
+   "both": [
+    "Directory created successfully."
+   ],
+   "status": 0,
+   "out": [
+    "Directory created successfully."
+   ]
+  },
+  {
+   "line": "mkdir /my_directory || echo \"Failed to create directory.\"",
+   "both": [
+    "mkdir: cannot create directory ‘/my_directory’: Permission denied",
+    "Failed to create directory."
+   ],
+   "status": 0,
+   "out": [
+    "Failed to create directory."
+   ]
+  },
+  {
+   "line": "mkdir my_directory && echo \"Directory created.\" || echo \"Directory creation failed.\"",
+   "both": [
+    "Directory created."
+   ],
+   "status": 0,
+   "out": [
+    "Directory created."
+   ]
+  },
+  {
+   "line": "mkdir /my_directory && echo \"Directory created.\" || echo \"Directory creation failed.\"",
+   "both": [
+    "mkdir: cannot create directory ‘/my_directory’: Permission denied",
+    "Directory creation failed."
+   ],
+   "status": 0,
+   "out": [
+    "Directory creation failed."
+   ]
+  },
+  {
+   "line": "mkdir results; mkdir results && echo \"Created\" || echo \"Failed\"",
+   "both": [
+    "mkdir: cannot create directory ‘results’: File exists",
+    "Failed"
+   ],
+   "status": 0,
+   "out": [
+    "Failed"
+   ]
+  },
+  {
+   "line": "[[ -f variants.txt ]] && grep -c BRCA1 variants.txt || echo \"No variants file\"",
+   "both": [
+    "0",
+    "No variants file"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "No variants file"
+   ]
+  },
+  {
+   "line": "if [[ -f variants.txt ]]; then grep -c BRCA1 variants.txt; else echo \"No variants file\"; fi",
+   "both": [
+    "0"
+   ],
+   "status": 1,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -f variants.txt ]] && grep -c TP53 variants.txt || echo \"No variants file\"",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 5; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 5; echo \"Function completed\"; echo $?",
+   "both": [
+    "Function completed",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "Function completed",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 5; IS_EVEN=$?; echo \"Function completed\"; echo $IS_EVEN",
+   "both": [
+    "Function completed",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "Function completed",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 5; if [[ $? -eq 0 ]]; then echo \"The number is even.\"; else echo \"The number is odd.\"; fi",
+   "both": [
+    "The number is odd."
+   ],
+   "status": 0,
+   "out": [
+    "The number is odd."
+   ]
+  },
+  {
+   "line": "grep TP53 variants.txt; echo $?",
+   "both": [
+    "TP53 c.743G>A",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "TP53 c.743G>A",
+    "0"
+   ]
+  },
+  {
+   "line": "grep BRCA1 variants.txt; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "grep TP53 missing.txt; echo $?",
+   "both": [
+    "grep: missing.txt: No such file or directory",
+    "2"
+   ],
+   "status": 0,
+   "out": [
+    "2"
+   ]
+  },
+  {
+   "line": "cd results; ls",
+   "both": [
+    "bash: cd: results: No such file or directory",
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "cd results && ls",
+   "both": [
+    "bash: cd: results: No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "mkdir results && cd results && ls",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "[[ -w reference.fa ]] && echo \"You have write permissions\" || echo \"You don't have write permissions\"",
+   "both": [
+    "You don't have write permissions"
+   ],
+   "status": 0,
+   "out": [
+    "You don't have write permissions"
+   ]
+  },
+  {
+   "line": "AGE=25; [[ $AGE -gt 18 && $AGE -lt 30 ]] && echo \"You are in your 20s.\"",
+   "both": [
+    "You are in your 20s."
+   ],
+   "status": 0,
+   "out": [
+    "You are in your 20s."
+   ]
+  },
+  {
+   "line": "[[ ! -d results ]] && mkdir results",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "mkdir /my_directory || echo \"Failed\" && echo \"Done\"",
+   "both": [
+    "mkdir: cannot create directory ‘/my_directory’: Permission denied",
+    "Failed",
+    "Done"
+   ],
+   "status": 0,
+   "out": [
+    "Failed",
+    "Done"
+   ]
+  },
+  {
+   "line": "mkdir samples",
+   "both": [
+    "mkdir: cannot create directory ‘samples’: File exists"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "mkdir a/b",
+   "both": [
+    "mkdir: cannot create directory ‘a/b’: No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "mkdir -p samples",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "mkdir -p a/b/c && ls a/b",
+   "both": [
+    "c"
+   ],
+   "status": 0,
+   "out": [
+    "c"
+   ]
+  },
+  {
+   "line": "mkdir /etc",
+   "both": [
+    "mkdir: cannot create directory ‘/etc’: File exists"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "mkdir my_directory Results; ls",
+   "both": [
+    "Results",
+    "my_directory",
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "Results",
+    "my_directory",
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "mkdir variants.txt/x",
+   "both": [
+    "mkdir: cannot create directory ‘variants.txt/x’: Not a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rmdir missing",
+   "both": [
+    "rmdir: failed to remove 'missing': No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rmdir samples",
+   "both": [
+    "rmdir: failed to remove 'samples': Directory not empty"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rmdir variants.txt",
+   "both": [
+    "rmdir: failed to remove 'variants.txt': Not a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "mkdir e && rmdir e && ls",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "cd missing",
+   "both": [
+    "bash: cd: missing: No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "cd variants.txt",
+   "both": [
+    "bash: cd: variants.txt: Not a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "cd samples && ls",
+   "both": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ],
+   "status": 0,
+   "out": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ]
+  },
+  {
+   "line": "cd samples; cd ..; ls",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "cd; ls",
+   "both": [
+    "project"
+   ],
+   "status": 0,
+   "out": [
+    "project"
+   ]
+  },
+  {
+   "line": "cd ~/project && ls",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "ls missing",
+   "both": [
+    "ls: cannot access 'missing': No such file or directory"
+   ],
+   "status": 2,
+   "out": []
+  },
+  {
+   "line": "ls samples",
+   "both": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ],
+   "status": 0,
+   "out": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ]
+  },
+  {
+   "line": "ls variants.txt",
+   "both": [
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "ls",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "cat variants.txt",
+   "both": [
+    "TP53 c.743G>A",
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ],
+   "status": 0,
+   "out": [
+    "TP53 c.743G>A",
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ]
+  },
+  {
+   "line": "cat samples",
+   "both": [
+    "cat: samples: Is a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "cat missing.txt",
+   "both": [
+    "cat: missing.txt: No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "cat reference.fa",
+   "both": [
+    ">chr1"
+   ],
+   "status": 0,
+   "out": [
+    ">chr1"
+   ]
+  },
+  {
+   "line": "grep TP53 samples",
+   "both": [
+    "grep: samples: Is a directory"
+   ],
+   "status": 2,
+   "out": []
+  },
+  {
+   "line": "grep -i tp53 variants.txt",
+   "both": [
+    "TP53 c.743G>A"
+   ],
+   "status": 0,
+   "out": [
+    "TP53 c.743G>A"
+   ]
+  },
+  {
+   "line": "grep -v TP53 variants.txt",
+   "both": [
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ],
+   "status": 0,
+   "out": [
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ]
+  },
+  {
+   "line": "grep -c -v TP53 variants.txt",
+   "both": [
+    "2"
+   ],
+   "status": 0,
+   "out": [
+    "2"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "grep -qc BRCA1 variants.txt",
+   "both": [],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "grep -c TP53 missing.txt",
+   "both": [
+    "grep: missing.txt: No such file or directory"
+   ],
+   "status": 2,
+   "out": []
+  },
+  {
+   "line": "grep \"\" variants.txt",
+   "both": [
+    "TP53 c.743G>A",
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ],
+   "status": 0,
+   "out": [
+    "TP53 c.743G>A",
+    "KRAS c.35G>T",
+    "EGFR c.2573T>G"
+   ]
+  },
+  {
+   "line": "grep \"c 35\" variants.txt",
+   "both": [],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "grep G\\>A variants.txt",
+   "both": [
+    "TP53 c.743G>A"
+   ],
+   "status": 0,
+   "out": [
+    "TP53 c.743G>A"
+   ]
+  },
+  {
+   "line": "touch /x",
+   "both": [
+    "touch: cannot touch '/x': Permission denied"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "touch a/b",
+   "both": [
+    "touch: cannot touch 'a/b': No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "touch new.txt && ls",
+   "both": [
+    "new.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "new.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "touch reference.fa",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "touch variants.txt/x",
+   "both": [
+    "touch: cannot touch 'variants.txt/x': Not a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rm samples",
+   "both": [
+    "rm: cannot remove 'samples': Is a directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rm missing.txt",
+   "both": [
+    "rm: cannot remove 'missing.txt': No such file or directory"
+   ],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "rm reference.fa; ls",
+   "both": [
+    "samples",
+    "variants.txt"
+   ],
+   "status": 0,
+   "out": [
+    "samples",
+    "variants.txt"
+   ]
+  },
+  {
+   "line": "rm variants.txt reference.fa; ls",
+   "both": [
+    "samples"
+   ],
+   "status": 0,
+   "out": [
+    "samples"
+   ]
+  },
+  {
+   "line": "is_even 4",
+   "both": [],
+   "status": 0,
+   "out": []
+  },
+  {
+   "line": "is_even -3",
+   "both": [],
+   "status": 1,
+   "out": []
+  },
+  {
+   "line": "is_even 0; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "true || false && echo ran",
+   "both": [
+    "ran"
+   ],
+   "status": 0,
+   "out": [
+    "ran"
+   ]
+  },
+  {
+   "line": "false && echo a || echo b",
+   "both": [
+    "b"
+   ],
+   "status": 0,
+   "out": [
+    "b"
+   ]
+  },
+  {
+   "line": "false || false || echo c",
+   "both": [
+    "c"
+   ],
+   "status": 0,
+   "out": [
+    "c"
+   ]
+  },
+  {
+   "line": "true && false && echo no; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "false; true; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "false || echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "false && echo skipped; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "if false; then echo a; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "if true; then false; fi; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "if false; then echo a; elif true; then echo b; fi",
+   "both": [
+    "b"
+   ],
+   "status": 0,
+   "out": [
+    "b"
+   ]
+  },
+  {
+   "line": "if [[ -d samples ]]; then cd samples; ls; fi",
+   "both": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ],
+   "status": 0,
+   "out": [
+    "patient01.vcf",
+    "patient02.vcf"
+   ]
+  },
+  {
+   "line": "if mkdir /x; then echo made; else echo not made; fi",
+   "both": [
+    "mkdir: cannot create directory ‘/x’: Permission denied",
+    "not made"
+   ],
+   "status": 0,
+   "out": [
+    "not made"
+   ]
+  },
+  {
+   "line": "is_even 7 && echo even || echo odd",
+   "both": [
+    "odd"
+   ],
+   "status": 0,
+   "out": [
+    "odd"
+   ]
+  },
+  {
+   "line": "[[ -s reference.fa ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ abc == abc ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -n \"\" ]]; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -z \"\" ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[ -f variants.txt ]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ 10 -lt 9 ]]; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ 3 -ne 3 ]]; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -x samples ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -e missing.txt || -d samples ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ ! -w reference.fa ]] && echo read-only",
+   "both": [
+    "read-only"
+   ],
+   "status": 0,
+   "out": [
+    "read-only"
+   ]
+  },
+  {
+   "line": "[[ -d / ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -w / ]]; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ \"$NOPE\" == \"\" ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "X=5; [[ $X -ge 5 ]] && echo yes",
+   "both": [
+    "yes"
+   ],
+   "status": 0,
+   "out": [
+    "yes"
+   ]
+  },
+  {
+   "line": "echo $UNSET.",
+   "both": [
+    "."
+   ],
+   "status": 0,
+   "out": [
+    "."
+   ]
+  },
+  {
+   "line": "X=\"a   b\"; echo $X; echo \"$X\"",
+   "both": [
+    "a b",
+    "a   b"
+   ],
+   "status": 0,
+   "out": [
+    "a b",
+    "a   b"
+   ]
+  },
+  {
+   "line": "echo 'single $X'",
+   "both": [
+    "single $X"
+   ],
+   "status": 0,
+   "out": [
+    "single $X"
+   ]
+  },
+  {
+   "line": "X=1; echo \"$X$X\" ${X}x",
+   "both": [
+    "11 1x"
+   ],
+   "status": 0,
+   "out": [
+    "11 1x"
+   ]
+  },
+  {
+   "line": "false; X=$?; echo $X $?",
+   "both": [
+    "1 0"
+   ],
+   "status": 0,
+   "out": [
+    "1 0"
+   ]
+  },
+  {
+   "line": "echo a\\ b",
+   "both": [
+    "a b"
+   ],
+   "status": 0,
+   "out": [
+    "a b"
+   ]
+  },
+  {
+   "line": "echo",
+   "both": [
+    ""
+   ],
+   "status": 0,
+   "out": [
+    ""
+   ]
+  },
+  {
+   "line": "echo #comment",
+   "both": [
+    ""
+   ],
+   "status": 0,
+   "out": [
+    ""
+   ]
+  },
+  {
+   "line": "cd d; if is_even 4; then rmdir d || grep -q TP53 variants.txt; else touch d/x; fi; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt; if [[ -d d ]]; then false && ls; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && echo a || mkdir d; echo $?",
+   "both": [
+    "0",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d ; echo $X; if ls; then mkdir d; fi; echo $?",
+   "both": [
+    "",
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "mkdir: cannot create directory ‘d’: File exists",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d ; X=$?; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && rm d/x && [[ -d d ]]; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "X=$? || echo $? && is_even 3 || touch d/x; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d || echo a; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? || true && rmdir d || touch d/x && grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "0",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt && false && rm d/x; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "X=$? && [[ -d d ]] || cd d; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x; if X=$?; then ls; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "true || cd d; if grep -c BRCA1 variants.txt; then touch d/x ; rm d/x; else rm d/x; fi; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt && rm d/x || rm d/x || mkdir d && touch d/x; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $X && true ; is_even 4; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "rm d/x || grep -q TP53 variants.txt || cd d && mkdir d; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d && false; if [[ -d d ]]; then rmdir d; else X=$?; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d && echo $X || grep -q TP53 variants.txt ; is_even 3 && ls; echo $?",
+   "both": [
+    "",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x; if is_even 4; then echo $X; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $X && grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X || touch d/x ; rmdir d ; [[ -d d ]]; echo $?",
+   "both": [
+    "",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 && [[ -d d ]] ; grep -c BRCA1 variants.txt ; cd d; echo $?",
+   "both": [
+    "0",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d || grep -q TP53 variants.txt; if false; then false; else echo $X; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "false ; mkdir d && X=$? || echo $? || touch d/x; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt && ls && mkdir d; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "ls || mkdir d && rm d/x || X=$? || true; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "touch d/x; if echo $?; then false; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 ; [[ -d d ]]; if echo a; then touch d/x; fi; echo $?",
+   "both": [
+    "a",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 ; cd d ; rmdir d || touch d/x; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "cd d ; mkdir d; if rmdir d; then X=$?; else is_even 4; fi; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt; if false; then echo a; else mkdir d; fi; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "cd d; if cd d; then X=$? ; mkdir d; fi; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d ; echo a; if is_even 3; then X=$? && true; else is_even 4; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a && is_even 3 ; [[ -d d ]] && false || [[ -d d ]]; echo $?",
+   "both": [
+    "a",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d ; is_even 4 ; grep -q TP53 variants.txt || echo a; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "true ; echo $? ; echo $? ; X=$? || ls; echo $?",
+   "both": [
+    "0",
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt || echo a; echo $?",
+   "both": [
+    "0",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "ls ; true ; X=$? ; [[ -d d ]]; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X; if echo $?; then [[ -d d ]]; else echo $X; fi; echo $?",
+   "both": [
+    "",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "ls && ls || is_even 4 || touch d/x; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt; if rm d/x; then grep -c BRCA1 variants.txt; else rm d/x; fi; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 3 && X=$?; if true; then [[ -d d ]]; fi; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x && is_even 4 || [[ -d d ]]; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] && is_even 3 || X=$? && is_even 4; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "true ; is_even 4 && rm d/x ; [[ -d d ]]; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 ; is_even 4 || is_even 4 || grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 || grep -c BRCA1 variants.txt; if mkdir d; then rmdir d; else echo $X; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d; if rm d/x; then grep -c BRCA1 variants.txt; else [[ -d d ]]; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "echo $?; if touch d/x; then is_even 3; else true; fi; echo $?",
+   "both": [
+    "0",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? || mkdir d; if rmdir d; then touch d/x || rm d/x; else grep -q TP53 variants.txt; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt; if mkdir d; then grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "touch d/x ; rm d/x ; echo $?; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? && touch d/x || cd d && cd d && ls; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "ls || grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 ; ls || echo a ; ls ; true; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d || echo $?; if X=$?; then touch d/x && rmdir d; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d ; rmdir d ; echo $X && echo a; echo $?",
+   "both": [
+    "",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 ; ls || X=$?; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a || true ; is_even 3 ; grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "a",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 ; rm d/x; if is_even 4; then echo a; else true; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d ; cd d; if is_even 3; then true; else grep -q TP53 variants.txt; fi; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? || rm d/x && rm d/x; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "echo a || cd d && echo $? && echo $? && is_even 4; echo $?",
+   "both": [
+    "a",
+    "0",
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0",
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "true; if [[ -d d ]]; then X=$? || is_even 3; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt ; cd d || echo a; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? ; grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "true || grep -c BRCA1 variants.txt ; grep -c BRCA1 variants.txt ; mkdir d; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 ; grep -c BRCA1 variants.txt || echo $?; echo $?",
+   "both": [
+    "0",
+    "1",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1",
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d ; grep -q TP53 variants.txt || echo $?; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "touch d/x; if X=$?; then [[ -d d ]] && grep -q TP53 variants.txt; else echo $X; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x || [[ -d d ]]; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "X=$?; if ls; then rmdir d; fi; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X; if [[ -d d ]]; then echo $X; else true; fi; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 || true; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 || grep -q TP53 variants.txt ; X=$? && touch d/x ; is_even 4; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && is_even 4 ; rm d/x; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d && touch d/x; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d || X=$?; if [[ -d d ]]; then true; else echo $?; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "X=$?; if echo $X; then X=$?; else mkdir d; fi; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "ls; if true; then grep -c BRCA1 variants.txt && [[ -d d ]]; else mkdir d; fi; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "touch d/x && is_even 4; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 3 ; mkdir d; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d || ls; if mkdir d; then echo $?; else cd d; fi; echo $?",
+   "both": [
+    "mkdir: cannot create directory ‘d’: File exists",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "0",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d && rmdir d; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "touch d/x ; ls ; mkdir d || is_even 3 ; ls; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 || rm d/x; if mkdir d; then false || grep -c BRCA1 variants.txt; else touch d/x; fi; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] ; mkdir d ; echo a || echo a && echo a; echo $?",
+   "both": [
+    "a",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d ; false ; is_even 4 || true && ls; echo $?",
+   "both": [
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? ; cd d; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d ; echo $X; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt ; echo $? ; grep -c BRCA1 variants.txt || echo a ; rm d/x; echo $?",
+   "both": [
+    "0",
+    "1",
+    "0",
+    "a",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1",
+    "0",
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d && echo a || grep -c BRCA1 variants.txt && false; echo $?",
+   "both": [
+    "a",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x && true; if false; then touch d/x || cd d; else rmdir d; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x || false && X=$?; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x ; cd d && grep -c BRCA1 variants.txt && ls; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] || echo $X ; [[ -d d ]]; echo $?",
+   "both": [
+    "",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] || cd d || cd d; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] && false; if touch d/x; then cd d || rmdir d; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? || ls; if touch d/x; then rm d/x && false; else grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "cd d && echo $X; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4; if echo a; then ls ; grep -q TP53 variants.txt; else grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 && rm d/x ; rm d/x ; false ; grep -c BRCA1 variants.txt; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X ; is_even 4 ; is_even 3; echo $?",
+   "both": [
+    "",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "1"
+   ]
+  },
+  {
+   "line": "ls && is_even 4; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt ; true ; mkdir d ; X=$? && [[ -d d ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && rm d/x ; echo $X || rm d/x && grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "0",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "false || echo $X && echo a; echo $?",
+   "both": [
+    "",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "true && touch d/x ; is_even 3 || echo a ; false; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "a",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt; if is_even 4; then touch d/x; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "X=$? || touch d/x; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] ; false ; [[ -d d ]] || false ; echo $X; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $?; if ls; then rmdir d; else rm d/x; fi; echo $?",
+   "both": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "echo a; if echo a; then false; else ls; fi; echo $?",
+   "both": [
+    "a",
+    "a",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $? && mkdir d || grep -c BRCA1 variants.txt && false ; X=$?; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? || echo $X; if echo $X; then true && grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "0",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X ; is_even 4 ; is_even 3 && echo a ; grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "true; if rm d/x; then mkdir d ; echo a; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "ls; if cd d; then X=$?; else rmdir d; fi; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "bash: cd: d: No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d || echo $? || is_even 4 ; echo a; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 ; X=$?; if grep -c BRCA1 variants.txt; then is_even 3; else cd d; fi; echo $?",
+   "both": [
+    "0",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "cd d || echo a; if true; then is_even 4 || echo $?; else mkdir d; fi; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "cd d || true; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt || ls; echo $?",
+   "both": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? && echo $X; if true; then cd d; else [[ -d d ]]; fi; echo $?",
+   "both": [
+    "0",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 && grep -c BRCA1 variants.txt && ls; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d; if grep -c BRCA1 variants.txt; then is_even 4 ; echo a; else grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "0",
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "cd d && grep -c BRCA1 variants.txt && is_even 4 && echo $? ; rmdir d; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "echo a || touch d/x || grep -c BRCA1 variants.txt || echo $?; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $?; if ls; then [[ -d d ]] || echo a; else echo $?; fi; echo $?",
+   "both": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -c BRCA1 variants.txt && touch d/x ; mkdir d || false; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "touch d/x || cd d && true; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 || ls ; cd d ; touch d/x; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "echo $?; if is_even 4; then [[ -d d ]] && is_even 4; else rmdir d; fi; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "echo a || is_even 4; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? && [[ -d d ]]; if rm d/x; then rmdir d; else mkdir d; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] || false; if grep -c BRCA1 variants.txt; then rmdir d && grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? ; grep -q TP53 variants.txt ; ls || grep -q TP53 variants.txt || grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt || false ; [[ -d d ]] || is_even 4 || echo a; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 && [[ -d d ]] || echo $X && true ; ls; echo $?",
+   "both": [
+    "",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? ; grep -q TP53 variants.txt || X=$?; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a && grep -q TP53 variants.txt ; ls ; ls; echo $?",
+   "both": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "ls ; false; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d && echo a ; X=$? || grep -q TP53 variants.txt ; mkdir d; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo a && grep -q TP53 variants.txt || X=$?; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a; if touch d/x; then touch d/x ; is_even 3; else is_even 3; fi; echo $?",
+   "both": [
+    "a",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] && grep -q TP53 variants.txt && is_even 3; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "X=$? || grep -q TP53 variants.txt; if rm d/x; then [[ -d d ]]; else ls; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "false ; cd d && X=$? ; false; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d && touch d/x && [[ -d d ]] ; echo $X; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt && mkdir d || grep -c BRCA1 variants.txt ; true && is_even 3; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 3 && rmdir d || [[ -d d ]]; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rmdir d && mkdir d; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x && [[ -d d ]]; if rmdir d; then ls && grep -q TP53 variants.txt; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt ; [[ -d d ]] ; [[ -d d ]] && rm d/x; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "mkdir d; if grep -c BRCA1 variants.txt; then X=$? || X=$?; else X=$?; fi; echo $?",
+   "both": [
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a ; echo $?; if is_even 3; then rm d/x || is_even 3; fi; echo $?",
+   "both": [
+    "a",
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $? && true; if mkdir d; then echo $?; fi; echo $?",
+   "both": [
+    "0",
+    "0",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "0",
+    "0"
+   ]
+  },
+  {
+   "line": "[[ -d d ]] || mkdir d || [[ -d d ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d || echo a && true || touch d/x; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d || grep -c BRCA1 variants.txt || ls && echo a; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 || is_even 4; if cd d; then is_even 4; else rmdir d; fi; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt && cd d && mkdir d || X=$?; echo $?",
+   "both": [
+    "bash: cd: d: No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "false && echo $?; if echo $?; then echo $X && ls; else echo $?; fi; echo $?",
+   "both": [
+    "1",
+    "",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "echo a; if mkdir d; then touch d/x; else grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "false; if grep -c BRCA1 variants.txt; then false; else false; fi; echo $?",
+   "both": [
+    "0",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "touch d/x || is_even 3; if echo $?; then cd d; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "1"
+   ]
+  },
+  {
+   "line": "true || [[ -d d ]]; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d || echo $X || cd d; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? || touch d/x && echo $? && rmdir d; echo $?",
+   "both": [
+    "0",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "line": "is_even 4 ; true && echo $X ; is_even 4; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$? ; [[ -d d ]]; if mkdir d; then cd d && mkdir d; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rm d/x ; cd d; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "bash: cd: d: No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "echo a || echo $X; if false; then ls || is_even 3; else rmdir d; fi; echo $?",
+   "both": [
+    "a",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "echo $? || true && echo a; echo $?",
+   "both": [
+    "0",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "false || touch d/x; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "true ; mkdir d; if ls; then is_even 3; else is_even 3; fi; echo $?",
+   "both": [
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "d",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "echo a; if ls; then [[ -d d ]]; else grep -q TP53 variants.txt; fi; echo $?",
+   "both": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "[[ -d d ]]; if touch d/x; then grep -q TP53 variants.txt || true; else rmdir d; fi; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "rmdir: failed to remove 'd': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "touch d/x ; echo $? || is_even 3 || is_even 4; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "1",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 && touch d/x || echo a && touch d/x; echo $?",
+   "both": [
+    "a",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x; if touch d/x; then touch d/x; else grep -q TP53 variants.txt; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo a && false || rm d/x && X=$?; echo $?",
+   "both": [
+    "a",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "1"
+   ]
+  },
+  {
+   "line": "ls && [[ -d d ]] ; [[ -d d ]] && cd d && echo $?; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "1"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt ; touch d/x; echo $?",
+   "both": [
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "true || rmdir d && mkdir d ; rm d/x || X=$?; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo $X || grep -q TP53 variants.txt ; mkdir d || is_even 4 ; cd d; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 4 || ls && echo $X; echo $?",
+   "both": [
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "0"
+   ]
+  },
+  {
+   "line": "ls && rm d/x || mkdir d; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "0"
+   ]
+  },
+  {
+   "line": "X=$?; if false; then is_even 4; fi; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "rmdir d || touch d/x && is_even 4 && rmdir d; echo $?",
+   "both": [
+    "rmdir: failed to remove 'd': No such file or directory",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x && X=$? || [[ -d d ]] ; is_even 3 && X=$?; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "rm d/x; if rm d/x; then ls ; X=$?; else is_even 3; fi; echo $?",
+   "both": [
+    "rm: cannot remove 'd/x': No such file or directory",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "echo $X ; echo a; if touch d/x; then X=$?; else is_even 4; fi; echo $?",
+   "both": [
+    "",
+    "a",
+    "touch: cannot touch 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "is_even 3 && true && grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "1"
+   ],
+   "status": 0,
+   "out": [
+    "1"
+   ]
+  },
+  {
+   "line": "ls && ls && is_even 3 || echo a ; grep -q TP53 variants.txt; echo $?",
+   "both": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "a",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "reference.fa",
+    "samples",
+    "variants.txt",
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "mkdir d && is_even 4; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "grep -q TP53 variants.txt || false ; true; echo $?",
+   "both": [
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "0"
+   ]
+  },
+  {
+   "line": "echo a; if rm d/x; then grep -c BRCA1 variants.txt; fi; echo $?",
+   "both": [
+    "a",
+    "rm: cannot remove 'd/x': No such file or directory",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "a",
+    "0"
+   ]
+  },
+  {
+   "line": "echo $X && mkdir d && echo $X; echo $?",
+   "both": [
+    "",
+    "",
+    "0"
+   ],
+   "status": 0,
+   "out": [
+    "",
+    "",
+    "0"
+   ]
+  }
+ ]
+}
