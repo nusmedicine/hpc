@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · strings — removing, replacing and extracting text in bash</title>
+<link rel="stylesheet" href="../core/tokens.css">
+<style>
+  .lab { max-width: 1240px; margin: 0 auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+  h1 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+  h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--grid); }
+  p.note { color: var(--ink-2); margin: 0 0 var(--sp-3); max-width: 104ch; font-size: var(--fs-sm); }
+  p.note b { color: var(--ink-1); }
+  code { font-family: var(--font-mono); font-size: 0.92em; }
+  .widget { display: grid; grid-template-columns: 250px minmax(0, 780px); gap: var(--sp-4); align-items: start; margin: var(--sp-4) 0; }
+  @media (max-width: 880px) { .widget { grid-template-columns: 1fr; } }
+  .rail { background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); padding: var(--sp-3); display: grid; gap: var(--sp-3); }
+  .fld > label { display: block; font-size: var(--fs-xs); color: var(--ink-2); margin: 0 0 4px; font-weight: 600; }
+  .fld .detail { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+  .fld .detail.err { color: var(--c-extreme); }
+  select, input[type=text] { width: 100%; font-family: var(--font-mono); font-size: var(--fs-sm); padding: 6px 8px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); box-sizing: border-box; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .drive .wide { grid-column: 1 / -1; }
+  .act { font: inherit; font-size: var(--fs-sm); padding: 6px 12px; border: 1px solid var(--grid); background: var(--surface-2); color: var(--ink-1); border-radius: var(--radius); cursor: pointer; }
+  .act.primary { background: var(--ink-1); color: var(--surface-1); border-color: var(--ink-1); }
+  canvas { display: block; width: 100%; background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--radius); }
+  table.calls, table.seq { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; }
+  table.calls td, table.calls th, table.seq td, table.seq th { border-top: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.calls th, table.seq th { color: var(--ink-3); font-weight: normal; font-size: var(--fs-xs); }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>strings · removing, replacing and extracting text (slot 18, Linux notebook 08-2, string operations) · round 1</h1>
+  <p class="note">Set a variable and write one expansion, as a script would, or pick an example. Step through what bash does: how it
+    reads the pattern, which prefixes, suffixes or places the pattern matches, which one it uses, and what is left. The variable
+    itself is never changed.</p>
+
+  <div class="widget">
+    <div class="rail">
+      <div class="fld">
+        <label for="ex">Example</label>
+        <select id="ex"><option value="" hidden>(your own)</option></select>
+      </div>
+      <div class="fld">
+        <label for="assign">Variable</label>
+        <input type="text" id="assign" spellcheck="false" autocomplete="off">
+        <div class="detail err" id="assignErr"></div>
+      </div>
+      <div class="fld">
+        <label for="exp">Expansion</label>
+        <input type="text" id="exp" spellcheck="false" autocomplete="off">
+        <div class="detail" id="expHint">Edit either line, or type your own, and press Enter.</div>
+      </div>
+      <div class="drive">
+        <button class="act primary" id="next">Next step</button>
+        <button class="act" id="run">Run</button>
+        <button class="act wide" id="reset">Reset</button>
+      </div>
+    </div>
+    <canvas id="fig"></canvas>
+  </div>
+
+  <h2>What it teaches, in order</h2>
+  <p class="note"><b>The one idea.</b> The text after <code>#</code>, <code>%</code> or <code>/</code> is a pattern, the same
+    wildcards as on the command line, and <code>#</code> and <code>%</code> only ever try the value's prefixes or suffixes. A
+    pattern with <code>*</code> in it can match more than one of them, and the operator decides which: one sign the shortest, two
+    the longest. Students meet this as <code>${FILE%.*}</code> leaving <code>.fastq</code> behind, <code>${READS#*/}</code>
+    removing one slash, or <code>${FULL_NAME#TUMOR_}</code> doing nothing though <code>TUMOR_</code> is plainly there.</p>
+  <table class="seq">
+    <tr><th>group</th><th>the student learns</th><th>what the figure shows</th></tr>
+    <tr><td>1 Removing from the start</td><td><code>#</code> tries prefixes; plain text must be at the start; <code>*_</code> matches up to either underscore; <code>#</code> shortest, <code>##</code> longest</td><td>a bracket under each prefix that matches, all starting at the first character; the one used outlined; TUMOR_ drawn dashed where it is, "not a prefix"</td></tr>
+    <tr><td>2 Removing from the end</td><td><code>%</code> tries suffixes; <code>.*</code> matches <code>.gz</code> and <code>.fastq.gz</code>; <code>%%</code> strips the double extension</td><td>brackets ending at the last character, the shorter one used by <code>%</code></td></tr>
+    <tr><td>3 Paths</td><td>the file name with <code>##*/</code>, the directory with <code>%/*</code>; <code>#*/</code> removes only the first /</td><td>four brackets, one per /, the shortest a single character</td></tr>
+    <tr><td>4 Replacing</td><td><code>/</code> looks anywhere; one / the first match, two every match; the longest match from the first place one starts; no second / removes</td><td>each place a match starts, the match bracketed, the replacement dropped in</td></tr>
+    <tr><td>5 Extracting by position</td><td>indexes count from 0; start then length; no length means to the end</td><td>the index above each character, the start marked, the length counted off</td></tr>
+    <tr><td>6 Other wildcards</td><td><code>?</code> is exactly one character, <code>[0-9]</code> one digit</td><td>the pattern's pieces named under it, the matches they make</td></tr>
+  </table>
+
+  <h2>The calls</h2>
+  <table class="calls">
+    <tr><th>#</th><th>call</th><th>recommendation</th><th>alternatives</th></tr>
+    <tr><td>1</td><td>Scope</td><td>the notebook's seven forms, <code>#</code> <code>##</code> <code>%</code> <code>%%</code> <code>/</code> <code>//</code> and <code>:</code>, with the wildcards <code>*</code> <code>?</code> <code>[...]</code> and quoting; refused by name: <code>${#V}</code>, case changes, defaults (<code>:-</code> and friends), <code>/#</code> and <code>/%</code>, counting from the end, <code>&amp;</code> in a replacement, a variable inside the pattern</td><td>add <code>/#</code> and <code>/%</code>, which the notebook does not teach</td></tr>
+    <tr><td>2</td><td>Input</td><td>two lines written as a script writes them, the assignment and the expansion, with 22 examples in six groups that set both</td><td>a variable list, an operator switch and a pattern box, which never shows the syntax the student must type</td></tr>
+    <tr><td>3</td><td>The picture</td><td>the value as a row of characters with their indexes; the pattern as pieces, each named; a bracket under every prefix, suffix or place that matches; the result as a row below</td><td>before and after only, which hides why</td></tr>
+    <tr><td>4</td><td>Steps</td><td>four presses: read the pattern; find the matches; pick one (shortest, longest, first, every); the result, the removed part lifting out and the rest closing up. Extracting has three: the start, the length, the result</td><td>one press for everything</td></tr>
+    <tr><td>5</td><td>Tries that fail</td><td>counted ("26 prefixes tried, 2 match"), not drawn</td><td>a faint bracket for every try, 26 of them</td></tr>
+    <tr><td>6</td><td>No match</td><td>if the pattern does match somewhere inside the value, that place drawn dashed: "here, but # only tries prefixes"</td><td>"nothing is removed" alone</td></tr>
+    <tr><td>7</td><td>The variable</td><td>a last line saying the variable still holds its old value, and that keeping the result needs an assignment</td><td>leave it to the lesson</td></tr>
+    <tr><td>8</td><td>Colours</td><td>two new roles: the part the pattern matched (removed or replaced) and the replacement put in; the bracket in use in <code>--c-highlight</code> (drawn here with the cache widget's miss and hit as stand-ins)</td><td>ink only, with strike-through</td></tr>
+    <tr><td>9</td><td>Values</td><td>the notebook's own (<code>SAMPLE_TUMOR_001.fastq.gz</code>, <code>SAMPLE001.fastq.gz</code>) and one path, <code>/data/cohort/tumor/…</code>; any value of up to 48 characters typed</td><td>the notebook's values only, without a path</td></tr>
+    <tr><td>10</td><td>Title and slug</td><td>"String Operations: Prefixes, Suffixes and Patterns", slug <code>strings</code></td><td>"Trimming Strings in Bash"</td></tr>
+  </table>
+
+  <p class="note"><b>Checked against bash.</b> The model gives what bash 5.2.21 gives (Ubuntu 24.04 in WSL) for all 22 examples
+    and 39 more cases: <code>*</code> matching nothing, quoted and escaped wildcards, character classes, every-match replacement,
+    an escaped <code>/</code> in the pattern, positions past the end, and a value with a space
+    (<code>_lab/strings-cases.mjs</code>, <code>strings-bash.mjs</code>, <code>strings-reference.json</code>).</p>
+  <p class="note"><b>Notes for the notebook's author.</b> The syntax lines <code>${VAR:#PATTERN}</code>, <code>${VAR:##PATTERN}</code>,
+    <code>${VAR:%PATTERN}</code> and <code>${VAR:%%PATTERN}</code> have a colon that should not be there; bash rejects them
+    ("operand expected"), though the examples under them are right. <code>${VAR:START:LENGTH}</code> has a stray backquote after it.
+    In the variables section, <code>NAME=Alice Chan</code> does not set NAME: it runs the command <code>Chan</code> with NAME=Alice
+    in that command's environment only. The "Alice" printed after it was left from the cell before; in a fresh shell NAME is empty.</p>
+</main>
+<script type="module">
+import { readTokens } from "../core/index.js";
+import * as M from "../strings/model.js";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("fig"), ctx = canvas.getContext("2d");
+let T = readTokens();
+const MATCH = () => T.miss, REPL = () => T.hit;    // stand-ins for the two new roles
+const V = { assign: M.PRESETS[1].assign, exp: M.PRESETS[1].exp, k: 0, t: 0, playing: false, mode: "step" };
+let S = null;
+const STEP = 700, SLIDE = 520;
+
+/* ---- the rail ---- */
+const ex = $("ex");
+let og = null;
+M.PRESETS.forEach((p, i) => {
+  if (!og || og.label !== p.group) { og = document.createElement("optgroup"); og.label = p.group; ex.appendChild(og); }
+  og.appendChild(new Option(p.exp, String(i)));
+});
+ex.onchange = () => { const p = M.PRESETS[+ex.value]; V.assign = p.assign; V.exp = p.exp; V.k = 0; rebuild(); };
+for (const id of ["assign", "exp"]) {
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { V[id] = $(id).value; V.k = 0; rebuild(); } });
+  $(id).addEventListener("change", () => { V[id] = $(id).value; V.k = 0; rebuild(); });
+}
+$("next").onclick = () => { if (!S.ok || V.k >= S.n) return; V.k += 1; V.t = 0; V.mode = "step"; play(); };
+$("run").onclick = () => { if (!S.ok) return; if (V.k >= S.n) V.k = 0; V.k += 1; V.t = 0; V.mode = "run"; play(); };
+$("reset").onclick = () => { V.k = 0; V.t = 0; V.playing = false; paint(); };
+let last = 0;
+function play() { if (!V.playing) { V.playing = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  V.t += Math.min(64, now - last); last = now;
+  if (V.t >= STEP) { if (V.mode === "run" && V.k < S.n) { V.k += 1; V.t = 0; } else { V.t = STEP; V.playing = false; } }
+  paint();
+  if (V.playing) requestAnimationFrame(tick);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { T = readTokens(); paint(); });
+addEventListener("resize", () => paint());
+
+function rebuild() {
+  const r = M.evaluate(V.assign, V.exp);
+  S = r.error ? { ok: false, error: r.error, where: r.where } : { ok: true, ...r };
+  if (S.ok) S.n = S.R.kind === "slice" ? 3 : S.R.kind === "none" ? 1 : 4;
+  const p = M.PRESETS.findIndex((q) => q.assign === V.assign && q.exp === V.exp);
+  ex.value = p >= 0 ? String(p) : "";
+  S.point = p >= 0 ? M.PRESETS[p].point : null;
+  $("assign").value = V.assign; $("exp").value = V.exp;
+  $("assignErr").textContent = !S.ok && S.where === "assign" ? S.error : "";
+  $("expHint").textContent = !S.ok && S.where === "exp" ? S.error : "Edit either line, or type your own, and press Enter.";
+  $("expHint").classList.toggle("err", !S.ok && S.where === "exp");
+  paint();
+}
+
+/* ---- drawing helpers ---- */
+const F = (size = "fsSm", mono = false, weight = "") => `${weight} ${T[size]} ${mono ? T.mono : T.font}`.trim();
+function text(s, x, y, { font = F(), fill = T.ink1, align = "left" } = {}) { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tw(s, font) { ctx.font = font; return ctx.measureText(s).width; }
+function rect(x, y, w, h, { fill = null, stroke = null, lw = 1, dash = null, r = 3 } = {}) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.setLineDash(dash ?? []); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); ctx.setLineDash([]); }
+}
+function wrap(s, maxW, font = F()) {
+  const out = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? `${line} ${w}` : w; if (line && tw(t, font) > maxW) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+/* a bracket under cells a..b: two short legs and a bar */
+function bracket(x0, x1, y, { stroke = T.ink2, lw = 1.5, dash = null } = {}) {
+  ctx.setLineDash(dash ?? []); ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x0, y - 6); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - 6); ctx.stroke(); ctx.setLineDash([]);
+}
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
+
+function paint() {
+  const W = canvas.clientWidth, dpr = devicePixelRatio || 1;
+  const H = draw(null, W);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.height = `${H}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw(ctx, W);
+}
+
+function draw(on, W) {
+  const P = 16, real = !!on;
+  ctx.globalAlpha = real ? 1 : 0;
+  ctx.clearRect(0, 0, W, 4000);
+  let y = P;
+  if (!S.ok) {
+    for (const line of wrap(S.error, W - 2 * P)) { text(line, P, y + 14, { fill: T.c ?? T.extreme }); y += 20; }
+    return y + P;
+  }
+  const { A, E, R } = S, k = V.k, fade = Math.min(1, V.t / 250);
+  const val = A.value, n = val.length;
+
+  /* the two lines, as a script writes them */
+  text(V.assign.trim(), P, y + 16, { font: F("fsMd", true) });
+  y += 26;
+  text(`RESULT=${V.exp.trim()}`, P, y + 16, { font: F("fsMd", true) });
+  const say = E.op === null ? "no operation: the value as it is" : M.OP_INFO[E.op].say;
+  text(say, P + tw(`RESULT=${V.exp.trim()}`, F("fsMd", true)) + 16, y + 15, { fill: T.ink2 });
+  y += 34;
+
+  /* step 1: the pattern's pieces, or the start and length */
+  const pieceY = y;
+  if (R.kind === "slice") {
+    const startSay = `start at index ${E.off}${R.past ? `, past the last character (${n - 1})` : ""}`;
+    if (k >= 1) {
+      ctx.globalAlpha = real ? (k === 1 ? fade : 1) : 0;
+      text(`${startSay},`, P, y + 14, { fill: T.ink1 });
+      ctx.globalAlpha = real ? 1 : 0;
+    }
+    if (k >= 2) {
+      ctx.globalAlpha = real ? (k === 2 ? fade : 1) : 0;
+      text(E.len === null ? "no length: to the end" : `take ${E.len} character${E.len === 1 ? "" : "s"}${R.start + E.len > n ? ` (only ${R.end - R.start} are left)` : ""}`, P + tw(`${startSay}, `, F()), y + 14, { fill: T.ink1 });
+      ctx.globalAlpha = real ? 1 : 0;
+    }
+    y += 26;
+  } else if (R.kind !== "none") {
+    if (k >= 1) {
+      ctx.globalAlpha = real ? (k === 1 ? fade : 1) : 0;
+      let x = P;
+      text("pattern", x, y + 15, { font: F("fsXs", false, "600"), fill: T.ink2 }); x += 56;
+      if (!E.tokens.length) text("empty: it matches only the empty string", x, y + 15, { fill: T.ink2 });
+      for (const tok of E.tokens) {
+        const src = tok.src, words = M.sayToken(tok);
+        const w = Math.max(tw(src, F("fsSm", true, "600")) + 16, tw(words, F("fsXs")) + 10);
+        if (x + w > W - P) { x = P + 56; y += 44; }
+        rect(x, y, w, 22, { stroke: T.ink2 });
+        text(src, x + w / 2, y + 15, { font: F("fsSm", true, "600"), align: "center" });
+        text(words, x + w / 2, y + 36, { font: F("fsXs"), fill: T.ink2, align: "center" });
+        x += w + 8;
+      }
+      ctx.globalAlpha = real ? 1 : 0;
+    }
+    y += 50;
+  }
+
+  /* the value, a cell per character, its index above */
+  const cw = Math.max(10, Math.min(26, Math.floor((W - 2 * P - 20) / n))), x0 = P, cellH = 28;
+  const cx = (i) => x0 + i * cw;
+  text(`${A.name}`, x0, y + 10, { font: F("fsXs", true, "600"), fill: T.ink2 });
+  y += 16;
+  const every = cw >= 18 ? 1 : cw >= 13 ? 2 : 5;
+  for (let i = 0; i < n; i += 1) if (i % every === 0) text(String(i), cx(i) + cw / 2, y + 10, { font: F("fsXs", true), fill: T.ink3, align: "center" });
+  y += 14;
+  const valY = y;
+  const chosen = k >= 3 || (R.kind === "slice" && k >= 2) ? R.chosen : [];
+  const inChosen = (i) => chosen.some((c) => i >= c.start && i < c.end);
+  for (let i = 0; i < n; i += 1) {
+    const sel = inChosen(i);
+    const tint = R.kind === "slice" ? (sel ? T.highlight : null) : sel ? MATCH() : null;
+    if (tint) { ctx.globalAlpha = real ? (k === (R.kind === "slice" ? 2 : 3) ? fade : 1) * 0.85 : 0; rect(cx(i) + 1, y, cw - 2, cellH, { fill: tint }); ctx.globalAlpha = real ? 1 : 0; }
+    rect(cx(i) + 1, y, cw - 2, cellH, { stroke: T.grid });
+    text(val[i] === " " ? "␣" : val[i], cx(i) + cw / 2, y + 19, { font: F("fsMd", true), fill: tint ? T.surface : T.ink1, align: "center" });
+  }
+  if (R.kind === "slice" && k >= 1) {
+    const sx = cx(Math.min(E.off, n));
+    ctx.strokeStyle = T.highlight; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx, y - 4); ctx.lineTo(sx, y + cellH + 4); ctx.stroke();
+  }
+  y += cellH + 14;
+
+  /* step 2: the matches, a bracket each */
+  if (R.kind !== "slice" && R.kind !== "none" && k >= 2) {
+    const ok = R.kind === "replace" ? R.tries.filter((t) => t.ok && t.end > t.start) : R.tries.filter((t) => t.ok);
+    const shown = R.kind === "replace" && E.op === "/" ? ok.slice(0, 1) : ok;
+    const what = R.kind === "prefix" ? "prefixes" : R.kind === "suffix" ? "suffixes" : "starting places";
+    ctx.globalAlpha = real ? (k === 2 ? fade : 1) : 0;
+    const some = ok.length === 0 ? "none matches" : ok.length === 1 ? "1 of them matches" : `${ok.length} of them match`;
+    const head = R.kind === "replace"
+      ? `From each starting place, left to right, the longest match there: ${ok.length ? `${ok.length} found` : "none found"}${E.op === "/" && ok.length ? "; one / stops at the first" : ""}.`
+      : `${R.tries.length} ${what} tried, from the empty one to the whole value: ${some}.`;
+    for (const line of wrap(head, W - 2 * P)) { text(line, P, y + 12, { font: F("fsXs"), fill: T.ink2 }); y += 16; }
+    y += 6;
+    const rowH = 20;
+    shown.forEach((t, j) => {
+      const isUsed = chosen.some((c) => c.start === t.start && c.end === t.end);
+      const by = y + (R.kind === "replace" ? 0 : j) * rowH + 10;
+      const st = isUsed ? { stroke: T.highlight, lw: 2.5 } : { stroke: T.ink2, lw: 1.5 };
+      if (t.end === t.start) {
+        ctx.strokeStyle = st.stroke; ctx.lineWidth = st.lw; ctx.beginPath(); ctx.moveTo(cx(t.start), by - 8); ctx.lineTo(cx(t.start), by); ctx.stroke();
+        text("the empty prefix", cx(t.start) + 6, by + 4, { font: F("fsXs"), fill: isUsed ? T.ink1 : T.ink2 });
+      } else {
+        bracket(cx(t.start) + 2, cx(t.end) - 2, by, st);
+        const label = R.kind === "replace" ? (j === 0 ? `← ${pickWord()}` : "") : `${val.slice(t.start, t.end)}${isUsed ? `  ← ${pickWord()}` : ""}`;
+        const lx = R.kind === "suffix" ? cx(t.start) - 6 : cx(t.end) + 6;
+        text(label.length > 40 ? label.slice(0, 38) + "…" : label, lx, by + 4, { font: F("fsXs", true, isUsed ? "600" : ""), fill: isUsed ? T.ink1 : T.ink2, align: R.kind === "suffix" ? "right" : "left" });
+      }
+    });
+    y += (R.kind === "replace" ? 1 : Math.max(1, shown.length)) * rowH + 6;
+    /* no match: where it is, if anywhere */
+    if (!ok.length) {
+      const where = M.elsewhere(val, E, R);
+      if (where) {
+        bracket(cx(where.start) + 2, cx(where.end) - 2, y - 8, { stroke: T.ink3, dash: [4, 3] });
+        text(`here, but ${E.op} only tries ${what}`, cx(where.end) + 6, y - 4, { font: F("fsXs"), fill: T.ink2 });
+        y += 8;
+      }
+    }
+    ctx.globalAlpha = real ? 1 : 0;
+  }
+
+  /* step 3 is the bracket in use, drawn above; step 4 the result */
+  const resultStep = R.kind === "slice" ? 3 : R.kind === "none" ? 1 : 4;
+  y += 6;
+  if (k >= resultStep) {
+    const p = V.k === resultStep ? ease(Math.min(1, V.t / SLIDE)) : 1;
+    text("RESULT", x0, y + 10, { font: F("fsXs", true, "600"), fill: T.ink2 });
+    y += 16;
+    /* each kept character slides from its place in the value to its place in the result */
+    let at = 0;
+    const draws = [];
+    if (R.kind === "slice") {
+      for (let i = R.start; i < R.end; i += 1) draws.push({ ch: val[i], from: i, to: at++, kind: "keep" });
+    } else if (R.kind === "none") {
+      for (let i = 0; i < n; i += 1) draws.push({ ch: val[i], from: i, to: at++, kind: "keep" });
+    } else {
+      for (const pc of R.pieces) {
+        if (pc.keep) { for (let j = 0; j < pc.s.length; j += 1) draws.push({ ch: pc.s[j], from: pc.from + j, to: at++, kind: "keep" }); }
+        else if (pc.rep) { for (let j = 0; j < pc.rep.length; j += 1) draws.push({ ch: pc.rep[j], from: pc.from + Math.min(j, Math.max(0, pc.s.length - 1)), to: at++, kind: "rep" }); }
+      }
+    }
+    for (const d of draws) {
+      const x = cx(d.from) + (cx(d.to) - cx(d.from)) * p, yy = y + (1 - p) * -(cellH + 40);
+      if (d.kind === "rep") { ctx.globalAlpha = real ? p : 0; rect(x + 1, y, cw - 2, cellH, { fill: REPL() }); }
+      rect(x + 1, d.kind === "rep" ? y : yy, cw - 2, cellH, { stroke: T.grid });
+      text(d.ch === " " ? "␣" : d.ch, x + cw / 2, (d.kind === "rep" ? y : yy) + 19, { font: F("fsMd", true), fill: d.kind === "rep" ? T.surface : T.ink1, align: "center" });
+      ctx.globalAlpha = real ? 1 : 0;
+    }
+    if (!draws.length) text("(empty)", x0, y + 19, { font: F("fsSm", true), fill: T.ink3 });
+    y += cellH + 16;
+    ctx.globalAlpha = real ? p : 0;
+    for (const line of wrap(`RESULT is "${R.result}". ${A.name} is still "${val}": an expansion makes a new string and never changes the variable.`, W - 2 * P, F("fsXs"))) { text(line, P, y + 12, { font: F("fsXs"), fill: T.ink2 }); y += 16; }
+    y += 6;
+    if (S.point) for (const line of wrap(S.point, W - 2 * P)) { text(line, P, y + 14, { fill: T.ink1 }); y += 20; }
+    ctx.globalAlpha = real ? 1 : 0;
+  } else if (k === 0) {
+    text("Press Next step, or Run.", P, y + 14, { fill: T.ink2 });
+    y += 24;
+  }
+  return y + P;
+
+  function pickWord() {
+    if (R.kind === "replace") return E.op === "//" ? "replaced" : "the first: replaced";
+    const ok = R.tries.filter((t) => t.ok).length;
+    if (ok === 1) return "the only match";
+    return M.OP_INFO[E.op].which;
+  }
+}
+
+/* ?ex=N opens example N, ?k=K at step K, for linking to one case */
+const q = new URLSearchParams(location.search);
+if (q.has("ex") && M.PRESETS[+q.get("ex")]) { const p = M.PRESETS[+q.get("ex")]; V.assign = p.assign; V.exp = p.exp; }
+rebuild();
+if (q.has("k") && S.ok) { V.k = Math.min(S.n, +q.get("k")); V.t = 10000; paint(); }
+</script>
+</body>
+</html>

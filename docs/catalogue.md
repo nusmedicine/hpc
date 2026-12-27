@@ -32,6 +32,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 15 | `texttools` | Text Pipelines: Sort, Uniq and Cut | Linux 05 · Text Manipulation | **shipped** 2026-12-25 |
 | 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | **shipped** 2026-12-26 |
 | 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-26 |
+| 18 | `strings` | String Operations: Prefixes, Suffixes and Patterns | Linux 08-2 · Scripting: Variables, Parameters and Operators | draft 2026-12-26 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside
@@ -1140,3 +1141,64 @@ recommendation (2026-12-26, "Approve, build it"):
 - random against sorted data (`data[i] >= 128`, 32,768 values, 20,000
   passes) shows the effect at -O0, 0.68 s against 0.36 s; at -O2 both take
   0.12 s, the branch replaced by a conditional move.
+
+## Slot 18 · `strings` · String Operations: Prefixes, Suffixes and Patterns
+
+**Notebook.** Linux 08-2 · Scripting: Variables, Parameters and Operators,
+its string operations: `${V:START:LENGTH}`, removing a prefix (`#`, `##`)
+or a suffix (`%`, `%%`), and replacing (`/`, `//`).
+
+**Misconception.** `#` removes the text written after it. The text is a
+pattern, the same wildcards as on the command line, and `#` and `%` only
+ever try the value's prefixes or suffixes, whole. A pattern with `*` can
+match several of them, and the operator picks: one sign the shortest, two
+the longest. Students meet this as `${FILE%.*}` leaving `.fastq` behind,
+`${READS#*/}` removing a single slash, and `${FULL_NAME#TUMOR_}` doing
+nothing though `TUMOR_` is plainly in the value.
+
+**What the student does.** Picks one of 22 examples in six groups, or edits
+either line (the assignment and the expansion, as a script writes them),
+then steps through what bash does: the pattern read as named pieces; every
+prefix, suffix or place it matches, a bracket each, with a count of those
+tried; the one used (shortest, longest, first, every); the result, the kept
+characters closing up and a replacement dropping in. A last line says the
+variable still holds its old value.
+
+**Source.** `strings/model.js`, asserted in `widgets/_lab/strings-verify.mjs`
+(1,385 checks) against bash 5.2.21 (WSL):
+all 22 examples and 39 edge cases (`*` matching nothing, quoted and escaped
+wildcards, classes, every-match replacement, an escaped `/`, positions past
+the end, a value with a space) give exactly what bash gave
+(`_lab/strings-cases.mjs`, `strings-bash.mjs`, `strings-reference.json`).
+Refused by name: `${#V}`, case changes, defaults, `/#` and `/%`, negative
+offsets, `&` in a replacement (bash 5.2 and older disagree), a variable in
+the pattern, and the notebook's `${V:#…}` form, with what bash says. A second implementation,
+matching by regular expression, agrees on 4,000 seeded random operations.
+
+**Design**, from `_lab/strings-mock.html`, round 1, every call the
+recommendation (approved 2026-12-26):
+1. the notebook's seven forms with `*` `?` `[...]` and quoting; what is not
+   drawn refused by name;
+2. two lines as a script writes them, and 22 examples in six groups that set
+   both;
+3. the value as numbered characters, the pattern as named pieces, a bracket
+   under every match, the result as a row below;
+4. four steps (read the pattern, find the matches, use one, the result);
+   three for a slice, one with no operation;
+5. tries that fail counted, not drawn; more than seven matches shown as the
+   first three, a gap and the last three;
+6. no match: where the pattern does match inside the value, dashed;
+7. the variable still holds its value, said under the result;
+8. two new roles, `--c-matched` and `--c-replacement`; the match used in
+   `--c-highlight`;
+9. the notebook's values and one path; any value up to 48 characters;
+10. the title above; slug `strings`.
+
+**Notes on the notebook**, for its author (bash 5.2.21):
+- the syntax lines `${VAR:#PATTERN}`, `${VAR:##PATTERN}`, `${VAR:%PATTERN}`
+  and `${VAR:%%PATTERN}` carry a colon bash rejects ("operand expected");
+  the examples under them are right;
+- `${VAR:START:LENGTH}` has a stray backquote after it;
+- `NAME=Alice Chan` does not set NAME; it runs `Chan` with NAME=Alice for
+  that command only. The "Alice" printed after it was left from the cell
+  before; in a fresh shell NAME is empty.

@@ -205,6 +205,8 @@ export function readTokens() {
     /* a branch predictor's guess: right, or wrong */
     guessRight: v("--c-guess-right"),
     guessWrong: v("--c-guess-wrong"),
+    matched: v("--c-matched"),
+    replacement: v("--c-replacement"),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
     font: v("--font"),
     mono: v("--font-mono"),

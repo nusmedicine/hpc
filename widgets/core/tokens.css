@@ -415,6 +415,15 @@
   --c-guess-right: var(--series-3);  /* the predictor guessed right            */
   --c-guess-wrong: var(--series-2);  /* the predictor guessed wrong            */
 
+  /* What a bash string operation does to a value's characters (widget 18,
+     strings, 2026-12-26): the part a pattern matched, which is removed or
+     replaced, and the text a replacement puts in. Orange for what goes and
+     aqua for what comes in, the pairing of a miss and a hit; separate roles
+     because a character is neither. The match bash chooses among several
+     wears --c-highlight. */
+  --c-matched:     var(--series-2);  /* matched by the pattern: removed or replaced */
+  --c-replacement: var(--series-3);  /* put in by a replacement                    */
+
   --c-wash: color-mix(in srgb, var(--c-empirical) 10%, transparent);
 
   /* --- type ------------------------------------------------------------- */

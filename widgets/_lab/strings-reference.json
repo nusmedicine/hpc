@@ -1,0 +1,310 @@
+{
+  "bash": "5.2.21(1)-release",
+  "cases": [
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#SAMPLE_}",
+      "result": "TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#*_}",
+      "result": "TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME##*_}",
+      "result": "001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#TUMOR_}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%.fastq.gz}",
+      "result": "SAMPLE_TUMOR_001"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%.*}",
+      "result": "SAMPLE_TUMOR_001.fastq"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%%.*}",
+      "result": "SAMPLE_TUMOR_001"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%.fastq}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS##*/}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS%/*}",
+      "result": "/data/cohort/tumor"
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS#*/}",
+      "result": "data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FASTQ_FILE=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FASTQ_FILE/.fastq.gz/.bam}",
+      "result": "SAMPLE_TUMOR_001.bam"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/_/-}",
+      "result": "SAMPLE-TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//_/-}",
+      "result": "SAMPLE-TUMOR-001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/_*_/_}",
+      "result": "SAMPLE_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/TUMOR}",
+      "result": "SAMPLE__001.fastq.gz"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:6:3}",
+      "result": "001"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:0:6}",
+      "result": "SAMPLE"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:9}",
+      "result": ".fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#SAMPLE_?????_}",
+      "result": "001.fastq.gz"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE##*[0-9]}",
+      "result": ".fastq.gz"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE%%[0-9]*}",
+      "result": "SAMPLE"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#*}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME##*}",
+      "result": ""
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%*}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%%*}",
+      "result": ""
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%%_*}",
+      "result": "SAMPLE"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%_*}",
+      "result": "SAMPLE_TUMOR"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#[A-Z]*_}",
+      "result": "TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME##[A-Z]*_}",
+      "result": "001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME##*[[:digit:]]}",
+      "result": ".fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%%[[:digit:]]*}",
+      "result": "SAMPLE_TUMOR_"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%\"*\"}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME#\\*}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%\".gz\"}",
+      "result": "SAMPLE_TUMOR_001.fastq"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME%'.fastq.gz'}",
+      "result": "SAMPLE_TUMOR_001"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/*/X}",
+      "result": "X"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//?/x}",
+      "result": "xxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//[A-Z]/}",
+      "result": "__001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//[!A-Z]/}",
+      "result": "SAMPLETUMOR"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/T*R/x}",
+      "result": "SAMPLE_x_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//_?/:}",
+      "result": "SAMPLE:UMOR:01.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/./_}",
+      "result": "SAMPLE_TUMOR_001_fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//./_}",
+      "result": "SAMPLE_TUMOR_001_fastq_gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/[/x}",
+      "result": "SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME//[0-9]/#}",
+      "result": "SAMPLE_TUMOR_###.fastq.gz"
+    },
+    {
+      "assign": "FULL_NAME=\"SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${FULL_NAME/gz/bz2}",
+      "result": "SAMPLE_TUMOR_001.fastq.bz2"
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS//\\//_}",
+      "result": "_data_cohort_tumor_SAMPLE_TUMOR_001.fastq.gz"
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS%%/*}",
+      "result": ""
+    },
+    {
+      "assign": "READS=\"/data/cohort/tumor/SAMPLE_TUMOR_001.fastq.gz\"",
+      "exp": "${READS##*.}",
+      "result": "gz"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:30}",
+      "result": ""
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:0:0}",
+      "result": ""
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:3:100}",
+      "result": "PLE001.fastq.gz"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:17}",
+      "result": "z"
+    },
+    {
+      "assign": "FILE=\"SAMPLE001.fastq.gz\"",
+      "exp": "${FILE:18}",
+      "result": ""
+    },
+    {
+      "assign": "NAME=\"Sequence 1.fq\"",
+      "exp": "${NAME% *}",
+      "result": "Sequence"
+    },
+    {
+      "assign": "NAME=\"Sequence 1.fq\"",
+      "exp": "${NAME// /_}",
+      "result": "Sequence_1.fq"
+    },
+    {
+      "assign": "NAME=\"Sequence 1.fq\"",
+      "exp": "${NAME#* }",
+      "result": "1.fq"
+    },
+    {
+      "assign": "NAME=\"Sequence 1.fq\"",
+      "exp": "${NAME/ /}",
+      "result": "Sequence1.fq"
+    }
+  ]
+}

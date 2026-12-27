@@ -77,6 +77,24 @@ session; move the old one to `docs/archive/` when it stops being current.
   run in a background tab gave five false pixel differences).
 - **Linux series (notebooks 01–07) read.** Other candidates: PATH and
   compression, both optional.
+- **Linux 08-1 to 08-5 (scripting) and 09 (connecting to servers) read
+  2026-12-26.** Candidates proposed to Kenneth, none mocked yet: trimming
+  strings with `${V#…}` `##` `%` `%%` (08-2), exit status, `$?`, `&&` and
+  `||` and `return` (08-3, 08-5), and SSH key login, what crosses the
+  network (09). Loop and array quoting is mostly expansion's word
+  splitting. Pitfalls checked in WSL bash: the notebook's `${VAR:#…}` form
+  is a syntax error; `NAME=Alice Chan` leaves NAME unset (its "Alice" was
+  left from the cell before); `return 300` gives 44; `echo "" | wc -l` is 1,
+  so 08-5's count_files prints 1 when nothing matches.
+- **strings (slot 18) DRAFT 2026-12-26**, built from `_lab/strings-mock.html`
+  with every call as recommended: `widgets/strings/` (model.js, figure.js,
+  main.js), verified by `_lab/strings-verify.mjs` (1,385 checks: 61 cases
+  against bash 5.2.21, a regex second implementation on 4,000 random
+  operations, refusals, every step drawn inside its height). Two new roles,
+  `--c-matched` and `--c-replacement` (core change; full fingerprint suite
+  127/127 match). Next: Kenneth reviews; then ship (fingerprint states,
+  three runs, baseline). `strings-bash.mjs` reruns bash after editing
+  `strings-cases.mjs`.
 
 - **Slots 10–12 built as drafts** from the three OS notebooks (05-1, 05-2,
   05-3); see Next, item 9.

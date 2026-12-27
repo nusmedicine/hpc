@@ -92,6 +92,9 @@ change.
      passed or refused (permissions widget).
    - 2026-12-26: `--c-guess-right`, `--c-guess-wrong`, whether a branch
      predictor's guess was right (branches widget).
+   - 2026-12-26: `--c-matched`, `--c-replacement`, the part of a value a
+     pattern matched (removed or replaced) and the text a replacement puts
+     in (strings widget).
 6. **All randomness comes from the seeded `rng` passed to `compute`.** Never
    `Math.random()`.
 7. **Zero runtime dependencies, no build step for widgets.** `package.json` has

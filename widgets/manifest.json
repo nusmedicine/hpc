@@ -239,6 +239,20 @@
       ],
       "arc": 17,
       "status": "shipped"
+    },
+    {
+      "slug": "strings",
+      "title": "String Operations: Prefixes, Suffixes and Patterns",
+      "blurb": "How bash trims a prefix or suffix from a value, or replaces part of it, by matching a pattern, and why # and ## differ.",
+      "course": "HPC",
+      "topics": [
+        "Linux",
+        "shell",
+        "scripting",
+        "patterns"
+      ],
+      "arc": 18,
+      "status": "draft"
     }
   ]
 }

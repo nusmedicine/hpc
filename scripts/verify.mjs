@@ -46,6 +46,7 @@ const SCRIPTS = [
   "widgets/_lab/texttools-verify.mjs", // every example and 59 more commands against what coreutils printed on each stream, where every line came from, highlights, the header through every program, refusals named (widget 15)
   "widgets/_lab/permissions-verify.mjs", // 134 commands against what Linux printed, the first class that matches, every walk stopping at its refusal, rm and new names checked on the directory, refusals named, the examples, every state drawn (widget 16)
   "widgets/_lab/branches-verify.mjs", // every guess against a second implementation, the closed forms the sentences state (alternation fools Last outcome and the counter every time, the counter per pattern twice), costs, data, every view drawn (widget 17)
+  "widgets/_lab/strings-verify.mjs", // every example and 39 edge cases against what bash printed, a second implementation by regular expression on 4,000 random operations, refusals named, every step drawn inside its height (widget 18)
 ];
 
 /* A driver imports the widget through a data: URL carrying its whole source,
