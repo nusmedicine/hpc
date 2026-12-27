@@ -1,5 +1,5 @@
 /* strings — slot 18, "String Operations: Prefixes, Suffixes and Patterns".
- * DRAFT 2026-12-26, for Linux notebook 08-2 (Scripting: Variables, Parameters
+ * SHIPPED 2026-12-27, for Linux notebook 08-2 (Scripting: Variables, Parameters
  * and Operators), its string operations: ${V:START:LENGTH}, removing a prefix
  * (#, ##) or a suffix (%, %%), and replacing (/, //).
  *
@@ -41,7 +41,6 @@ const PAUSE = 450;   // between steps, when running
 
 defineWidget({
   slug: "strings",
-  status: "draft",
   title: "String Operations: Prefixes, Suffixes and Patterns",
   subtitle:
     "Parameter expansions such as ${NAME#pattern} produce a new string from a variable's value, which is left "

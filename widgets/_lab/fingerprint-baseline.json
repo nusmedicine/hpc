@@ -1035,6 +1035,107 @@
       },
       "px": "c1d87c3d",
       "tx": "a9bbfd6d"
+    },
+    {
+      "$note": "nothing shown: the two lines and the prompt to step",
+      "slug": "strings",
+      "state": "?theme=light&shown=0",
+      "px": "cb35c91f",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "${FULL_NAME#*_} finished: three matches, the shortest used, TUMOR_001.fastq.gz",
+      "slug": "strings",
+      "state": "?theme=light&shown=4",
+      "px": "7f3fadae",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "${FULL_NAME#*_} two steps in: the matches bracketed, none used yet",
+      "slug": "strings",
+      "state": "?theme=light&shown=2",
+      "px": "5ac8058e",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "dark, ${FULL_NAME##*_} finished: the longest match used, 001.fastq.gz",
+      "slug": "strings",
+      "state": "?theme=dark&exp=%24%7BFULL_NAME%23%23*_%7D&shown=4",
+      "px": "27684ffa",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "${FULL_NAME%.*} finished: suffixes tried, the shortest used, .fastq left behind",
+      "slug": "strings",
+      "state": "?theme=light&exp=%24%7BFULL_NAME%25.*%7D&shown=4",
+      "px": "1da09810",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "dark, ${READS#*/} finished: the first slash alone is the shortest match",
+      "slug": "strings",
+      "state": "?theme=dark&assign=READS%3D%22%2Fdata%2Fcohort%2Ftumor%2FSAMPLE_TUMOR_001.fastq.gz%22&exp=%24%7BREADS%23*%2F%7D&shown=4",
+      "px": "dd482458",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "${FULL_NAME#TUMOR_} finished: no prefix matches, where TUMOR_ is inside dashed",
+      "slug": "strings",
+      "state": "?theme=light&exp=%24%7BFULL_NAME%23TUMOR_%7D&shown=4",
+      "px": "3d83b1ad",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "dark, ${FULL_NAME//_/-} finished: both underscores replaced",
+      "slug": "strings",
+      "state": "?theme=dark&exp=%24%7BFULL_NAME%2F%2F_%2F-%7D&shown=4",
+      "px": "6eac4bbf",
+      "tx": "f82b6a98"
+    },
+    {
+      "$note": "${FILE:6:3} finished: the slice of three characters from offset 6",
+      "slug": "strings",
+      "state": "?theme=light&assign=FILE%3D%22SAMPLE001.fastq.gz%22&exp=%24%7BFILE%3A6%3A3%7D&shown=3",
+      "px": "ba585919",
+      "tx": "13b91a3f"
+    },
+    {
+      "$note": "typed, ten matches: the first three, a gap and the last three, the longest used",
+      "slug": "strings",
+      "state": "?theme=light&assign=X%3D%22a_b_c_d_e_f_g_h_i_j_k%22&exp=%24%7BX%23%23*_%7D&shown=4",
+      "px": "d7c0e6e7",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "refused: the notebook's ${FULL_NAME:#SAMPLE_}, bash's operand expected",
+      "slug": "strings",
+      "state": "?theme=light&exp=%24%7BFULL_NAME%3A%23SAMPLE_%7D&shown=4",
+      "px": "e519c053",
+      "tx": "13920647"
+    },
+    {
+      "$note": "Run on ${FULL_NAME#*_}: step 2's brackets fading in",
+      "slug": "strings",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "9e12338f",
+      "tx": "f868b5c2"
+    },
+    {
+      "$note": "dark, one Next step on ${FULL_NAME##*_}: the pattern's pieces mid-step",
+      "slug": "strings",
+      "state": "?theme=dark&exp=%24%7BFULL_NAME%23%23*_%7D",
+      "drive": {
+        "click": "step",
+        "frames": 10,
+        "dt": 32
+      },
+      "px": "1b2c9b8e",
+      "tx": "f868b5c2"
     }
   ]
 }
