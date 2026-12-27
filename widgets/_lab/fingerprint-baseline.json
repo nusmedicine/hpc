@@ -1244,6 +1244,79 @@
       },
       "px": "2110cd6f",
       "tx": "551caac8"
+    },
+    {
+      "$note": "the login, nothing shown: the lanes, what each side holds, the intro beside them",
+      "slug": "ssh",
+      "state": "?theme=light&concept=login&shown=0",
+      "px": "37df54a3",
+      "tx": "13920647"
+    },
+    {
+      "$note": "symmetric encryption, finished: the session key copied, data encrypted, sent and decrypted",
+      "slug": "ssh",
+      "state": "?theme=light&concept=symmetric&shown=4",
+      "px": "a8e024c7",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, key exchange, finished: both halves crossed and both sides holding the same session key",
+      "slug": "ssh",
+      "state": "?theme=dark&concept=exchange&shown=4",
+      "px": "b3322b68",
+      "tx": "13920647"
+    },
+    {
+      "$note": "digital signatures, finished: the challenge signed with your private key and checked with your public key",
+      "slug": "ssh",
+      "state": "?theme=light&concept=signatures&shown=5",
+      "px": "f5fac57e",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, the login up to the switch: the network lane starts to shade in the session colour",
+      "slug": "ssh",
+      "state": "?theme=dark&concept=login&shown=9",
+      "px": "5aabc27b",
+      "tx": "13920647"
+    },
+    {
+      "$note": "the login, finished: sixteen rows, every message after the switch an encrypted box",
+      "slug": "ssh",
+      "state": "?theme=light&concept=login&shown=16",
+      "px": "e1d21f9e",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, the login, finished",
+      "slug": "ssh",
+      "state": "?theme=dark&concept=login&shown=16",
+      "px": "6a9bb3e0",
+      "tx": "13920647"
+    },
+    {
+      "$note": "Play on symmetric encryption: the session key's copy halfway across the network",
+      "slug": "ssh",
+      "state": "?theme=light&concept=symmetric",
+      "drive": {
+        "click": "run",
+        "frames": 20,
+        "dt": 32
+      },
+      "px": "4eb809e7",
+      "tx": "13920647"
+    },
+    {
+      "$note": "dark, one Next step on key exchange: copies of each secret sliding into its half's place",
+      "slug": "ssh",
+      "state": "?theme=dark&concept=exchange",
+      "drive": {
+        "click": "step",
+        "frames": 25,
+        "dt": 32
+      },
+      "px": "02f39daa",
+      "tx": "13920647"
     }
   ]
 }

@@ -1,5 +1,5 @@
 /* ssh — slot 20, "SSH Login: Encryption, Key Exchange and Signatures".
- * DRAFT 2026-12-28, for Linux notebook 09 (Tools: Connecting to Servers), its
+ * SHIPPED 2026-12-28, for Linux notebook 09 (Tools: Connecting to Servers), its
  * key pairs, ssh-keygen, ssh-copy-id, known_hosts and authorized_keys.
  *
  * The misconception: an SSH key login sends the private key, or a password,
@@ -33,7 +33,6 @@ const PAUSE = 500;   // between rows, when playing
 
 defineWidget({
   slug: "ssh",
-  status: "draft",
   title: "SSH Login: Encryption, Key Exchange and Signatures",
   subtitle:
     "An SSH login rests on three ideas. A session key encrypts everything once the login is under way. "
