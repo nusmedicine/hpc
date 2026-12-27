@@ -33,7 +33,7 @@ widget teaches the real system rather than an invented one (prd §5).
 | 16 | `permissions` | File Permissions: Owner, Group and Others | Linux 02 · Permissions | **shipped** 2026-12-26 |
 | 17 | `branches` | Branch Prediction: Guesses, Patterns and Wrong Turns | 02-2 CPU · Instruction Parallelism | **shipped** 2026-12-26 |
 | 18 | `strings` | String Operations: Prefixes, Suffixes and Patterns | Linux 08-2 · Scripting: Variables, Parameters and Operators | **shipped** 2026-12-27 |
-| 19 | `exitstatus` | Exit Status: Success, Failure, && and \|\| | Linux 08-3 and 08-5 · Scripting: Conditionals, Functions | draft 2026-12-27 |
+| 19 | `exitstatus` | Exit Status: Success, Failure, && and \|\| | Linux 08-3 and 08-5 · Scripting: Conditionals, Functions | **shipped** 2026-12-27 |
 
 From notebook 01 (Digital Data), not given a widget: number-base conversion
 (Python cells do it, and the integers bit row prints binary and hex beside

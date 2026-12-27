@@ -1,5 +1,5 @@
 /* exitstatus — slot 19, "Exit Status: Success, Failure, && and ||".
- * DRAFT 2026-12-27, for Linux notebooks 08-3 (Scripting: Conditionals), its
+ * SHIPPED 2026-12-27, for Linux notebooks 08-3 (Scripting: Conditionals), its
  * command chaining with && and ||, and 08-5 (Scripting: Functions), its exit
  * status, return and $?.
  *
@@ -43,7 +43,6 @@ const DEFAULT = 3;   // mkdir /my_directory && echo … || echo …
 
 defineWidget({
   slug: "exitstatus",
-  status: "draft",
   title: "Exit Status: Success, Failure, && and ||",
   subtitle:
     "Every command ends with an exit status: 0 for success, any other number for failure. $? holds the status "

@@ -1136,6 +1136,114 @@
       },
       "px": "1b2c9b8e",
       "tx": "f868b5c2"
+    },
+    {
+      "$note": "nothing run: the line's boxes, $? 0 from a new shell",
+      "slug": "exitstatus",
+      "state": "?theme=light&shown=0",
+      "px": "e4e52fa1",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "mkdir /my_directory && … || …, finished: mkdir 1, the first echo skipped, the second 0",
+      "slug": "exitstatus",
+      "state": "?theme=light&shown=3",
+      "px": "8d86e994",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "dark, the same after one step: mkdir's 1 and its error in the terminal",
+      "slug": "exitstatus",
+      "state": "?theme=dark&shown=1",
+      "px": "28248273",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "the BRCA1 line, finished: grep -c prints 0 and exits with 1, so No variants file is printed",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=%5B%5B+-f+variants.txt+%5D%5D+%26%26+grep+-c+BRCA1+variants.txt+%7C%7C+echo+%22No+variants+file%22&shown=3",
+      "px": "02ac82ac",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "dark, its if form, finished: else skipped, $? 1 from grep",
+      "slug": "exitstatus",
+      "state": "?theme=dark&line=if+%5B%5B+-f+variants.txt+%5D%5D%3B+then+grep+-c+BRCA1+variants.txt%3B+else+echo+%22No+variants+file%22%3B+fi&shown=3",
+      "px": "52e51399",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "is_even 5 saved in IS_EVEN, finished: four rows, the assignment's 0",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=is_even+5%3B+IS_EVEN%3D%24%3F%3B+echo+%22Function+completed%22%3B+echo+%24IS_EVEN&shown=4",
+      "px": "26832b12",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "dark, is_even 5 then if [[ $? -eq 0 ]], finished: then skipped, else run",
+      "slug": "exitstatus",
+      "state": "?theme=dark&line=is_even+5%3B+if+%5B%5B+%24%3F+-eq+0+%5D%5D%3B+then+echo+%22The+number+is+even.%22%3B+else+echo+%22The+number+is+odd.%22%3B+fi&shown=4",
+      "px": "b8d8162a",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "cd results; ls, finished: cd's error, then project listed",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=cd+results%3B+ls&shown=2",
+      "px": "61d5cb79",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "dark, mkdir results && cd results && ls, finished: the directory strip in results, empty",
+      "slug": "exitstatus",
+      "state": "?theme=dark&line=mkdir+results+%26%26+cd+results+%26%26+ls&shown=3",
+      "px": "79e318a7",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "AGE=25 and a two-part test, finished: the && inside [[ ]] and the one after it",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=AGE%3D25%3B+%5B%5B+%24AGE+-gt+18+%26%26+%24AGE+-lt+30+%5D%5D+%26%26+echo+%22You+are+in+your+20s.%22&shown=3",
+      "px": "e6eaac46",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "typed: mkdir -p, cd, touch, ls; cd; ls, finished: the row wraps, the directory ends in /home/user",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=mkdir+-p+a%2Fb+%26%26+cd+a%2Fb+%26%26+touch+x.txt+%26%26+ls%3B+cd%3B+ls&shown=6",
+      "px": "da241a83",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "refused: a pipe, named, with the line above the reason",
+      "slug": "exitstatus",
+      "state": "?theme=light&line=echo+a+%7C+wc+-l&shown=1",
+      "px": "22016e2a",
+      "tx": "13920647"
+    },
+    {
+      "$note": "Run on mkdir /my_directory && … || …: the skipped echo fading in",
+      "slug": "exitstatus",
+      "state": "?theme=light",
+      "drive": {
+        "click": "run",
+        "frames": 40,
+        "dt": 32
+      },
+      "px": "7aec1605",
+      "tx": "551caac8"
+    },
+    {
+      "$note": "dark, one Next step on the BRCA1 line: the test's status 0 fading in",
+      "slug": "exitstatus",
+      "state": "?theme=dark&line=%5B%5B+-f+variants.txt+%5D%5D+%26%26+grep+-c+BRCA1+variants.txt+%7C%7C+echo+%22No+variants+file%22",
+      "drive": {
+        "click": "step",
+        "frames": 5,
+        "dt": 32
+      },
+      "px": "2110cd6f",
+      "tx": "551caac8"
     }
   ]
 }
